@@ -44,6 +44,7 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_cooperative_delivery_goal.py",
     "myravant_d1_brace_goal.py",
     "myravant_d1_checkpoint.py",
+    "myravant_development_embodiment.py",  # development fixture declarations
     "myravant_e1_checkpoint.py",
     "myravant_e1_duty_goal.py",
     "myravant_e2_actor_service_goal.py",
@@ -62,6 +63,8 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_player_sensory_breadth.py",
     "myravant_posture_checkpoint.py",
     "myravant_service_application.py",
+    "myravant_shared_campaign.py",  # opt-in fixture, no semantic ownership
+    "myravant_shared_campaign_application.py",  # composition adapter, existing owner procedures
     "myravant_situated_inquiry.py",
     "myravant_structures_application.py",
     "myravant_surface_water_application.py",
