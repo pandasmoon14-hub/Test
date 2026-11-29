@@ -105,6 +105,9 @@ Focused commands may be appropriate for a bounded change, but report skipped
 tests and missing optional dependencies rather than treating skips as full
 coverage.
 
+Try the [playable development bodies](docs/development/playable_development_bodies.md)
+from the installed terminal to compare body-specific passage and travel options.
+
 Try [practical passage work](docs/development/playable_passage_work.md) in the
 installed terminal to restore a barrier and reopen its corridor with a worker.
 
