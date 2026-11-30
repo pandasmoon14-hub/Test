@@ -51,6 +51,7 @@ jobs:
           MYRAVANT_SHARED_CAMPAIGN_REPORT_DIR: shared-campaign-evidence
           MYRAVANT_EMBODIMENT_REPORT_DIR: embodiment-evidence
           MYRAVANT_PASSAGE_WORK_REPORT_DIR: passage-work-evidence
+          MYRAVANT_INTENTION_REPORT_DIR: intention-journeys
         run: python -m pytest -q -n 2 --dist loadfile --max-worker-restart=0 --durations=50 --durations-min=0.5 --junitxml=suite.xml
       - name: Generate isolated actor mutations
         # Installed campaigns and separate assessment are exported by the full suite.
@@ -103,6 +104,14 @@ jobs:
         with:
           name: myravant-passage-work-linux
           path: passage-work-evidence/*/*.json
+          if-no-files-found: warn
+
+      - name: Upload installed player-intention journeys
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: myravant-player-intention-journeys-linux
+          path: intention-journeys/*/*.json
           if-no-files-found: warn
 
   retained-evidence-linux:
@@ -503,6 +512,10 @@ jobs:
         run: |
           python scripts/report_myravant_generated_locality.py --output generated-locality-evidence.json
           python scripts/report_myravant_generated_locality_mutations.py --output generated-locality-mutations.json
+      - name: Assess grounded player intentions and run negative controls
+        run: |
+          python scripts/report_myravant_player_intentions.py --output player-intention-assessment.json
+          python scripts/report_myravant_player_intention_mutations.py --output player-intention-mutations.json
       - name: Upload generated locality evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -512,6 +525,8 @@ jobs:
             generated-locality-evidence.json
             generated-locality-mutations.json
             situated-worksite-evidence/*/*/*.json
+            player-intention-assessment.json
+            player-intention-mutations.json
           if-no-files-found: warn
 
   investigation-evidence-linux:
