@@ -284,7 +284,7 @@ def _is_compound_action(lowered: list[str]) -> bool:
     return False
 
 
-def parse_terminal_command(raw_text: str) -> ParsedTerminalCommand:
+def parse_terminal_command(raw_text: str, *, fixture=None) -> ParsedTerminalCommand:
     stripped = raw_text.strip()
     if not stripped:
         return ParsedTerminalCommand(action="empty", raw_text=raw_text)
@@ -310,7 +310,10 @@ def parse_terminal_command(raw_text: str) -> ParsedTerminalCommand:
         )
 
     from astra_runtime.myravant_posture import parse_posture
-    posture = parse_posture(" ".join(parts))
+    phrase = " ".join(lowered)
+    embodiment = getattr(fixture, "embodiment", None)
+    posture = (dict(embodiment.configuration_commands).get(phrase)
+               if embodiment is not None else parse_posture(phrase))
     if " ".join(lowered) in {"inspect posture", "check posture"}:
         return ParsedTerminalCommand(action="inspect_self", raw_text=raw_text)
     if posture is not None:
@@ -961,7 +964,7 @@ _HELP_ALIASES = {
 }
 
 
-def _write_help(output: TextIO, topic: str | None = None) -> str:
+def _write_help(output: TextIO, topic: str | None = None, *, fixture=None) -> str:
     """Display concise ordinary help or one requested capability section."""
     normalized = topic.strip().casefold() if topic else ""
     normalized = _HELP_ALIASES.get(normalized, normalized)
@@ -973,12 +976,33 @@ def _write_help(output: TextIO, topic: str | None = None) -> str:
         "help work, help inquiry, help session.\n"
         "For every topic together: help all.\n"
     )
+    topics = _HELP_TOPICS
+    embodiment = getattr(fixture, "embodiment", None)
+    if embodiment is not None:
+        commands = ", ".join(embodiment.primary_commands.values())
+        crawl = (
+            "You can crawl where a clearance is declared. Inspect self for local crawl options.\n"
+            if fixture.movement_method_routes else ""
+        )
+        topics = {
+            **_HELP_TOPICS,
+            "travel": (
+                f"Travel and time — {embodiment.name}\n"
+                "Look for exits and use walk with a direction. Current obstructions govern passage.\n"
+                f"Body configurations: {commands}. Inspect self for your recorded configuration "
+                "and the options available here. Changing configuration does not advance time.\n"
+                f"{crawl}"
+                "For two qualified steps, join them with then. A refusal ends the sequence. "
+                "Wait advances world time."
+            ),
+        }
+        overview += " Use inspect self to see your development body and current options.\n"
     if not normalized:
         visible = overview
     elif normalized == "all":
-        visible = overview + "\n" + "\n\n".join(_HELP_TOPICS.values()) + "\n"
-    elif normalized in _HELP_TOPICS:
-        visible = _HELP_TOPICS[normalized] + "\n"
+        visible = overview + "\n" + "\n\n".join(topics.values()) + "\n"
+    elif normalized in topics:
+        visible = topics[normalized] + "\n"
     else:
         visible = (
             "No help topic named " + repr(topic) + ".\n"
@@ -1088,7 +1112,7 @@ def _explicit_two_step_intent(raw_text: str, *, fixture=None) -> tuple[
         candidate = _classify_bounded_terminal_request(piece, fixture=fixture)
         if admitted is not None and candidate is not None and candidate not in admitted:
             return None
-        step = parse_terminal_command(piece)
+        step = parse_terminal_command(piece, fixture=fixture)
         # Standalone specialists have first refusal even when generic inspect
         # or ask also recognizes the words. Preflight must preserve that meaning.
         route = classify_bounded_terminal_request(piece, fixture=fixture)
@@ -1314,7 +1338,7 @@ def run_terminal(
             )
             return 0
 
-        parsed = parse_terminal_command(raw)
+        parsed = parse_terminal_command(raw, fixture=application.fixture)
 
         if parsed.action == "empty":
             continue
@@ -1331,7 +1355,7 @@ def run_terminal(
             if getattr(application.fixture, "locality_help", None):
                 output_stream.write(application.fixture.locality_help + "\n")
             else:
-                _write_help(output_stream, parsed.argument)
+                _write_help(output_stream, parsed.argument, fixture=application.fixture)
             continue
         # Full questions and non-attempts must be classified before any
         # legacy executor can treat one of their fragments as an action.
@@ -1513,6 +1537,10 @@ def run_terminal(
 
 
 def build_argument_parser() -> argparse.ArgumentParser:
+    from astra_runtime.myravant_development_embodiment import DEVELOPMENT_BODIES, DEVELOPMENT_COURSES
+    from astra_runtime.myravant_investigation_neutral import SITUATED_CASES
+    from astra_runtime.myravant_tarrow_transformation import PASSAGE_WORK_CASES
+
     parser = argparse.ArgumentParser(
         prog="myravant-play",
         description="Run the bounded Myravant terminal-play vertical slice.",
@@ -1541,8 +1569,16 @@ def build_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--locality", choices=("development", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
+        "--locality", choices=("development", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
         help="Select a qualified locality; saved campaigns are not converted.",
+    )
+    parser.add_argument(
+        "--development-body", choices=tuple(DEVELOPMENT_BODIES),
+        help="Choose a noncanonical development body. Repeat this choice on --load.",
+    )
+    parser.add_argument(
+        "--development-course", choices=tuple(DEVELOPMENT_COURSES),
+        help="Choose a development body course (default: orchard). Repeat this choice on --load.",
     )
     parser.add_argument(
         "--investigation-case", choices=("cleanup", "assembly", "relay", "neutral-contended", "neutral-reverse", "neutral-relay"), default="cleanup",
@@ -1565,7 +1601,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Select a different declared structural corridor profile, not a ruleset or generated canon.",
     )
     parser.add_argument(
-        "--generated-case", choices=("access", "resources", "evidence"), default="access",
+        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES), default="access",
         help="Select one admitted noncanonical generated worksite pressure family.",
     )
     parser.add_argument(
@@ -1574,11 +1610,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--generated-scale", type=int, choices=(0, 1, 2, 3), default=0,
-        help="Connected noncanonical annex count (0 is the legacy worksite; 1–3 share one campaign clock).",
+        help="Connected annex count (0 uses the core worksite; 1–3 add rooms on the same clock).",
     )
     parser.add_argument(
-        "--transformation-case", choices=("standard", "split-spare"), default="standard",
-        help="Select a version-bound noncanonical transformation resource arrangement.",
+        "--transformation-case", choices=("standard", "split-spare", *PASSAGE_WORK_CASES), default="standard",
+        help="Select a version-bound transformation resource arrangement or passage worksite.",
     )
     parser.add_argument(
         "--prepare-investigation",
@@ -1621,6 +1657,21 @@ def main(argv: list[str] | None = None) -> int:
     checkpoint_path = args.checkpoint or args.load
     application_type = MyravantVSM14Application
     locality_args = {}
+    if args.development_course is not None and args.development_body is None:
+        sys.stderr.write("A development course requires --development-body.\n")
+        return 2
+    if args.development_body is not None:
+        if args.locality != "development" or args.prepare_investigation:
+            sys.stderr.write("Development bodies require the development locality.\n")
+            return 2
+        if args.load is None and checkpoint_path is not None and checkpoint_path.exists():
+            sys.stderr.write("That checkpoint already exists. Use --load to continue it.\n")
+            return 2
+        from astra_runtime.myravant_development_embodiment import create_development_embodiment_fixture
+
+        locality_args = {"fixture": create_development_embodiment_fixture(
+            args.development_body, args.development_course or "orchard",
+        )}
     if args.locality in {"tarrow", "tarrow-depth", "tarrow-material"}:
         from astra_runtime.myravant_tarrow import create_tarrow_fixture, execute_tarrow_request
         application_type = MyravantPlayApplication
@@ -1682,6 +1733,19 @@ def main(argv: list[str] | None = None) -> int:
                                                            structures_case=args.structures_case)}
         execute_bounded_terminal_request = execute_activity_request
 
+    if args.locality == "tarrow-shared":
+        if args.activity_case == "reference":
+            sys.stderr.write("Reference activity requires --locality tarrow-activities.\n")
+            return 2
+        from astra_runtime.myravant_shared_campaign_application import (
+            SharedCampaignApplication, execute_shared_campaign_request,
+        )
+        from astra_runtime.myravant_shared_campaign import create_shared_campaign_fixture
+        application_type = SharedCampaignApplication
+        locality_args = {"fixture": create_shared_campaign_fixture(
+            activity_case=args.activity_case, structures_case=args.structures_case)}
+        execute_bounded_terminal_request = execute_shared_campaign_request
+
     if args.locality == "tarrow-service":
         from astra_runtime.myravant_service_application import (
             ServiceApplication, execute_service_locality_request,
@@ -1699,10 +1763,11 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.locality == "generated-worksite":
         from astra_runtime.myravant_generated_locality import (
-            LocalityRecipe, create_generated_locality_fixture,
+            LocalityRecipe, SITUATED_CASES, create_generated_locality_fixture,
         )
-        from astra_runtime.myravant_investigation_application import InvestigationApplication
-        from astra_runtime.myravant_tarrow_investigation import execute_investigation_request
+        from astra_runtime.myravant_tarrow_investigation import (
+            execute_investigation_request, execute_situated_worksite_request,
+        )
         try:
             generated_recipe = LocalityRecipe(case=args.generated_case, seed=args.generated_seed,
                                             scale_level=args.generated_scale)
@@ -1710,27 +1775,37 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError:
             sys.stderr.write("Unable to admit that generated worksite configuration.\n")
             return 2
-        application_type = InvestigationApplication
+        application_type = generated_recipe.application_type
         locality_args = {"fixture": generated_fixture}
-        execute_bounded_terminal_request = execute_investigation_request
+        execute_bounded_terminal_request = (execute_situated_worksite_request
+                                            if generated_recipe.case in SITUATED_CASES
+                                            else execute_investigation_request)
 
     if args.locality == "tarrow-transformation":
-        from astra_runtime.myravant_transformation_application import TransformationApplication
-        from astra_runtime.myravant_tarrow_transformation import create_transformation_fixture, execute_transformation_request
-        application_type = TransformationApplication
+        from astra_runtime.myravant_transformation_application import (
+            PassageWorkApplication, TransformationApplication,
+        )
+        from astra_runtime.myravant_tarrow_transformation import (
+            PASSAGE_WORK_CASES, create_transformation_fixture, execute_transformation_request,
+        )
+        case = args.transformation_case
+        passage_case = case if case in PASSAGE_WORK_CASES else None
+        application_type = PassageWorkApplication if passage_case else TransformationApplication
         locality_args = {"fixture": create_transformation_fixture(
-            spare_at="work-bench" if args.transformation_case == "split-spare" else "yard-tools")}
+            spare_at="work-bench" if case == "split-spare" else "yard-tools",
+            passage_case=passage_case,
+        )}
         execute_bounded_terminal_request = execute_transformation_request
 
     if args.locality != "tarrow-surface-water" and (args.surface_order != "standard" or args.surface_case != "standard"):
         sys.stderr.write("A surface actor-order case requires --locality tarrow-surface-water.\n")
         return 2
 
-    if args.locality not in {"tarrow-structures", "tarrow-activities"} and args.structures_case != "standard":
+    if args.locality not in {"tarrow-structures", "tarrow-activities", "tarrow-shared"} and args.structures_case != "standard":
         sys.stderr.write("A structural configuration requires --locality tarrow-structures.\n")
         return 2
 
-    if args.locality != "tarrow-activities" and args.activity_case != "standard":
+    if args.locality not in {"tarrow-activities", "tarrow-shared"} and args.activity_case != "standard":
         sys.stderr.write("Activity variant requires --locality tarrow-activities.\n")
         return 2
 
@@ -1800,10 +1875,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.locality == "generated-worksite" and args.load is None:
-        sys.stdout.write(
-            "Generated noncanonical worksite prepared through qualified owner actions; "
-            "private histories remain discoverable only through lawful play.\n"
-        )
+        if generated_recipe.case in SITUATED_CASES:
+            sys.stdout.write("Generated noncanonical worksite. Inspect worksite for local methods.\n")
+        else:
+            sys.stdout.write(
+                "Generated noncanonical worksite prepared through qualified owner actions; "
+                "private histories remain discoverable only through lawful play.\n"
+            )
 
     if args.prepare_investigation:
         sys.stdout.write(

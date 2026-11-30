@@ -6,6 +6,8 @@ from pathlib import Path
 import shutil
 import subprocess
 
+import pytest
+
 from astra_runtime.domain.persistent_world_material import placement
 from astra_runtime.myravant_activity_application import ActivityApplication
 from astra_runtime.myravant_tarrow_activity import create_activity_fixture
@@ -199,3 +201,21 @@ def test_exchange_projections_preserve_direction_and_audience():
     history = ExperiencedReferences(app)
     assert tuple(history.exchanges("received")) == (("spade", "maker", "shed"),)
     assert tuple(history.exchanges("gave")) == (("spade", "porter", "yard"),)
+
+
+def test_reference_case_does_not_silently_expand_shared_campaign(tmp_path):
+    from astra_runtime.myravant_shared_campaign import create_shared_campaign_fixture
+
+    with pytest.raises(ValueError, match="reference activity requires its own non-shared root"):
+        create_shared_campaign_fixture(activity_case="reference")
+    launcher = shutil.which("myravant-play")
+    assert launcher
+    checkpoint = tmp_path / "unadmitted.json"
+    result = subprocess.run(
+        [launcher, "--locality", "tarrow-shared", "--activity-case", "reference",
+         "--checkpoint", str(checkpoint)], input="exit\n", capture_output=True,
+        encoding="utf-8", timeout=120,
+    )
+    assert result.returncode == 2
+    assert "Reference activity requires --locality tarrow-activities." in result.stderr
+    assert not checkpoint.exists()
