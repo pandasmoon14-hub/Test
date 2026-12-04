@@ -194,6 +194,24 @@ def test_actor_traversal_uses_own_binding_and_survives_restart(tmp_path, origin)
             checkpoint_path=checkpoint,
         )
 
+    # An empty journal must still reject a different corridor binding.
+    empty = tmp_path / "before-traversal.json"
+    fresh = ActorApplication.new(fixture=fixture, checkpoint_path=empty)
+    command(fresh, "save")
+    assert empty.is_file()
+    alternative = replace(
+        fixture,
+        movement_routes=tuple(
+            route for route in fixture.movement_routes
+            if not (route.source_place_id == source and route.direction == "west")
+        ),
+        signposted_routes=tuple(
+            route for route in fixture.signposted_routes if route != (source, "west")
+        ),
+    )
+    with pytest.raises(ValueError, match="binding or integrity mismatch"):
+        ActorApplication.restore(fixture=alternative, checkpoint_path=empty)
+
     unlicensed = replace(fixture, movement_method_routes=())
     with pytest.raises(ValueError, match="admitted actor route and crawl clearance"):
         ActorApplication.new(fixture=unlicensed)

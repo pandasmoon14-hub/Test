@@ -58,6 +58,7 @@ class ActorApplication(TimedApplication):
         if self.fixture.actor_crawl_routes:
             profile["actor_crawl_binding_v1"] = {
                 "actors": self.fixture.actor_crawl_routes,
+                "corridors": [asdict(route) for route in self.fixture.movement_routes],
                 "clearances": [asdict(route) for route in self.fixture.movement_method_routes],
                 "obstructions": [asdict(item) for item in self.fixture.movement_obstruction_licenses],
             }
