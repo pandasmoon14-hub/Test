@@ -1,7 +1,7 @@
 name: Portable development
 on:
   pull_request:
-    branches: [main, codex/practical-access-work]
+    branches: [main, codex/practical-access-work, codex/grounded-player-intentions]
     paths:
       - AGENTS.md
       - README.md
