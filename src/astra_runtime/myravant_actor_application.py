@@ -46,7 +46,7 @@ class ActorApplication(TimedApplication):
         self._validate_transaction()
 
     def _checkpoint_profile(self):
-        return {'timed':super()._checkpoint_profile(),'actors':[asdict(p) for p in self.fixture.actor_profiles],
+        profile = {'timed':super()._checkpoint_profile(),'actors':[asdict(p) for p in self.fixture.actor_profiles],
                 'order':self.fixture.actor_order,'version':self.fixture.actors_version,
                 'interval_policy':'prepare-at-start;passive;player;ordered-npcs;one-physical-step-1',
                 'communication_policy':'same-lit-place;direct-character-placement;declared-class-1',
@@ -55,6 +55,13 @@ class ActorApplication(TimedApplication):
                 'completion_attribution_policy':'newly-satisfied-by-this-transition;preparation-discovery-is-external-1',
                 'player_communication_classes':COMMUNICATION_CLASSES,'evidence_facets':tuple(sorted(knowledge.FACETS)),
                 'reported_assertions':ASSERTIONS}
+        if self.fixture.actor_crawl_routes:
+            profile["actor_crawl_binding_v1"] = {
+                "actors": self.fixture.actor_crawl_routes,
+                "clearances": [asdict(route) for route in self.fixture.movement_method_routes],
+                "obstructions": [asdict(item) for item in self.fixture.movement_obstruction_licenses],
+            }
+        return profile
 
     def authoritative_digest(self):
         base=super().authoritative_digest()
@@ -80,6 +87,30 @@ class ActorApplication(TimedApplication):
         ids={e.entity_id for e in self.state.representation.entities}
         known_actors={e.entity_id for e in self.state.representation.entities if e.classification=='character_or_creature'}
         if not actors<=known_actors:raise ValueError('unknown actor profile')
+        crawl_routes = self.fixture.actor_crawl_routes
+        if crawl_routes:
+            clearances = {
+                (route.source_place_id, route.direction)
+                for route in self.fixture.movement_method_routes if route.method == "crawl"
+            }
+            corridors = {
+                (route.source_place_id, route.destination_place_id)
+                for route in self.fixture.movement_routes
+                if (route.source_place_id, route.direction) in clearances
+            }
+            admitted = {
+                (profile.actor_id, source, destination)
+                for profile in self.fixture.actor_profiles
+                if profile.actor_id != self.fixture.player_entity_id
+                for source, destination in profile.routes
+                if (source, destination) in corridors
+            }
+            if (type(crawl_routes) is not tuple
+                    or any(type(row) is not tuple or len(row) != 3
+                           or any(type(value) is not str for value in row) for row in crawl_routes)
+                    or len(set(crawl_routes)) != len(crawl_routes)
+                    or not set(crawl_routes) <= admitted):
+                raise ValueError("Actor crawl binding requires an admitted actor route and crawl clearance.")
         receipts={e[0] for e in self.actor_events}
         receipts.update(t.receipt.receipt_id for t in self.runtime_state.logical_time_state.committed_transitions)
         receipts.update(i[4] for i in self.intervals if i[4])
@@ -401,7 +432,13 @@ class ActorApplication(TimedApplication):
 
     def _execute_actor(self,actor,intent):
         owner,operation,ids=intent
-        if owner=='physical':return execute_actor_physical(self,actor,operation,*ids)
+        if owner == "physical":
+            if operation == "move":
+                source = self._actor_place_id(actor)
+                if (source, ids[0]) not in self.actor_profile(actor).routes:
+                    return self._result("No declared one-edge route reaches the task position.",
+                                        failure="actor_physical_opportunity_unavailable")
+            return execute_actor_physical(self, actor, operation, *ids)
         names=tuple(self.fixture.entity_name(i) for i in ids)
         return getattr(self,owner+'_for_actor')(actor,operation,*names)
 
