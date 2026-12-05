@@ -177,6 +177,13 @@ def test_actor_traversal_uses_own_binding_and_survives_restart(tmp_path, origin)
     crawled = participation.selected(campaign.participation_state, crawler)
     blocked = participation.selected(campaign.participation_state, walker)
     assert len(crawled.contributions) == 1
+    movement = next(
+        transition.receipt for transition in campaign.state.committed_transitions
+        if transition.receipt.receipt_id == crawled.contributions[0]
+    )
+    assert movement.actor_entity_id == crawler
+    assert movement.source_place_id == source
+    assert movement.destination_place_id == destination
     assert not blocked.contributions and blocked.status == "blocked"
     tick = campaign.runtime_state.logical_time_state.logical_position
     assert "obstructs that passage" in command(campaign, "go north")
@@ -215,3 +222,15 @@ def test_actor_traversal_uses_own_binding_and_survives_restart(tmp_path, origin)
     unlicensed = replace(fixture, movement_method_routes=())
     with pytest.raises(ValueError, match="admitted actor route and crawl clearance"):
         ActorApplication.new(fixture=unlicensed)
+
+    ambiguous = replace(
+        fixture,
+        movement_routes=(*fixture.movement_routes, f.FixtureMovementRoute(
+            source_place_id=source, direction="east", destination_place_id=destination,
+        )),
+    )
+    with pytest.raises(ValueError, match="one unambiguous corridor"):
+        ActorApplication.new(fixture=ambiguous)
+
+    with pytest.raises(ValueError, match="immutable tuple"):
+        ActorApplication.new(fixture=replace(fixture, actor_crawl_routes=[]))

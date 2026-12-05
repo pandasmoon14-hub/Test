@@ -3,6 +3,7 @@
 This adapter orders owner procedures; it grants neither custody nor knowledge.
 Prepared intents remain fixed for an interval, and every owner requalifies them.
 """
+from collections import Counter
 from dataclasses import asdict, replace
 from types import SimpleNamespace
 
@@ -89,6 +90,8 @@ class ActorApplication(TimedApplication):
         known_actors={e.entity_id for e in self.state.representation.entities if e.classification=='character_or_creature'}
         if not actors<=known_actors:raise ValueError('unknown actor profile')
         crawl_routes = self.fixture.actor_crawl_routes
+        if type(crawl_routes) is not tuple:
+            raise ValueError("Actor crawl bindings require an immutable tuple.")
         if crawl_routes:
             clearances = {
                 (route.source_place_id, route.direction)
@@ -106,12 +109,18 @@ class ActorApplication(TimedApplication):
                 for source, destination in profile.routes
                 if (source, destination) in corridors
             }
-            if (type(crawl_routes) is not tuple
-                    or any(type(row) is not tuple or len(row) != 3
-                           or any(type(value) is not str for value in row) for row in crawl_routes)
+            if (any(type(row) is not tuple or len(row) != 3
+                    or any(type(value) is not str for value in row) for row in crawl_routes)
                     or len(set(crawl_routes)) != len(crawl_routes)
                     or not set(crawl_routes) <= admitted):
                 raise ValueError("Actor crawl binding requires an admitted actor route and crawl clearance.")
+            corridor_counts = Counter(
+                (route.source_place_id, route.destination_place_id)
+                for route in self.fixture.movement_routes
+            )
+            if any(corridor_counts[source, destination] != 1
+                   for _, source, destination in crawl_routes):
+                raise ValueError("Actor crawl binding requires one unambiguous corridor.")
         receipts={e[0] for e in self.actor_events}
         receipts.update(t.receipt.receipt_id for t in self.runtime_state.logical_time_state.committed_transitions)
         receipts.update(i[4] for i in self.intervals if i[4])
