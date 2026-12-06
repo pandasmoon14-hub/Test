@@ -1,5 +1,5 @@
 {
-  "version": "KOE-0.3.1",
+  "version": "KOE-0.3.2",
   "status": "offline_reference_proposal_not_runtime_admission",
   "base": "5ed82a3c0f8f18a34ba512f75fcb3d65f859bc4c",
   "predecessor": {
@@ -316,7 +316,7 @@
         "assay_s": 1
       }
     },
-    "service_rules": "actual compatible external charger 4.8-5.2V regulated output, independently qualified input and heat sink, supply input and output separately, stop at headroom or input exhaustion; no concurrent awake activity in this first service mode; charge != repair; actual willing service and spare, retained old peripheral, same core/identity, current sensor qualification lost until assay+reassessment; no core replacement or made-up reconditioning Retention is qualified only inside actual dry, protected, intact 10–45°C envelope through 12h; beyond it return unresolved, not automatically dead. Resupply requalifies retained core, support, voltage and thermal path; a replacement peripheral still requires paid assay and separate assessment. The selected formation closure is executed only after supplied actual qualified precursor/conditioning evidence; full manufacturing is not simulated. The selected 90°C/10s destructive reheating rule applies only to actual measured indispensable J0 organization.",
+    "service_rules": "actual compatible external charger 4.8-5.2V regulated output, independently qualified input and heat sink, supply input and output separately, stop at headroom or input exhaustion; no concurrent awake activity in this first service mode; charge != repair; actual willing service and spare, retained old peripheral, same core/identity, current sensor qualification lost until assay+reassessment; no core replacement or made-up reconditioning Retention is qualified only inside actual dry, protected, intact 10–45°C envelope through 12h; beyond it return unresolved, not automatically dead. Resupply requalifies retained core, support, voltage and thermal path; a replacement peripheral still requires paid assay and separate assessment. The selected formation closure is executed only after supplied actual qualified precursor/conditioning evidence; full manufacturing is not simulated. The selected 90°C/10s destructive reheating rule applies only to actual measured indispensable J0 organization. Measured core temperature outside qualified retention without demonstrated terminal condition is unresolved; brief destructive-temperature exposure does not prove termination.",
     "service_assay": {
       "status": "proposal service qualification wrapper; selected 0.8J sensing+deliberation cost DEC529/533",
       "duration_s": 1,
@@ -431,7 +431,8 @@
         "replenish_mL_min": 1,
         "recover_RU_min": 1,
         "remodel_h": 4,
-        "remodel_feed_g": 20
+        "remodel_feed_g": 20,
+        "establish_s": 2
       },
       "B": {
         "status": "proposal LB-B",
@@ -452,16 +453,17 @@
         "replenish_mL_min": 0.5,
         "recover_RU_min": 2,
         "remodel_h": 6,
-        "remodel_feed_g": 30
+        "remodel_feed_g": 30,
+        "establish_s": 3
       }
     },
     "rules": {
       "topology": "directed physical graph, distinct actual edges, each on an outlet-to-return path; all edges compatible cleanable channel, continuity, pressure and supplied per-path flow/capacity; no duplicate edge or bypass by name; max total length/edges/branches; untrained or no consent -> unavailable. Trained basic scope one unbranched loop; independently assessed branch scope needed for branches. No contact control or extraordinary attack. Reference runner supports acyclic external paths between outlet and return, fixed topology while maintaining; changed topology stops the stage and must be separately requalified, not interpreted as a trained reroute.",
-      "establish": "volume sum length*fill factor; internal after allocation >=protected; actual distinct routing reserve debit establish+volume*fill_RU, atomically allocate medium; no debit for rejected setup. Within the reference, allocate internal dissolved contaminant proportionally with actual medium; do not treat any nonzero contamination as erased. A known unsafe internal concentration prevents new threading under this method.",
+      "establish": "volume sum length*fill factor; internal after allocation >=protected; actual distinct routing reserve debit establish+volume*fill_RU, atomically allocate medium; no debit for rejected setup. Within the reference, allocate internal dissolved contaminant proportionally with actual medium; do not treat any nonzero contamination as erased. A known unsafe internal concentration prevents new threading under this method. Setup is a proposed 2s (A) or 3s (B) uninterrupted qualified stage; no medium allocation or routing debit until completion, interrupted preparation retains actual elapsed time. Other preparation remains separately qualified.",
       "maintain": "pay per active edge per second against actual reserve; circulate existing volume not repeated withdrawal; contamination ingress actual mass supplied per elapsed supported time; well mixed bounded reference, no automatic purification. Cut/pressure excess/grounding or unsupported path stops active loop at boundary; fluid remains external unless actual captured/spilled; no automatic injury/return; actual spill reduces external stock and contaminant proportionally, retained waste.",
       "return": "actual compatible intact receiver and continuous return path, no forced contaminated return; only safe concentration <= selected threshold. Throughput <= selected flow; energy debit per actual returned mL, transfer only actual volume and solute; blocked or unqualified medium may be drained to separate actual waste receiver with capacity; no refund. A broken loop must be repaired/requalified or use separately fitted containment, covered vessel is not active link. Actual return delivery ceiling and receiver headroom are additional inputs; maximum is the lesser of those and profile throughput. Stop maintenance when a qualified return stage starts; returned medium does not refill routing reserve. Containment/gravity drainage uses actual compatible vessel and consent, supplied qualified flow, elapsed time and free capacity; in this proposed mode no routing-reserve payment. No unlimited spontaneous drain. Physical spill requires a supplied actual event, retains medium as separately located spill stock and stops active circulation. No cleanup implied.",
       "recovery": "compatible verified precursor already in custody and qualified conditioning/support; transfer equal volume at selected rate and headroom, no generic food->fluid conversion; separate recovery support token per RU restored at rate and headroom, actual elapsed qualified minutes, no B0 conversion or simultaneous deliberate operation; no free reserve from return. Actual dirty medium remains waste.",
-      "learning": "one guided exposure, two distinct independent full establish/maintain/return performances under profile and separate assessor; no repeated evidence credit, branch reassessment; provisional remodeling: completed supported hours + actual feed stock over duration, preserve interrupted progress; at threshold adds one qualified routing branch port only after physical fit/function assay; no instant fluid/energy refill, no inherited acquired mastery. No general heritability probability or medical law. A branch port is only proposed at completed remodeling support; actual independently assessed physical fit/function required before recording port; no generic remodeling of other organs."
+      "learning": "one guided exposure, two distinct independent full establish/maintain/return performances under profile and separate assessor; no repeated evidence credit, branch reassessment; provisional remodeling: completed supported hours + actual feed stock over duration, preserve interrupted progress; at threshold adds one qualified routing branch port only after physical fit/function assay; no instant fluid/energy refill, no inherited acquired mastery. No general heritability probability or medical law. A branch port is only proposed at completed remodeling support; actual independently assessed physical fit/function required before recording port; no generic remodeling of other organs. A local independent trial requires linked successful establishment, positive elapsed maintenance and complete return, with no material loss. Distinct actual performances, not relabeled evidence, and separate assessment. Branch-specific context and actual branch competency still required."
     }
   },
   "acceptance_scope": "author tests; proposal model only, no installed runtime, independent evaluation, human play or CI certificate"
