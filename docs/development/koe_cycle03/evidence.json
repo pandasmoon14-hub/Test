@@ -1,0 +1,1190 @@
+{
+  "status": "author_reference_checks_only",
+  "count": 96,
+  "results": [
+    {
+      "id": "original attributes and no capabilities",
+      "result": "pass"
+    },
+    {
+      "id": "original tactile arithmetic",
+      "result": "pass"
+    },
+    {
+      "id": "formation mass",
+      "result": "pass"
+    },
+    {
+      "id": "closure energy",
+      "result": "pass"
+    },
+    {
+      "id": "conditioning sequence",
+      "result": "pass"
+    },
+    {
+      "id": "alternate L1 actual support distribution",
+      "result": "pass"
+    },
+    {
+      "id": "overloaded one contact rejected",
+      "result": "pass"
+    },
+    {
+      "id": "hotspot path required",
+      "result": "pass"
+    },
+    {
+      "id": "wet gait refused",
+      "result": "pass"
+    },
+    {
+      "id": "Senn gait",
+      "result": "pass"
+    },
+    {
+      "id": "Senn sample",
+      "result": "pass"
+    },
+    {
+      "id": "Senn haul request and waiting",
+      "result": "pass"
+    },
+    {
+      "id": "Senn optional reply",
+      "result": "pass"
+    },
+    {
+      "id": "partial gait and dormancy",
+      "result": "pass"
+    },
+    {
+      "id": "no dormant sensing",
+      "result": "pass"
+    },
+    {
+      "id": "2W ceiling",
+      "result": "pass"
+    },
+    {
+      "id": "voltage mismatch",
+      "result": "pass"
+    },
+    {
+      "id": "no coupled sample",
+      "result": "pass"
+    },
+    {
+      "id": "selected output pending cutoff",
+      "result": "pass"
+    },
+    {
+      "id": "threshold straddle",
+      "result": "pass"
+    },
+    {
+      "id": "out of range",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service A conservation",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service A headroom",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service A no consent",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service A identity and stock",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service B conservation",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service B headroom",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service B no consent",
+      "result": "pass"
+    },
+    {
+      "id": "N1 service B identity and stock",
+      "result": "pass"
+    },
+    {
+      "id": "one trial not practice",
+      "result": "pass"
+    },
+    {
+      "id": "duplicate no credit",
+      "result": "pass"
+    },
+    {
+      "id": "practice not assessment",
+      "result": "pass"
+    },
+    {
+      "id": "assessed",
+      "result": "pass"
+    },
+    {
+      "id": "contradiction revokes current qualification",
+      "result": "pass"
+    },
+    {
+      "id": "interrupted learning",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A heavy demand",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A silt return cost",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A air recovery",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A elective silt stop",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A no automatic escape",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A heavy protected boundary",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A unknown water",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A dry readiness",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A actual rehydration",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A gear obstruction",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A actual load qualification",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A isolated sense",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A noise bound",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B heavy demand",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B silt return cost",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B air recovery",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B elective silt stop",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B no automatic escape",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B heavy protected boundary",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B unknown water",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B dry readiness",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B actual rehydration",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B gear obstruction",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B actual load qualification",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B isolated sense",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B noise bound",
+      "result": "pass"
+    },
+    {
+      "id": "LB A establish conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB A novice no operation",
+      "result": "pass"
+    },
+    {
+      "id": "LB A disconnected refused",
+      "result": "pass"
+    },
+    {
+      "id": "LB A flow imbalance refused",
+      "result": "pass"
+    },
+    {
+      "id": "LB A protected reserve",
+      "result": "pass"
+    },
+    {
+      "id": "LB A maintenance cost",
+      "result": "pass"
+    },
+    {
+      "id": "LB A clean return",
+      "result": "pass"
+    },
+    {
+      "id": "LB A contaminated return refused",
+      "result": "pass"
+    },
+    {
+      "id": "LB A cut retains medium",
+      "result": "pass"
+    },
+    {
+      "id": "LB A waste conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB A paid recovery",
+      "result": "pass"
+    },
+    {
+      "id": "LB A no unsupported recovery",
+      "result": "pass"
+    },
+    {
+      "id": "LB A retained remodel progress not automatic port",
+      "result": "pass"
+    },
+    {
+      "id": "LB B establish conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB B novice no operation",
+      "result": "pass"
+    },
+    {
+      "id": "LB B disconnected refused",
+      "result": "pass"
+    },
+    {
+      "id": "LB B flow imbalance refused",
+      "result": "pass"
+    },
+    {
+      "id": "LB B protected reserve",
+      "result": "pass"
+    },
+    {
+      "id": "LB B maintenance cost",
+      "result": "pass"
+    },
+    {
+      "id": "LB B clean return",
+      "result": "pass"
+    },
+    {
+      "id": "LB B contaminated return refused",
+      "result": "pass"
+    },
+    {
+      "id": "LB B cut retains medium",
+      "result": "pass"
+    },
+    {
+      "id": "LB B waste conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB B paid recovery",
+      "result": "pass"
+    },
+    {
+      "id": "LB B no unsupported recovery",
+      "result": "pass"
+    },
+    {
+      "id": "LB B retained remodel progress not automatic port",
+      "result": "pass"
+    },
+    {
+      "id": "generated stationary valid reference, no gait",
+      "result": "pass"
+    },
+    {
+      "id": "generated missing support conditional",
+      "result": "pass"
+    },
+    {
+      "id": "generated same parts untrained",
+      "result": "pass"
+    },
+    {
+      "id": "generated no species dispatch",
+      "result": "pass"
+    },
+    {
+      "id": "duplicate receipt no second debit",
+      "result": "pass"
+    },
+    {
+      "id": "conflicting id rejected",
+      "result": "pass"
+    },
+    {
+      "id": "stale version rejected",
+      "result": "pass"
+    },
+    {
+      "id": "changed binding rejected",
+      "result": "pass"
+    },
+    {
+      "id": "serialized reference continuation",
+      "result": "pass"
+    }
+  ],
+  "traces": {
+    "Senn": [
+      {
+        "state": {
+          "id": "Senn",
+          "J": 101,
+          "t": 10,
+          "m": 0.1,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 10,
+        "completed": true
+      },
+      {
+        "state": {
+          "id": "Senn",
+          "J": 100.2,
+          "t": 11,
+          "m": 0.1,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 1,
+        "completed": true
+      },
+      {
+        "state": {
+          "id": "Senn",
+          "J": 98.4,
+          "t": 12,
+          "m": 0.1,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 1,
+        "completed": true
+      },
+      {
+        "state": {
+          "id": "Senn",
+          "J": 93.4,
+          "t": 22,
+          "m": 0.1,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 10,
+        "completed": true
+      },
+      {
+        "state": {
+          "id": "Senn",
+          "J": 92.6,
+          "t": 23,
+          "m": 0.1,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 1,
+        "completed": true
+      }
+    ],
+    "serviceA": {
+      "state": {
+        "id": "Senn",
+        "J": 8,
+        "t": 19.5,
+        "m": 0.095,
+        "dormant": true,
+        "locked": true
+      },
+      "stock": 90,
+      "used": 10,
+      "elapsed": 10,
+      "heat": 2,
+      "status": "charged_pending_requalification"
+    },
+    "serviceB": {
+      "state": {
+        "id": "Senn",
+        "J": 18,
+        "t": 19.5,
+        "m": 0.095,
+        "dormant": true,
+        "locked": true
+      },
+      "stock": 80,
+      "used": 20,
+      "elapsed": 10,
+      "heat": 2,
+      "status": "charged_pending_requalification"
+    },
+    "aquaticA": [
+      {
+        "state": {
+          "O": 720,
+          "dry": 0,
+          "humid": 0,
+          "t": 60,
+          "m": 12,
+          "exchangeImpaired": false
+        },
+        "elapsed": 60,
+        "status": "complete",
+        "class": "clear",
+        "net": -8
+      },
+      {
+        "state": {
+          "O": 600,
+          "dry": 0,
+          "humid": 0,
+          "t": 90,
+          "m": 18,
+          "exchangeImpaired": false
+        },
+        "elapsed": 30,
+        "status": "complete",
+        "class": "impaired",
+        "net": -4
+      },
+      {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 60,
+          "t": 150,
+          "m": 18,
+          "exchangeImpaired": false
+        },
+        "elapsed": 60,
+        "status": "complete",
+        "class": "clear",
+        "net": 16
+      }
+    ],
+    "aquaticB": [
+      {
+        "state": {
+          "O": 1560,
+          "dry": 0,
+          "humid": 0,
+          "t": 60,
+          "m": 9,
+          "exchangeImpaired": false
+        },
+        "elapsed": 60,
+        "status": "complete",
+        "class": "clear",
+        "net": -4
+      },
+      {
+        "state": {
+          "O": 1500,
+          "dry": 0,
+          "humid": 0,
+          "t": 90,
+          "m": 13.5,
+          "exchangeImpaired": false
+        },
+        "elapsed": 30,
+        "status": "complete",
+        "class": "impaired",
+        "net": -2
+      },
+      {
+        "state": {
+          "O": 1800,
+          "dry": 0,
+          "humid": 60,
+          "t": 150,
+          "m": 13.5,
+          "exchangeImpaired": false
+        },
+        "elapsed": 60,
+        "status": "complete",
+        "class": "clear",
+        "net": 20
+      }
+    ],
+    "threadA": {
+      "establish": {
+        "state": {
+          "internal": 112,
+          "external": 8,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 56,
+          "active": true,
+          "t": 0,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "cost": 4,
+        "vol": 8
+      },
+      "maintain": {
+        "state": {
+          "internal": 112,
+          "external": 8,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 46,
+          "active": true,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 10
+      },
+      "return": {
+        "state": {
+          "internal": 120,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 44,
+          "active": false,
+          "t": 14,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 4,
+        "amount": 8
+      },
+      "dirty": {
+        "state": {
+          "internal": 112,
+          "external": 8,
+          "solute": 2,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 46,
+          "active": true,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 10
+      },
+      "cut": {
+        "state": {
+          "internal": 112,
+          "external": 8,
+          "solute": 2,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 46,
+          "active": false,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "path_stopped",
+        "elapsed": 0
+      },
+      "drain": {
+        "state": {
+          "internal": 112,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 8,
+          "wasteSolute": 2,
+          "RU": 46,
+          "active": false,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "contained",
+        "amount": 8
+      },
+      "recover": {
+        "state": {
+          "internal": 120,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 8,
+          "wasteSolute": 2,
+          "RU": 56,
+          "active": false,
+          "t": 610,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "precursor": 12,
+        "support": 10,
+        "status": "complete"
+      },
+      "remodel": {
+        "state": {
+          "internal": 120,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 60,
+          "active": false,
+          "t": 14400,
+          "edges": [],
+          "remodelHours": 4
+        },
+        "feed": 0,
+        "status": "pending_function_assay"
+      }
+    },
+    "threadB": {
+      "establish": {
+        "state": {
+          "internal": 148,
+          "external": 12,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 83.4,
+          "active": true,
+          "t": 0,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "cost": 6.6,
+        "vol": 12
+      },
+      "maintain": {
+        "state": {
+          "internal": 148,
+          "external": 12,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 68.4,
+          "active": true,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 10
+      },
+      "return": {
+        "state": {
+          "internal": 160,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 64.8,
+          "active": false,
+          "t": 14,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 4,
+        "amount": 12
+      },
+      "dirty": {
+        "state": {
+          "internal": 148,
+          "external": 12,
+          "solute": 2,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 68.4,
+          "active": true,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 10
+      },
+      "cut": {
+        "state": {
+          "internal": 148,
+          "external": 12,
+          "solute": 2,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 68.4,
+          "active": false,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "path_stopped",
+        "elapsed": 0
+      },
+      "drain": {
+        "state": {
+          "internal": 148,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 12,
+          "wasteSolute": 2,
+          "RU": 68.4,
+          "active": false,
+          "t": 10,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "contained",
+        "amount": 12
+      },
+      "recover": {
+        "state": {
+          "internal": 153,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 12,
+          "wasteSolute": 2,
+          "RU": 88.4,
+          "active": false,
+          "t": 610,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "precursor": 15,
+        "support": 0,
+        "status": "complete"
+      },
+      "remodel": {
+        "state": {
+          "internal": 160,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 90,
+          "active": false,
+          "t": 21600,
+          "edges": [],
+          "remodelHours": 6
+        },
+        "feed": 0,
+        "status": "pending_function_assay"
+      }
+    }
+  }
+}
