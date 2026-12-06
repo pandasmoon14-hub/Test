@@ -1,0 +1,459 @@
+{
+  "version": "KOE-0.3.0",
+  "status": "offline_reference_proposal_not_runtime_admission",
+  "base": "5ed82a3c0f8f18a34ba512f75fcb3d65f859bc4c",
+  "predecessor": {
+    "comment": 7429380686,
+    "profiles_sha256": "54c6c084555fb3d55d3803248d63139f753cc19ca5209eb94d2577a5f1b899d3",
+    "acceptance_sha256": "3b3193527825fd71494d7ee03dc6f2465867a906b84c6a35049a11d3b8aef9dd"
+  },
+  "original_sheet": {
+    "name": "Myravant_First_Two_Nonhuman_Player_Sheets.md",
+    "sha256": "bf277c58005bbf465bc67801e28ae1a7a38d5b054fcc78c4521e78a210822484",
+    "library": "libfile_4430b965dac4819194e965897f285dea",
+    "status": "byte_verified; original allocations/history remain paper proposals"
+  },
+  "authority": {
+    "ledger": "https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit",
+    "last": 634,
+    "KOE1A": "not located",
+    "KOE2A": "not located",
+    "INT01A": "not located",
+    "phase": "R4-R6 blocked; RT-002G unauthorized",
+    "decisions": {
+      "N1": [
+        520,
+        529,
+        533,
+        541
+      ],
+      "SK01": [
+        533
+      ],
+      "SK02": [
+        345,
+        346
+      ],
+      "resolver": [
+        124,
+        126,
+        127,
+        130,
+        131,
+        332,
+        333
+      ],
+      "equipment": [
+        350,
+        354,
+        355,
+        359,
+        360,
+        361,
+        362,
+        363,
+        364,
+        480
+      ],
+      "capability": [
+        599,
+        592,
+        306,
+        628,
+        630,
+        631
+      ]
+    }
+  },
+  "originals": {
+    "Ilen": {
+      "status": "pending KOE-1A",
+      "attributes": [
+        18,
+        14,
+        10,
+        9,
+        16,
+        8
+      ],
+      "skills": {
+        "Examination": 40,
+        "Vertical Traverse": 35,
+        "Routefinding": 25
+      },
+      "specialties": [
+        "Tactile comparison of landing marks",
+        "Wet ledge transitions"
+      ],
+      "level": 1,
+      "xp": 0,
+      "next_xp": 20,
+      "condition": "rested hydrated clear exchange light adapted",
+      "extraordinary": [],
+      "local_case": {
+        "status": "pending KOE-2A",
+        "resistance": 25,
+        "enhancement": 0,
+        "constraint": 0,
+        "rolls": [
+          42,
+          60
+        ],
+        "target": 49,
+        "margins": [
+          7,
+          -11
+        ],
+        "result": "third notch distinct / two grooves clear third uncertain",
+        "duration": "original stage-only; no seconds or mass assigned"
+      }
+    },
+    "Senn": {
+      "status": "pending KOE-1A",
+      "attributes": [
+        8,
+        12,
+        15,
+        17,
+        15,
+        8
+      ],
+      "skills": {
+        "Watchkeeping": 40,
+        "Examination": 35,
+        "Mechanism Service": 25
+      },
+      "specialties": [
+        "Shore-line comparator readings",
+        "Seating the supported contact pickup"
+      ],
+      "level": 1,
+      "xp": 0,
+      "next_xp": 20,
+      "charge_J": 120,
+      "episodes": 8,
+      "associations": 4,
+      "extraordinary": [],
+      "local_case": {
+        "status": "pending KOE-2A",
+        "threshold_V": 0.5,
+        "displacement_mm": 0.3,
+        "lane_m": 0.1,
+        "haul_s": 10,
+        "alternate_start_J": 18.05,
+        "expected_J": [
+          100.2,
+          93.4,
+          92.6
+        ]
+      }
+    }
+  },
+  "attribute_order": [
+    "Frame",
+    "Breath",
+    "Root",
+    "Wit",
+    "Echo",
+    "Will"
+  ],
+  "sources": {
+    "people": "https://docs.google.com/document/d/1PdAgS-5LABv8rkjRnVjfELrRlCaZJDVW/edit",
+    "SK01": "https://docs.google.com/document/d/1antSkcS-ftzLje9VSTNFAKl9B8OAB-N3e6bRW7M2mOI/edit",
+    "SK02": "https://docs.google.com/document/d/1AQeFv9cTJWH-gc979r6KkjgwFy3KKnysXQoM-weyXAA/edit",
+    "assets": "https://github.com/pandasmoon14-hub/Test/issues/495#issuecomment-7429369726",
+    "capabilities": "https://github.com/pandasmoon14-hub/Test/issues/586#issuecomment-7429360977",
+    "integration": "https://github.com/pandasmoon14-hub/Test/issues/586#issuecomment-7429403445"
+  },
+  "common": {
+    "state": [
+      "identity",
+      "profile+version",
+      "body components and configuration",
+      "current condition",
+      "typed stock and actual provider",
+      "assessed methods",
+      "equipment/placement/consent",
+      "development",
+      "receipts and evidence"
+    ],
+    "qualification": "known missing prerequisite -> unavailable; unknown -> conditional; missing law -> unresolved; proposal-only -> reference-mode only; no species-name dispatch",
+    "owners": {
+      "identity": "AFQR-08",
+      "body": "AFQR-16",
+      "environment": "AFQR-17",
+      "topology": "AFQR-18",
+      "opportunity": "AFQR-19",
+      "sense": "AFQR-20",
+      "evidence": "AFQR-10",
+      "consent": "AFQR-11",
+      "action": "AFQR-02/03",
+      "clock": "AFQR-04/WORLD-1",
+      "commit": "AFQR-01",
+      "resource": "RT-002 planning only",
+      "learning": "RT-004 planning only",
+      "asset": "RT-010 scoped existing material; generalized fit not admitted"
+    },
+    "precision": "local reference rounds numeric state at 1e-9; fixed stage boundaries; no new world clock or precision rule; no rounding of original resolver",
+    "persistence": "immutable profile version + parameters, command ID, prior version, receipts, actual elapsed, source and payer; duplicate same command returns same state; conflicting command ID rejected; stale version rejected; exact profile binding required",
+    "generation": "detached proposal, choose stable sorted feasible providers, derive method availability from ports and competence; never mint history or successful assessment; no world admission without authority",
+    "projection": "only actual received evidence / learned method; private hidden facts never inferred from rejection"
+  },
+  "N1": {
+    "status": "selected scoped design DEC520/529/533; no runtime admission",
+    "formation": {
+      "G0_g": 100,
+      "M0_g": 20,
+      "region_g": [
+        30,
+        30,
+        30
+      ],
+      "bridge_g": [
+        10,
+        10,
+        10
+      ],
+      "forming_C": [
+        75,
+        85
+      ],
+      "passes_s": [
+        20,
+        20,
+        20
+      ],
+      "power_W": 1,
+      "conditioning_J_per_piece": 60,
+      "closure_C": [
+        20,
+        40
+      ],
+      "closure_s": 1,
+      "closure_W": 2,
+      "retention_h": 12,
+      "retention_C": [
+        10,
+        45
+      ],
+      "destruction_C": 90,
+      "destruction_s": 10,
+      "source": "People §§29.2-29.5, DEC520/529; each registered piece; heating/cooling separately qualified"
+    },
+    "supply": {
+      "capacity_J": 18000,
+      "voltage_V": [
+        4.8,
+        5.2
+      ],
+      "delivery_W": 2,
+      "controller_W": 0.5,
+      "pickup_W": 0.2,
+      "conditioner_W": 0.1,
+      "tap_W": 1,
+      "stance_W": 0.2,
+      "drive_W": 0.9,
+      "source": "DEC529/533"
+    },
+    "sensing": {
+      "displacement_mm": [
+        0,
+        0.5
+      ],
+      "raw_V_per_mm": 1,
+      "gain": 2,
+      "error_V": 0.01,
+      "source": "DEC529"
+    },
+    "gait": {
+      "body_kg": 0.5,
+      "payload_kg": 0.1,
+      "speed_m_s": 0.01,
+      "gravity_max": 10,
+      "contacts_min": 3,
+      "contact_N_max": 3,
+      "friction_min": 0.2,
+      "resistance_N_max": 0.6,
+      "moment_arm_m_max": 0.02,
+      "holding_Nm": 0.06,
+      "support_margin_mm": 6,
+      "capture_mm": 1,
+      "source": "DEC533 L1; dry firm level; supplied actual load distribution/local traction, torque and capture geometry"
+    },
+    "thermal": {
+      "heat_capacity_J_K_min": 100,
+      "conductance_W_K_min": 0.1,
+      "ambient_C": [
+        18,
+        22
+      ],
+      "operating_C_max": 45,
+      "gait_initial_C_max": 41,
+      "source": "DEC529/533 conservative all-heat bound; actual hotspots/path qualified"
+    },
+    "cognition": {
+      "episodes": 64,
+      "associations": 32,
+      "deliberation_s": 1,
+      "independent_successes": 2,
+      "source": "DEC533 C1; tentative after one paired exposure; contest resets streak; DT-01 DEC541 separate assessment"
+    },
+    "service_alternatives": {
+      "A": {
+        "status": "proposal N1-SVC-A",
+        "input_W": 1,
+        "efficiency": 0.8,
+        "swap_s": 60,
+        "charge_while_dormant": true,
+        "assay_s": 1
+      },
+      "B": {
+        "status": "proposal N1-SVC-B",
+        "input_W": 2,
+        "efficiency": 0.9,
+        "swap_s": 120,
+        "charge_while_dormant": true,
+        "assay_s": 1
+      }
+    },
+    "service_rules": "actual compatible external charger 4.8-5.2V regulated output, independently qualified input and heat sink, supply input and output separately, stop at headroom or input exhaustion; no concurrent awake activity in this first service mode; charge != repair; actual willing service and spare, retained old peripheral, same core/identity, current sensor qualification lost until assay+reassessment; no core replacement or made-up reconditioning"
+  },
+  "SK01": {
+    "status": "selected foundation/DEC533 B1; all numeric alternatives below new proposals, not original Ilen values",
+    "units": "mg O2-equivalent in bounded fictional exchange reserve; not literal measured blood oxygen or universal life/health pool",
+    "parameters": {
+      "A": {
+        "status": "proposal AQ-A",
+        "capacity": 1200,
+        "warning": 400,
+        "protected": 160,
+        "water_rate": 8,
+        "air_rate": 20,
+        "rest": 4,
+        "moderate": 8,
+        "heavy": 16,
+        "clear_turbidity_max": 10,
+        "impaired_turbidity_max": 20,
+        "oxygen_clear_min": 6,
+        "oxygen_impaired_min": 3,
+        "temp_C": [
+          12,
+          26
+        ],
+        "salinity_ppt": [
+          0,
+          35
+        ],
+        "depth_m_max": 3,
+        "compression_clear_max": 0.1,
+        "compression_impair_max": 0.3,
+        "dry_limit_s": 600,
+        "rehydrate_s": 180,
+        "load_kg": 2,
+        "hand_N": 35,
+        "foot_N": 60,
+        "speed_m_s": 0.2,
+        "contact_signal_mm": 0.1,
+        "noise_ratio": 2
+      },
+      "B": {
+        "status": "proposal AQ-B",
+        "capacity": 1800,
+        "warning": 600,
+        "protected": 240,
+        "water_rate": 12,
+        "air_rate": 24,
+        "rest": 4,
+        "moderate": 8,
+        "heavy": 16,
+        "clear_turbidity_max": 10,
+        "impaired_turbidity_max": 20,
+        "oxygen_clear_min": 6,
+        "oxygen_impaired_min": 3,
+        "temp_C": [
+          12,
+          26
+        ],
+        "salinity_ppt": [
+          0,
+          35
+        ],
+        "depth_m_max": 3,
+        "compression_clear_max": 0.1,
+        "compression_impair_max": 0.3,
+        "dry_limit_s": 300,
+        "rehydrate_s": 300,
+        "load_kg": 1,
+        "hand_N": 30,
+        "foot_N": 50,
+        "speed_m_s": 0.15,
+        "contact_signal_mm": 0.08,
+        "noise_ratio": 3
+      }
+    },
+    "rules": {
+      "environment": "Within declared clean-water shallow envelope only. Unknown oxygen, pollutants, local pressure, fit -> conditional. Known incompatible toxin/pollution, outside thermal/salinity/depth envelope -> stop elective method, exposure law unresolved. 3<=DO<6 or turbidity>10<=20 or compression>.1<=.3 or dry readiness or nonacute measured exchange impairment -> half water rate (once, not multiplicative). DO<3, turbidity>20 or compression>.3 -> zero supported aquatic exchange; no new elective dive. A sharp change to impaired class terminates elective quiet route; actual return requires available route or assisted alternative. Air remains primary.",
+      "demand": "rest, moderate, heavy mg/s as selected; reserve clamp [0,capacity], elapsed segmented exactly at warning/protected/zero. Elective heavy work stops at warning; all elective underwater work stops at protected reserve on depletion. Qualified escape may spend below protected; at zero cease modeled exertion and escalate real harm/assistance, do not declare death or recovery from numeric zero. Rest in breathable air replenishes actual reserve at supply minus demand; low reserve warning not a permanent injury.",
+      "readiness": "dry seconds accumulate only in declared dry exposure; crossing limit marks impaired readiness, continuous qualified humid/rest rehydration clears it at prescribed duration; no repair of injury. Dry terrestrial survival separate.",
+      "load": "For bounded wet ledge route actual load <= declared kg; >=one free hand for one-hand manipulation, two qualified feet/supports, each actual hand/foot load <= respective limit, support geometry/traction from asset; speed cap only for specified supported route; no inferred universal swimming drag or lifting. Fitted compression measured per actual interface; use worst region, no arbitrary armor bonus.",
+      "sense": "Coupled contact actual displacement >= threshold and amplitude/noise ratio >= stated; at zero noise positive signal qualifies; isolated source no attributable observation. High noise/unknown signal returns uncertain; no object ID from displacement. Original faint notch remains separate pending KOE-2."
+    }
+  },
+  "LB": {
+    "status": "DEC345/346 adopted Veyran branch+practice; all values below new proposals; LA/LC provisional",
+    "units": "mL actual lineage medium and separate local proposed routing reserve RU, not B0/J or inherited attribute",
+    "parameters": {
+      "A": {
+        "status": "proposal LB-A",
+        "capacity_mL": 120,
+        "protected_mL": 40,
+        "reserve_RU": 60,
+        "length_m_max": 3,
+        "edges_max": 3,
+        "branches_max": 1,
+        "fill_mL_per_m": 4,
+        "flow_mL_s": 2,
+        "pressure_kPa_max": 4,
+        "establish_RU": 2,
+        "fill_RU_per_mL": 0.25,
+        "edge_RU_s": 0.5,
+        "return_RU_per_mL": 0.25,
+        "contaminant_mg_mL_max": 0.1,
+        "replenish_mL_min": 1,
+        "recover_RU_min": 1,
+        "remodel_h": 4,
+        "remodel_feed_g": 20
+      },
+      "B": {
+        "status": "proposal LB-B",
+        "capacity_mL": 160,
+        "protected_mL": 60,
+        "reserve_RU": 90,
+        "length_m_max": 5,
+        "edges_max": 5,
+        "branches_max": 2,
+        "fill_mL_per_m": 6,
+        "flow_mL_s": 3,
+        "pressure_kPa_max": 3,
+        "establish_RU": 3,
+        "fill_RU_per_mL": 0.3,
+        "edge_RU_s": 0.75,
+        "return_RU_per_mL": 0.3,
+        "contaminant_mg_mL_max": 0.05,
+        "replenish_mL_min": 0.5,
+        "recover_RU_min": 2,
+        "remodel_h": 6,
+        "remodel_feed_g": 30
+      }
+    },
+    "rules": {
+      "topology": "directed physical graph, distinct actual edges, each on an outlet-to-return path; all edges compatible cleanable channel, continuity, pressure and supplied per-path flow/capacity; no duplicate edge or bypass by name; max total length/edges/branches; untrained or no consent -> unavailable. Trained basic scope one unbranched loop; independently assessed branch scope needed for branches. No contact control or extraordinary attack.",
+      "establish": "volume sum length*fill factor; internal after allocation >=protected; actual distinct routing reserve debit establish+volume*fill_RU, atomically allocate medium; no debit for rejected setup.",
+      "maintain": "pay per active edge per second against actual reserve; circulate existing volume not repeated withdrawal; contamination ingress actual mass supplied per elapsed supported time; well mixed bounded reference, no automatic purification. Cut/pressure excess/grounding or unsupported path stops active loop at boundary; fluid remains external unless actual captured/spilled; no automatic injury/return; actual spill reduces external stock and contaminant proportionally, retained waste.",
+      "return": "actual compatible intact receiver and continuous return path, no forced contaminated return; only safe concentration <= selected threshold. Throughput <= selected flow; energy debit per actual returned mL, transfer only actual volume and solute; blocked or unqualified medium may be drained to separate actual waste receiver with capacity; no refund. A broken loop must be repaired/requalified or use separately fitted containment, covered vessel is not active link.",
+      "recovery": "compatible verified precursor already in custody and qualified conditioning/support; transfer equal volume at selected rate and headroom, no generic food->fluid conversion; separate recovery support token per RU restored at rate and headroom, actual elapsed qualified minutes, no B0 conversion or simultaneous deliberate operation; no free reserve from return. Actual dirty medium remains waste.",
+      "learning": "one guided exposure, two distinct independent full establish/maintain/return performances under profile and separate assessor; no repeated evidence credit, branch reassessment; provisional remodeling: completed supported hours + actual feed stock over duration, preserve interrupted progress; at threshold adds one qualified routing branch port only after physical fit/function assay; no instant fluid/energy refill, no inherited acquired mastery. No general heritability probability or medical law."
+    }
+  },
+  "acceptance_scope": "author tests; proposal model only, no installed runtime, independent evaluation, human play or CI certificate"
+}
