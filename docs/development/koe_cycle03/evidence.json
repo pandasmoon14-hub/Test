@@ -1,6 +1,6 @@
 {
   "status": "author_reference_checks_only",
-  "count": 96,
+  "count": 137,
   "results": [
     {
       "id": "original attributes and no capabilities",
@@ -385,6 +385,170 @@
     {
       "id": "serialized reference continuation",
       "result": "pass"
+    },
+    {
+      "id": "formation interrupted closure creates no actor",
+      "result": "pass"
+    },
+    {
+      "id": "formation completed final2J dormant actor",
+      "result": "pass"
+    },
+    {
+      "id": "resupply resumes retained same actor",
+      "result": "pass"
+    },
+    {
+      "id": "outside retention unresolved not death",
+      "result": "pass"
+    },
+    {
+      "id": "actual destructive exposure",
+      "result": "pass"
+    },
+    {
+      "id": "short hot exposure not automatically destruction",
+      "result": "pass"
+    },
+    {
+      "id": "replacement assay actual charge and unassessed status",
+      "result": "pass"
+    },
+    {
+      "id": "assay not assessment",
+      "result": "pass"
+    },
+    {
+      "id": "independent service assessment",
+      "result": "pass"
+    },
+    {
+      "id": "service assay partial no qualification",
+      "result": "pass"
+    },
+    {
+      "id": "memory capacity oldest unprotected eviction",
+      "result": "pass"
+    },
+    {
+      "id": "memory protected capacity not erased",
+      "result": "pass"
+    },
+    {
+      "id": "memory incomplete no write",
+      "result": "pass"
+    },
+    {
+      "id": "gait actual provider binding rejects changed support",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A fit and competence not implied",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A oxygen zero unresolved harm",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A invalid compression conditional",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A no wet speed for dry movement",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B fit and competence not implied",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B oxygen zero unresolved harm",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B invalid compression conditional",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B no wet speed for dry movement",
+      "result": "pass"
+    },
+    {
+      "id": "LB A actual return receiver and flow cap",
+      "result": "pass"
+    },
+    {
+      "id": "LB A unknown provider throughput refuses",
+      "result": "pass"
+    },
+    {
+      "id": "LB A internal contaminant conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB A actual spill conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB A spill not inferred from path break",
+      "result": "pass"
+    },
+    {
+      "id": "LB A actual branch graph differs by competency",
+      "result": "pass"
+    },
+    {
+      "id": "LB A completed support no port without assay",
+      "result": "pass"
+    },
+    {
+      "id": "LB A actual qualified branch port",
+      "result": "pass"
+    },
+    {
+      "id": "LB B actual return receiver and flow cap",
+      "result": "pass"
+    },
+    {
+      "id": "LB B unknown provider throughput refuses",
+      "result": "pass"
+    },
+    {
+      "id": "LB B internal contaminant conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB B actual spill conservation",
+      "result": "pass"
+    },
+    {
+      "id": "LB B spill not inferred from path break",
+      "result": "pass"
+    },
+    {
+      "id": "LB B actual branch graph differs by competency",
+      "result": "pass"
+    },
+    {
+      "id": "LB B completed support no port without assay",
+      "result": "pass"
+    },
+    {
+      "id": "LB B actual qualified branch port",
+      "result": "pass"
+    },
+    {
+      "id": "detached construction stable qualified provider selection",
+      "result": "pass"
+    },
+    {
+      "id": "detached missing provider remains conditional",
+      "result": "pass"
+    },
+    {
+      "id": "reference cannot grant world admission",
+      "result": "pass"
     }
   ],
   "traces": {
@@ -662,7 +826,7 @@
           "wasteSolute": 0,
           "RU": 44,
           "active": false,
-          "t": 14,
+          "t": 18,
           "edges": [
             {
               "id": "e1",
@@ -691,7 +855,7 @@
           ]
         },
         "status": "complete",
-        "elapsed": 4,
+        "elapsed": 8,
         "amount": 8
       },
       "dirty": {
@@ -786,7 +950,7 @@
           "wasteSolute": 2,
           "RU": 46,
           "active": false,
-          "t": 10,
+          "t": 18,
           "edges": [
             {
               "id": "e1",
@@ -815,7 +979,8 @@
           ]
         },
         "status": "contained",
-        "amount": 8
+        "amount": 8,
+        "elapsed": 8
       },
       "recover": {
         "state": {
@@ -827,7 +992,7 @@
           "wasteSolute": 2,
           "RU": 56,
           "active": false,
-          "t": 610,
+          "t": 618,
           "edges": [
             {
               "id": "e1",
@@ -971,7 +1136,7 @@
           "wasteSolute": 0,
           "RU": 64.8,
           "active": false,
-          "t": 14,
+          "t": 22,
           "edges": [
             {
               "id": "e1",
@@ -1000,7 +1165,7 @@
           ]
         },
         "status": "complete",
-        "elapsed": 4,
+        "elapsed": 12,
         "amount": 12
       },
       "dirty": {
@@ -1095,7 +1260,7 @@
           "wasteSolute": 2,
           "RU": 68.4,
           "active": false,
-          "t": 10,
+          "t": 22,
           "edges": [
             {
               "id": "e1",
@@ -1124,7 +1289,8 @@
           ]
         },
         "status": "contained",
-        "amount": 12
+        "amount": 12,
+        "elapsed": 12
       },
       "recover": {
         "state": {
@@ -1136,7 +1302,7 @@
           "wasteSolute": 2,
           "RU": 88.4,
           "active": false,
-          "t": 610,
+          "t": 622,
           "edges": [
             {
               "id": "e1",
@@ -1184,6 +1350,60 @@
         },
         "feed": 0,
         "status": "pending_function_assay"
+      }
+    },
+    "N1ServiceFull": {
+      "closure": {
+        "state": {
+          "actor": true,
+          "t": 1,
+          "identity": "new-1",
+          "dormant": true
+        },
+        "available": 0,
+        "elapsed": 1,
+        "status": "formed"
+      },
+      "resupply": {
+        "state": {
+          "id": "Senn",
+          "J": 8,
+          "t": 19.5,
+          "m": 0.095,
+          "dormant": false,
+          "locked": true
+        },
+        "status": "resumed"
+      },
+      "assay": {
+        "state": {
+          "id": "Senn",
+          "J": 7.2,
+          "t": 80.5,
+          "m": 0.095,
+          "dormant": false,
+          "locked": true,
+          "sensor": "assayed_unassessed"
+        },
+        "status": "independent_reassessment_required",
+        "sample": {
+          "v": 0.6,
+          "lo": 0.59,
+          "hi": 0.61,
+          "kind": "above"
+        }
+      },
+      "assessment": {
+        "state": {
+          "id": "Senn",
+          "J": 7.2,
+          "t": 80.5,
+          "m": 0.095,
+          "dormant": false,
+          "locked": true,
+          "sensor": "qualified"
+        },
+        "status": "qualified"
       }
     }
   }
