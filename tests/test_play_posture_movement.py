@@ -421,3 +421,21 @@ def test_valid_alternate_pose_receipt_cannot_qualify_recorded_crossing(tmp_path)
         actor_posture=serialize_posture(standing)))
     with pytest.raises(PersistentWorldCheckpointEvidenceError):
         App.restore(checkpoint_path=app.checkpoint_path)
+
+
+def test_shared_movement_evidence_cannot_loan_player_posture_to_npc():
+    app = App.new()
+    obstruction(app)
+    assert app.change_posture("crouching").authoritative_changed
+    qualifiers = dict(
+        source_place_id=YARD_ID, direction="east", destination_place_id=ORCHARD_PATH_ID,
+        representation=app.state.representation, posture_event=app.posture_state.events[-1],
+    )
+    _, player = app.fixture.movement_evidence(command_id="posture-player", **qualifiers)
+    spatial, follower = app.fixture.movement_evidence(
+        command_id="posture-follower", actor_entity_id=GROUNDSKEEPER_ID, **qualifiers,
+    )
+    assert player.opportunity_available
+    assert spatial.actor_entity_id == follower.actor_entity_id == GROUNDSKEEPER_ID
+    assert not follower.opportunity_available
+    assert not follower.resolution_accepted

@@ -6,6 +6,8 @@ import pytest
 from astra_runtime.myravant_actor_physical import execute_actor_physical
 from astra_runtime.myravant_water_application import WaterApplication
 from astra_runtime.myravant_tarrow import identity
+from astra_runtime.myravant_play_fixture import FixtureMovementMethodRoute
+from astra_runtime.myravant_tarrow_actors import create_actor_fixture
 from astra_runtime.domain.persistent_world_material import placement
 
 
@@ -96,3 +98,42 @@ def test_actor_cannot_pick_up_declared_fixed_objects():
     result = execute_actor_physical(app, identity('oren'), 'pickup', identity('bench'))
     assert result.failure_class and not result.authoritative_changed
     assert app.authoritative_digest() == before
+
+
+def test_configured_crawler_cannot_bypass_live_assembled_barrier():
+    fixture = create_actor_fixture()
+    source = identity("yard-tools")
+    actor = identity("tali")
+    effect = next(e for e in fixture.material_profile.effects
+                  if e.kind == "movement" and e.source == source)
+    route = next(r for r in fixture.movement_routes
+                 if r.source_place_id == source and r.direction == effect.direction)
+    destination = route.destination_place_id
+    fixture = replace(
+        fixture,
+        actor_crawl_routes=((actor, source, destination),),
+        movement_method_routes=(*fixture.movement_method_routes, FixtureMovementMethodRoute(
+            source_place_id=source, direction=route.direction, method="crawl",
+        )),
+    )
+    app = WaterApplication.new(fixture=fixture)
+    assert app._actor_place_id(actor) == source
+    for direction in ("south", "west"):
+        assert app.move(direction).authoritative_changed
+    for item in ("barrier board", "barrier crossbar"):
+        assert app.pickup(item).authoritative_changed
+        assert app.material("put_on", item, "yard work trestle").authoritative_changed
+    assert app.pickup("barrier cord").authoritative_changed
+    assert app.material("tie", "barrier board", "barrier crossbar", "barrier cord").authoritative_changed
+
+    before = app.authoritative_digest()
+    refusal = execute_actor_physical(app, actor, "move", destination)
+    assert refusal.failure_class == "actor_physical_opportunity_unavailable"
+    assert "assembled barrier" in refusal.message
+    assert refusal.receipt_id is None
+    assert app.authoritative_digest() == before
+    assert app._actor_place_id(actor) == source
+
+    assert app.material("untie", "barrier cord").authoritative_changed
+    assert execute_actor_physical(app, actor, "move", destination).authoritative_changed
+    assert app._actor_place_id(actor) == destination
