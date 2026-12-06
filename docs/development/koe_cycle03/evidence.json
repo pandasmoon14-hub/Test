@@ -1,6 +1,6 @@
 {
   "status": "author_reference_checks_only",
-  "count": 137,
+  "count": 157,
   "results": [
     {
       "id": "original attributes and no capabilities",
@@ -407,7 +407,7 @@
       "result": "pass"
     },
     {
-      "id": "short hot exposure not automatically destruction",
+      "id": "short hot exposure unresolved not automatically destroyed",
       "result": "pass"
     },
     {
@@ -548,6 +548,86 @@
     },
     {
       "id": "reference cannot grant world admission",
+      "result": "pass"
+    },
+    {
+      "id": "LB A interrupted setup retains time not debit",
+      "result": "pass"
+    },
+    {
+      "id": "LB A actual linked first trial",
+      "result": "pass"
+    },
+    {
+      "id": "LB A relabelled performance no second credit",
+      "result": "pass"
+    },
+    {
+      "id": "LB A incomplete return no credit",
+      "result": "pass"
+    },
+    {
+      "id": "LB A two distinct performances practiced not assessed",
+      "result": "pass"
+    },
+    {
+      "id": "LB A separately assessed route",
+      "result": "pass"
+    },
+    {
+      "id": "LB A restart retains stock and receipt",
+      "result": "pass"
+    },
+    {
+      "id": "LB A replay no double allocation",
+      "result": "pass"
+    },
+    {
+      "id": "LB B interrupted setup retains time not debit",
+      "result": "pass"
+    },
+    {
+      "id": "LB B actual linked first trial",
+      "result": "pass"
+    },
+    {
+      "id": "LB B relabelled performance no second credit",
+      "result": "pass"
+    },
+    {
+      "id": "LB B incomplete return no credit",
+      "result": "pass"
+    },
+    {
+      "id": "LB B two distinct performances practiced not assessed",
+      "result": "pass"
+    },
+    {
+      "id": "LB B separately assessed route",
+      "result": "pass"
+    },
+    {
+      "id": "LB B restart retains stock and receipt",
+      "result": "pass"
+    },
+    {
+      "id": "LB B replay no double allocation",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A restart retains reserve and time",
+      "result": "pass"
+    },
+    {
+      "id": "AQ A replay no demand twice",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B restart retains reserve and time",
+      "result": "pass"
+    },
+    {
+      "id": "AQ B replay no demand twice",
       "result": "pass"
     }
   ],
@@ -743,7 +823,7 @@
           "wasteSolute": 0,
           "RU": 56,
           "active": true,
-          "t": 0,
+          "t": 2,
           "edges": [
             {
               "id": "e1",
@@ -773,7 +853,8 @@
         },
         "status": "complete",
         "cost": 4,
-        "vol": 8
+        "vol": 8,
+        "elapsed": 2
       },
       "maintain": {
         "state": {
@@ -785,7 +866,7 @@
           "wasteSolute": 0,
           "RU": 46,
           "active": true,
-          "t": 10,
+          "t": 12,
           "edges": [
             {
               "id": "e1",
@@ -826,7 +907,7 @@
           "wasteSolute": 0,
           "RU": 44,
           "active": false,
-          "t": 18,
+          "t": 20,
           "edges": [
             {
               "id": "e1",
@@ -868,7 +949,7 @@
           "wasteSolute": 0,
           "RU": 46,
           "active": true,
-          "t": 10,
+          "t": 12,
           "edges": [
             {
               "id": "e1",
@@ -909,7 +990,7 @@
           "wasteSolute": 0,
           "RU": 46,
           "active": false,
-          "t": 10,
+          "t": 12,
           "edges": [
             {
               "id": "e1",
@@ -950,7 +1031,7 @@
           "wasteSolute": 2,
           "RU": 46,
           "active": false,
-          "t": 18,
+          "t": 20,
           "edges": [
             {
               "id": "e1",
@@ -992,7 +1073,7 @@
           "wasteSolute": 2,
           "RU": 56,
           "active": false,
-          "t": 618,
+          "t": 620,
           "edges": [
             {
               "id": "e1",
@@ -1053,7 +1134,7 @@
           "wasteSolute": 0,
           "RU": 83.4,
           "active": true,
-          "t": 0,
+          "t": 3,
           "edges": [
             {
               "id": "e1",
@@ -1083,7 +1164,8 @@
         },
         "status": "complete",
         "cost": 6.6,
-        "vol": 12
+        "vol": 12,
+        "elapsed": 3
       },
       "maintain": {
         "state": {
@@ -1095,7 +1177,7 @@
           "wasteSolute": 0,
           "RU": 68.4,
           "active": true,
-          "t": 10,
+          "t": 13,
           "edges": [
             {
               "id": "e1",
@@ -1136,7 +1218,7 @@
           "wasteSolute": 0,
           "RU": 64.8,
           "active": false,
-          "t": 22,
+          "t": 25,
           "edges": [
             {
               "id": "e1",
@@ -1178,7 +1260,7 @@
           "wasteSolute": 0,
           "RU": 68.4,
           "active": true,
-          "t": 10,
+          "t": 13,
           "edges": [
             {
               "id": "e1",
@@ -1219,7 +1301,7 @@
           "wasteSolute": 0,
           "RU": 68.4,
           "active": false,
-          "t": 10,
+          "t": 13,
           "edges": [
             {
               "id": "e1",
@@ -1260,7 +1342,7 @@
           "wasteSolute": 2,
           "RU": 68.4,
           "active": false,
-          "t": 22,
+          "t": 25,
           "edges": [
             {
               "id": "e1",
@@ -1302,7 +1384,7 @@
           "wasteSolute": 2,
           "RU": 88.4,
           "active": false,
-          "t": 622,
+          "t": 625,
           "edges": [
             {
               "id": "e1",
@@ -1350,6 +1432,212 @@
         },
         "feed": 0,
         "status": "pending_function_assay"
+      }
+    },
+    "threadLearningA": {
+      "first": {
+        "state": {
+          "internal": 120,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 52,
+          "active": false,
+          "t": 12,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 8,
+        "amount": 8
+      },
+      "second": {
+        "state": {
+          "internal": 120,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 44,
+          "active": false,
+          "t": 24,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 8,
+        "amount": 8
+      },
+      "learning": {
+        "context": "basic-thread",
+        "ids": [
+          "guided",
+          "run1",
+          "run2",
+          "assess"
+        ],
+        "exposed": true,
+        "streak": 2,
+        "practiced": true,
+        "qualified": true,
+        "performances": [
+          "[2,4,12,[{\"id\":\"e1\",\"from\":\"out\",\"to\":\"mid\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true},{\"id\":\"e2\",\"from\":\"mid\",\"to\":\"return\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true}],112,54,52]",
+          "[14,16,24,[{\"id\":\"e1\",\"from\":\"out\",\"to\":\"mid\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true},{\"id\":\"e2\",\"from\":\"mid\",\"to\":\"return\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true}],112,46,44]"
+        ]
+      }
+    },
+    "threadLearningB": {
+      "first": {
+        "state": {
+          "internal": 160,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 76.8,
+          "active": false,
+          "t": 17,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 12,
+        "amount": 12
+      },
+      "second": {
+        "state": {
+          "internal": 160,
+          "external": 0,
+          "solute": 0,
+          "internalSolute": 0,
+          "waste": 0,
+          "wasteSolute": 0,
+          "RU": 63.6,
+          "active": false,
+          "t": 34,
+          "edges": [
+            {
+              "id": "e1",
+              "from": "out",
+              "to": "mid",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            },
+            {
+              "id": "e2",
+              "from": "mid",
+              "to": "return",
+              "len": 1,
+              "flow": 1,
+              "cap": 3,
+              "pressure": 2,
+              "connected": true,
+              "compatible": true,
+              "control": true
+            }
+          ]
+        },
+        "status": "complete",
+        "elapsed": 12,
+        "amount": 12
+      },
+      "learning": {
+        "context": "basic-thread",
+        "ids": [
+          "guided",
+          "run1",
+          "run2",
+          "assess"
+        ],
+        "exposed": true,
+        "streak": 2,
+        "practiced": true,
+        "qualified": true,
+        "performances": [
+          "[3,5,17,[{\"id\":\"e1\",\"from\":\"out\",\"to\":\"mid\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true},{\"id\":\"e2\",\"from\":\"mid\",\"to\":\"return\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true}],148,80.4,76.8]",
+          "[20,22,34,[{\"id\":\"e1\",\"from\":\"out\",\"to\":\"mid\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true},{\"id\":\"e2\",\"from\":\"mid\",\"to\":\"return\",\"len\":1,\"flow\":1,\"cap\":3,\"pressure\":2,\"connected\":true,\"compatible\":true,\"control\":true}],148,67.2,63.6]"
+        ]
       }
     },
     "N1ServiceFull": {
