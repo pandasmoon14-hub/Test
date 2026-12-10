@@ -1,5 +1,5 @@
 {
-  "version": "KOE-0.4.0",
+  "version": "KOE-0.4.1",
   "status": "detached_integration_requirements_not_runtime",
   "parent": {
     "commit": "82dd0e58185bb884241309a3fa050266684ff52b",
@@ -199,7 +199,7 @@
       "available capacity",
       "actual allocation/reservation"
     ],
-    "rules": "Match function, actor, version, evidence and units; account actual competing allocations; requalify at commit, no name-specific rule. Detached matching has no admission authority. Physical contact/support requires distinct real IDs and local reactions; no aggregation substitutes for fit. Worst measured throat/flank compression governs proposed AQ envelope. Electrical provider minimum actual source/path/receiver/thermal ceilings; no arbitrary voltage or heat disposal. Fluid path actual edge identity/flow/pressure/return/contamination/container capacity/custody. Observation actual received measurement, distinct interpretation and assessment."
+    "rules": "Match function, actor, version, evidence and units; account actual competing allocations; requalify at commit, no name-specific rule. Detached matching has no admission authority. Physical contact/support requires distinct real IDs and local reactions; no aggregation substitutes for fit. Worst measured throat/flank compression governs proposed AQ envelope. Electrical provider minimum actual source/path/receiver/thermal ceilings; no arbitrary voltage or heat disposal. Fluid path actual edge identity/flow/pressure/return/contamination/container capacity/custody. Observation actual received measurement, distinct interpretation and assessment. Actor state identity must equal provider context actor. Proposal charger delivery bounded by actual source/path input W, receiver output W/efficiency, heat sink W/(1-efficiency), finite source and cell headroom. Input=received+heat; no actual charge or native mutation."
   },
   "transitions": [
     {
@@ -392,5 +392,5 @@
       "expected": "preserve old actual port; no reused assay"
     }
   ],
-  "acceptance": "guard tests are detached and synthetic; actual source/receipt/actor/provider validation, public installed route, same-clock resource settlement, exact restore, independent transfer and acceptance remain outstanding. No production writes."
+  "acceptance": "guard tests are detached and synthetic; actual source/receipt/actor/provider validation, public installed route, same-clock resource settlement, exact restore, independent transfer and acceptance remain outstanding. No production writes. Service comparison demonstrates both proposals under limited path and thermal disposal. Real provider receipts and authoritative allocation remain prerequisites."
 }
