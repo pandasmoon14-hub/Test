@@ -730,3 +730,9 @@ that:
 This contract is architecture governance only.
 
 Implementation remains unauthorized pending separate owner authorization.
+
+## 45. NCD-DEC-635 — PERF-01A amended, measurement-first workload authorization (2026-12-09)
+
+The owner approved repeatable uninstrumented baseline measurement on declared hardware, not general performance implementation. Exercise 10, 25 and 50 active actors and 100, 500 and 1,000 committed intervals separately and in combined workloads, subject to lawful admission. Retain median/p95 processing latency, restore/replay cost, peak memory, actual contributing actors, committed intervals, retained history, hardware/software context and comparable runs. Require zero authoritative semantic differences.
+
+The proposed 10% regression tolerance remains a candidate, not an adopted limit. Establish normal variability through repeatable measurement and obtain separate ratification of actual thresholds under applicable PR2-BP and acceptance authorities. No threshold change, unapproved workload claim, new infrastructure/owner, altered logical time, semantic degradation, general R4–R6/RT-002G activation, or merge authorization follows. See [NCD-DEC-635](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit) and [bounded delivery contract](../../decisions/native_actor_shared_sense_bounded_contract.md).

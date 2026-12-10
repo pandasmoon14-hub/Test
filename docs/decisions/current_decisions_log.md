@@ -8370,3 +8370,7 @@ retains physical/material custody authority. Development profiles are not canon.
 Default blocked withdrawal is K=3; local communication and symmetric witnessing
 use the enumerated sensing qualifiers. Risk-selected combinations retain all
 critical adversaries. Merge and human acceptance are separate gates.
+
+## NCD-DEC-635 — Cycle 03 bounded production owner approval (2026-12-09)
+
+Cam explicitly selected INT-01A, KOE-1A, KOE-2A, P02-1A, P02-2A, PERF-01A amended, ACQ-01B conditional, N1-SVC-A, AQ-A and LB-A conditional. [Owner Decision Ledger](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit). See [bounded delivery contract](native_actor_shared_sense_bounded_contract.md), transition program/manifest addendum, #548 actor contract, and PR2-BP workload addendum. This supersedes pending-disposition wording in the cited Cycle 03 handoffs only for the selected scopes. No general R4–R6 or RT-002G activation, new owner, canon promotion, automatic merge, or milestone completion. Conditional rules retain their conditions. DEC048 and DEC632–634, Iri-before-skiff and all unrelated controls remain in force.

@@ -5933,3 +5933,13 @@ and broader validation will execute after this recovery.
 Post-recording focused closure: `68 passed in 0.62s`.
 
 Post-recording broader R4/PR2: `220 passed in 2.18s`.
+
+### 5.102 NCD-DEC-635 — bounded native production authorization (2026-12-09)
+
+Cam explicitly approved all ten dispositions in the December 9 Cycle 03 coordination review. The signed-off scope is recorded in the [Owner Decision Ledger](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit) under NCD-DEC-635 and implemented as an additive versioned authorization record in the manifest, not a change to the historical phase gates or previously certified lifecycle states.
+
+The [bounded delivery contract](../../decisions/native_actor_shared_sense_bounded_contract.md) specifies admitted transition families and their conditions. INT-01A authorizes only that bounded integration after this control record is merged and exact existing owner bindings are verified. RT-002 and RT-004 planning artifacts remain planning artifacts; their names do not grant runtime writer authority. Stop at any genuine unresolved owner conflict or new semantic primitive beyond the selected scope.
+
+KOE-1A/2A, N1-SVC-A, AQ-A, and conditional LB-A use the exact pinned noncanonical source/reference envelope. P02-1A/2A extend the existing actor participation contract without multiple nonterminal tasks. PERF-01A amended authorizes measurement, not a numerical regression threshold. ACQ-01B is conditional on absence of a more specific rule.
+
+General R4–R6 remain blocked, RT-002G remains unauthorized, and all other restrictions retain their preceding values. No new semantic owner, canon promotion, general phase activation, automatic merge, milestone closure, blind/human acceptance, or successor activation follows. Preserve DEC048, DEC632–634 and Iri-before-skiff. PR #587 merge remains separately gated.
