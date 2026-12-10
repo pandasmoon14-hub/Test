@@ -2,7 +2,7 @@
   "status": "detached_author_contract_tests_only",
   "legacyCount": 157,
   "legacyDefects": 7,
-  "checks": 39,
+  "checks": 49,
   "results": [
     {
       "id": "current actor/version/interval provider",
@@ -57,6 +57,10 @@
       "result": "pass"
     },
     {
+      "id": "foreign actor cannot borrow provider",
+      "result": "pass"
+    },
+    {
       "id": "duplicate contact blocked",
       "result": "pass"
     },
@@ -70,6 +74,10 @@
     },
     {
       "id": "obstructive flank stops same route",
+      "result": "pass"
+    },
+    {
+      "id": "foreign aquatic subject cannot borrow fit",
       "result": "pass"
     },
     {
@@ -159,6 +167,38 @@
     {
       "id": "volume unchanged",
       "result": "pass"
+    },
+    {
+      "id": "proposal service A actual source and heat",
+      "result": "pass"
+    },
+    {
+      "id": "proposal service B actual source and heat",
+      "result": "pass"
+    },
+    {
+      "id": "actual path caps delivery",
+      "result": "pass"
+    },
+    {
+      "id": "actual heat sink caps input",
+      "result": "pass"
+    },
+    {
+      "id": "headroom limits actual accepted energy",
+      "result": "pass"
+    },
+    {
+      "id": "wrong voltage refuses",
+      "result": "pass"
+    },
+    {
+      "id": "foreign charger refuses",
+      "result": "pass"
+    },
+    {
+      "id": "input energy conserved",
+      "result": "pass"
     }
   ],
   "defects": [
@@ -199,6 +239,48 @@
     }
   ],
   "traces": {
+    "serviceDelivery": {
+      "A": {
+        "status": "proposal_reference_only",
+        "productionAllowed": false,
+        "inputJ": 10,
+        "receivedJ": 8,
+        "heatJ": 2,
+        "elapsed": 10,
+        "remainingProviderJ": 90,
+        "remainingCellJ": 8
+      },
+      "B": {
+        "status": "proposal_reference_only",
+        "productionAllowed": false,
+        "inputJ": 20,
+        "receivedJ": 18,
+        "heatJ": 2,
+        "elapsed": 10,
+        "remainingProviderJ": 80,
+        "remainingCellJ": 18
+      },
+      "restrictedPath": {
+        "status": "proposal_reference_only",
+        "productionAllowed": false,
+        "inputJ": 5,
+        "receivedJ": 4.5,
+        "heatJ": 0.5,
+        "elapsed": 10,
+        "remainingProviderJ": 95,
+        "remainingCellJ": 4.5
+      },
+      "restrictedHeat": {
+        "status": "proposal_reference_only",
+        "productionAllowed": false,
+        "inputJ": 5.000000000000001,
+        "receivedJ": 4.500000000000001,
+        "heatJ": 0.5,
+        "elapsed": 10,
+        "remainingProviderJ": 95,
+        "remainingCellJ": 4.500000000000001
+      }
+    },
     "providerMatching": {
       "status": "qualified_reference",
       "productionAllowed": false,
@@ -269,7 +351,8 @@
           "humid": 0,
           "t": 10,
           "m": 2,
-          "exchangeImpaired": false
+          "exchangeImpaired": false,
+          "id": "actor-a"
         },
         "elapsed": 10,
         "status": "complete",
