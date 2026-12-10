@@ -1,0 +1,396 @@
+{
+  "version": "KOE-0.4.0",
+  "status": "detached_integration_requirements_not_runtime",
+  "parent": {
+    "commit": "82dd0e58185bb884241309a3fa050266684ff52b",
+    "profilesBlob": "5803903b8c35544b9e613a91c960f0f0278e0df4",
+    "referenceBlob": "7f232d8c978241baaa118f9d4b297d9a8b3832a5",
+    "evidenceBlob": "ceb367c407a4914662d1b05dbcb261a2cc649cc8"
+  },
+  "main": "5ed82a3c0f8f18a34ba512f75fcb3d65f859bc4c",
+  "activePR": {
+    "number": 587,
+    "head": "e0f2f8a2844cc00404352b0c6618ab5b3774377f",
+    "ci": 47669789113,
+    "pilot": 47669788985,
+    "scope": "actor/corridor qualification only"
+  },
+  "authority": {
+    "ledger": "https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit",
+    "lastDEC": 634,
+    "control": "v0.4.90 R4–R6 blocked; RT-002G unauthorized",
+    "dispositions": {
+      "KOE-1A": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      },
+      "KOE-2A": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      },
+      "INT-01A": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      },
+      "N1-SVC-A/B": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      },
+      "AQ-A/B": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      },
+      "LB-A/B": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      },
+      "LB-resource-binding": {
+        "status": "affirmative selection not recovered",
+        "productionAllowed": false
+      }
+    },
+    "selectedDesign": {
+      "N1": [
+        520,
+        529,
+        533,
+        541
+      ],
+      "SK01": [
+        533
+      ],
+      "LB": [
+        345,
+        346
+      ]
+    },
+    "originals": {
+      "Ilen": {
+        "status": "pending KOE-1A",
+        "attributes": [
+          18,
+          14,
+          10,
+          9,
+          16,
+          8
+        ],
+        "skills": {
+          "Examination": 40,
+          "Vertical Traverse": 35,
+          "Routefinding": 25
+        },
+        "specialties": [
+          "Tactile comparison of landing marks",
+          "Wet ledge transitions"
+        ],
+        "level": 1,
+        "xp": 0,
+        "next_xp": 20,
+        "condition": "rested hydrated clear exchange light adapted",
+        "extraordinary": [],
+        "local_case": {
+          "status": "pending KOE-2A",
+          "resistance": 25,
+          "enhancement": 0,
+          "constraint": 0,
+          "rolls": [
+            42,
+            60
+          ],
+          "target": 49,
+          "margins": [
+            7,
+            -11
+          ],
+          "result": "third notch distinct / two grooves clear third uncertain",
+          "duration": "original stage-only; no seconds or mass assigned"
+        }
+      },
+      "Senn": {
+        "status": "pending KOE-1A",
+        "attributes": [
+          8,
+          12,
+          15,
+          17,
+          15,
+          8
+        ],
+        "skills": {
+          "Watchkeeping": 40,
+          "Examination": 35,
+          "Mechanism Service": 25
+        },
+        "specialties": [
+          "Shore-line comparator readings",
+          "Seating the supported contact pickup"
+        ],
+        "level": 1,
+        "xp": 0,
+        "next_xp": 20,
+        "charge_J": 120,
+        "episodes": 8,
+        "associations": 4,
+        "extraordinary": [],
+        "local_case": {
+          "status": "pending KOE-2A",
+          "threshold_V": 0.5,
+          "displacement_mm": 0.3,
+          "lane_m": 0.1,
+          "haul_s": 10,
+          "alternate_start_J": 18.05,
+          "expected_J": [
+            100.2,
+            93.4,
+            92.6
+          ]
+        }
+      }
+    },
+    "originalSheet": {
+      "name": "Myravant_First_Two_Nonhuman_Player_Sheets.md",
+      "sha256": "bf277c58005bbf465bc67801e28ae1a7a38d5b054fcc78c4521e78a210822484",
+      "library": "libfile_4430b965dac4819194e965897f285dea",
+      "status": "byte_verified; original allocations/history remain paper proposals"
+    },
+    "coordination": "https://github.com/pandasmoon14-hub/Test/issues/586#issuecomment-7460321775"
+  },
+  "routingResource": {
+    "status": "BLOCKED_NO_AUTHORIZED_PAYER_OR_PRICE",
+    "authority": "SK02 foundation/CONT606, DEC343–346; DEC332–333/530/593; https://docs.google.com/document/d/1AQeFv9cTJWH-gc979r6KkjgwFy3KKnysXQoM-weyXAA/edit",
+    "rule": "Bound material-biological substrate normally persists. Technique consumes actual associated attribute/resource pools. Medium mL and contamination separate. No universal conversion, three internal extraordinary wells maximum, whole-pool progression. Historical RU capacity, price, recovery quarantined; do not rename RU to B0, install a parallel reserve or change historical evidence.",
+    "requires": [
+      "existing compatible source constitution/version and actual payer ID",
+      "approved prices and units for setup, upkeep, partial settlement, return",
+      "actual source formation/acquisition, affordability/reservation, authorized settlement and source-specific recovery",
+      "controlling owner decision and exact transition exception"
+    ],
+    "decision": "LB-R1: bind to an existing compatible associated source with separately approved stage costs and recovery. B0 is only a candidate if compatible and expressly selected; no conversion of historical RU values. Alternative existing source requires equivalent authority. Until selected: no powered operation, no allocation/debit; physical containment remains separately qualified.",
+    "historicalArithmetic": {
+      "A": {
+        "setup": 4,
+        "tenSeconds": 10,
+        "return": 2,
+        "total": 16,
+        "unit": "RU only"
+      },
+      "B": {
+        "setup": 6.6,
+        "tenSeconds": 15,
+        "return": 3.6,
+        "total": 25.2,
+        "unit": "RU only"
+      }
+    },
+    "productionContrast": "if subsequently bound to same actual source as Shared Sense, combined obligations share that source's affordability, payment and recovery; no parallel credit. Prices not established."
+  },
+  "providerContract": {
+    "status": "proposal; actual owner-produced evidence required",
+    "required": [
+      "provider ID/version",
+      "actor ID",
+      "component/port ID",
+      "evidence receipt",
+      "condition",
+      "valid interval",
+      "owner",
+      "unit",
+      "available capacity",
+      "actual allocation/reservation"
+    ],
+    "rules": "Match function, actor, version, evidence and units; account actual competing allocations; requalify at commit, no name-specific rule. Detached matching has no admission authority. Physical contact/support requires distinct real IDs and local reactions; no aggregation substitutes for fit. Worst measured throat/flank compression governs proposed AQ envelope. Electrical provider minimum actual source/path/receiver/thermal ceilings; no arbitrary voltage or heat disposal. Fluid path actual edge identity/flow/pressure/return/contamination/container capacity/custody. Observation actual received measurement, distinct interpretation and assessment."
+  },
+  "transitions": [
+    {
+      "id": "N1-FORM",
+      "source": "DEC520/529 §§29.2–29.5",
+      "reads": "six distinct registered pieces 3x30g+3x10g, each 60s/1W 75–85C, separate heat/cool receipts, actual P/R/I retained connections, closure1s/2W at20–40C",
+      "writes": "new unique actor only on qualifying closure; last2J forms dormant actor; interrupted precursor persists; 360J conditioning +2J closure, heat separate",
+      "gap": "actual formation/stock/provider/owner admission"
+    },
+    {
+      "id": "N1-SERVICE",
+      "source": "DEC529/533; service alternatives pending",
+      "reads": "retained core, compatible finite source, actual spare and removed part IDs/custody, consent, paid actual sensor measurement and assessor",
+      "writes": "same actor and retained removed part; new peripheral unassessed until independent measured assay; terminated core absorbing",
+      "gap": "selected service calibration, actual charger/heat/measurement/custody and owner writes"
+    },
+    {
+      "id": "AQ-OP",
+      "source": "SK01 foundation/DEC533 B1, AQ alternatives pending",
+      "reads": "actual reserve, environment, per-region fit, load/traction/support/route, effort and time",
+      "writes": "stop at protection threshold; no zero-net bypass, independently qualified return; zero harm unresolved",
+      "gap": "actual environment/body/receiver, calibration, injury and recovery binding"
+    },
+    {
+      "id": "LB-OP",
+      "source": "DEC345/346; LB alternatives and associated source pending",
+      "reads": "actual graph/pressure/flow, source/payer, price, internal protected medium, current fit/consent",
+      "writes": "preflight only until binding; medium/solute paired transfers and separate resource settlement",
+      "gap": "LB-R1, selected profile, production admission and grouped commit"
+    },
+    {
+      "id": "ACQUIRE",
+      "source": "DEC533/541/631",
+      "reads": "actual actor/attempt/receipt/profile/criterion, accessible feedback, distinct assessor",
+      "writes": "retained failures and contradictions; no relabel/foreign performance; qualification only scoped",
+      "gap": "actual native proficiency/assessment owner"
+    },
+    {
+      "id": "REMODEL",
+      "source": "SK02 foundation; candidate hours/feed not adopted",
+      "reads": "actual supported stages, feed receipt, existing port, actual distinct function assay",
+      "writes": "retain actual progress, material and identity; distinct port, no reused assay, no inherited mastery",
+      "gap": "physical remodeling and physiological/medical binding"
+    }
+  ],
+  "runtimeRoutes": [
+    {
+      "path": "src/astra_runtime/myravant_terminal.py",
+      "blob": "b1ad19cb9d789ffef3d4a84bc57905abb25a276e",
+      "entry": "parse_terminal_command/run_terminal/_write_durable_result",
+      "status": "existing parser/presentation/durability"
+    },
+    {
+      "path": "src/astra_runtime/myravant_actor_application.py",
+      "blob": "36bd182daadc032b76a239e8f51c6207623cdb9c",
+      "entry": "actor_profile/_prepare_actor/_execute_actor/_interval/_checkpoint_profile",
+      "status": "bounded #548 participation, one selected contribution"
+    },
+    {
+      "path": "src/astra_runtime/myravant_actor_physical.py",
+      "blob": "966f11e71f980dbbcfa1c2d6b109189343041f9a",
+      "entry": "execute_actor_physical",
+      "status": "bounded dispatch"
+    },
+    {
+      "path": "src/astra_runtime/myravant_posture.py",
+      "blob": "6971175722f07fcc392d3f3d0014180a6204c0fa",
+      "entry": "execute_posture/restore_posture",
+      "status": "versioned posture not general anatomy"
+    },
+    {
+      "path": "src/astra_runtime/myravant_material_application.py",
+      "blob": "900ba41e2b1e09c1fd4c1ec35752cc41566c1f38",
+      "entry": "material_for_actor/move",
+      "status": "bounded material not general fit"
+    },
+    {
+      "path": "src/astra_runtime/myravant_player_sensory_breadth.py",
+      "blob": "386bf97e9ace15420decfb8de3300b88738e08df",
+      "entry": "parse_player_sensory_attempt/execute_player_sensory_attempt",
+      "status": "bounded near-field sense"
+    },
+    {
+      "path": "src/astra_runtime/domain/persistent_world_actor_evidence.py",
+      "blob": "25c3ab663e2deefeb2c3d2c990162ff10b7115a5",
+      "entry": "record_many/latest/canonical_state",
+      "status": "qualified evidence not proficiency"
+    },
+    {
+      "path": "src/astra_runtime/domain/persistent_world_logical_time.py",
+      "blob": "e1c061d4b58830197f67970a9983953411776eea",
+      "entry": "prepare_persistent_world_logical_time/commit_prepared_persistent_world_logical_time/restore_persistent_world_logical_time_state",
+      "status": "bounded logical time, no seconds-to-tick assumption"
+    },
+    {
+      "path": "src/astra_runtime/domain/resource_consequence_math.py",
+      "blob": "d855462ecc03e7e99278559fca75692d4f21be89",
+      "entry": "reference dataclasses only",
+      "status": "not executable settlement"
+    }
+  ],
+  "ownerSeams": {
+    "identity": "AFQR-08",
+    "body": "AFQR-16",
+    "environment": "AFQR-17",
+    "topology": "AFQR-18",
+    "opportunity": "AFQR-19",
+    "sense": "AFQR-20",
+    "evidence": "AFQR-10",
+    "consent": "AFQR-11",
+    "action": "AFQR-02/03",
+    "clock": "AFQR-04/WORLD-1",
+    "commit": "AFQR-01",
+    "resource": "RT-002 planning only",
+    "learning": "RT-004 planning only",
+    "asset": "RT-010 scoped existing material; generalized fit not admitted"
+  },
+  "remainingFamilies": [
+    {
+      "family": "SK01",
+      "known": "foundation and DEC533 prenatal onset",
+      "gap": "gestation, fetal supply/receipt, birth risks, heritable variation correlations and disease/repair rates"
+    },
+    {
+      "family": "SK02",
+      "known": "gestation/live birth, inherited architecture distinct from mastery; LB adopted",
+      "gap": "binding transmission/recombination/viability/probabilities, developmental onset, remodeling/medical law; LA/LC provisional"
+    },
+    {
+      "family": "N2",
+      "known": "DEC520/529 distributed ABC same-J0 guided accretion and retained coupling",
+      "gap": "actual fabrication, regional supply, coupled development, transport and changing indispensable regions; no split or restoration from logs"
+    },
+    {
+      "family": "SK03/SK04",
+      "known": "foundational morphology/endurance/thermal and water strategies",
+      "gap": "quantitative demand, formation, reproduction, loads and injury"
+    },
+    {
+      "family": "SK05",
+      "known": "DEC533 B2 complementary incomplete precursors, new actor at qualifying fusion; established actor successor separate",
+      "gap": "exact fusion/support compatibility, failure and rates, dependent module identity"
+    },
+    {
+      "family": "unfamiliar organisms",
+      "known": "reuse functions and DT01 staged assessment",
+      "gap": "unregistered formation, physical laws, environmental support; return conditional/unresolved not universal impossibility"
+    }
+  ],
+  "coordination": {
+    "asset": "https://github.com/pandasmoon14-hub/Test/issues/495#issuecomment-7460385138",
+    "capability": "https://github.com/pandasmoon14-hub/Test/issues/586#issuecomment-7460347478",
+    "integration": "https://github.com/pandasmoon14-hub/Test/issues/586#issuecomment-7460321775",
+    "preserve": "#548 one selected contribution, DEC633 Iri then skiff, Shared Sense first; no new owner"
+  },
+  "defects": [
+    {
+      "id": "D01 terminated core powered",
+      "reproduced": true,
+      "expected": "terminal continuity absorbing"
+    },
+    {
+      "id": "D02 Boolean gait alone permits movement",
+      "reproduced": true,
+      "expected": "require actual actor-specific support"
+    },
+    {
+      "id": "D03 protected reserve bypass at zero net",
+      "reproduced": true,
+      "expected": "no elective operation at/below protected threshold"
+    },
+    {
+      "id": "D04 predicted response self-certifies assay",
+      "reproduced": true,
+      "expected": "actual measured sample required"
+    },
+    {
+      "id": "D05 closure establishes actor without identity",
+      "reproduced": true,
+      "expected": "unique identity and formation receipts"
+    },
+    {
+      "id": "D06 RU spends without authority",
+      "reproduced": true,
+      "expected": "block before allocation/debit"
+    },
+    {
+      "id": "D07 repeated remodeling assay overwrites port",
+      "reproduced": true,
+      "expected": "preserve old actual port; no reused assay"
+    }
+  ],
+  "acceptance": "guard tests are detached and synthetic; actual source/receipt/actor/provider validation, public installed route, same-clock resource settlement, exact restore, independent transfer and acceptance remain outstanding. No production writes."
+}
