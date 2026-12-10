@@ -1,0 +1,334 @@
+{
+  "status": "detached_author_contract_tests_only",
+  "legacyCount": 157,
+  "legacyDefects": 7,
+  "checks": 39,
+  "results": [
+    {
+      "id": "current actor/version/interval provider",
+      "result": "pass"
+    },
+    {
+      "id": "foreign provider refused",
+      "result": "pass"
+    },
+    {
+      "id": "stale provider refused",
+      "result": "pass"
+    },
+    {
+      "id": "expired provider refused",
+      "result": "pass"
+    },
+    {
+      "id": "wrongUnit provider refused",
+      "result": "pass"
+    },
+    {
+      "id": "noEvidence provider refused",
+      "result": "pass"
+    },
+    {
+      "id": "duplicate provider ID rejected",
+      "result": "pass"
+    },
+    {
+      "id": "shared delivery contention",
+      "result": "pass"
+    },
+    {
+      "id": "deterministic backtracking finds viable assignment",
+      "result": "pass"
+    },
+    {
+      "id": "order invariant",
+      "result": "pass"
+    },
+    {
+      "id": "bounded mobile actor",
+      "result": "pass"
+    },
+    {
+      "id": "stationary lacks movement provider",
+      "result": "pass"
+    },
+    {
+      "id": "terminated blocked",
+      "result": "pass"
+    },
+    {
+      "id": "duplicate contact blocked",
+      "result": "pass"
+    },
+    {
+      "id": "protected reserve guard",
+      "result": "pass"
+    },
+    {
+      "id": "qualified wet route",
+      "result": "pass"
+    },
+    {
+      "id": "obstructive flank stops same route",
+      "result": "pass"
+    },
+    {
+      "id": "unknown region conditional",
+      "result": "pass"
+    },
+    {
+      "id": "escape requires actual route",
+      "result": "pass"
+    },
+    {
+      "id": "six registered pieces 360J plus 2J closure",
+      "result": "pass"
+    },
+    {
+      "id": "no duplicate identity",
+      "result": "pass"
+    },
+    {
+      "id": "no repeated forming receipt",
+      "result": "pass"
+    },
+    {
+      "id": "interrupted closure no actor",
+      "result": "pass"
+    },
+    {
+      "id": "heat evidence required",
+      "result": "pass"
+    },
+    {
+      "id": "no predicted-only measurement",
+      "result": "pass"
+    },
+    {
+      "id": "wrong signal fails",
+      "result": "pass"
+    },
+    {
+      "id": "self-assessment fails",
+      "result": "pass"
+    },
+    {
+      "id": "paid actual sample and separate assessor",
+      "result": "pass"
+    },
+    {
+      "id": "actual actor-bound learning",
+      "result": "pass"
+    },
+    {
+      "id": "foreign performance rejected",
+      "result": "pass"
+    },
+    {
+      "id": "relabel no duplicate credit",
+      "result": "pass"
+    },
+    {
+      "id": "contradiction retained",
+      "result": "pass"
+    },
+    {
+      "id": "new port preserves prior port and identity",
+      "result": "pass"
+    },
+    {
+      "id": "reused assay cannot create port",
+      "result": "pass"
+    },
+    {
+      "id": "no port without support",
+      "result": "pass"
+    },
+    {
+      "id": "no resource minting",
+      "result": "pass"
+    },
+    {
+      "id": "legacy RU refused",
+      "result": "pass"
+    },
+    {
+      "id": "B0 label not authority",
+      "result": "pass"
+    },
+    {
+      "id": "volume unchanged",
+      "result": "pass"
+    }
+  ],
+  "defects": [
+    {
+      "id": "D01 terminated core powered",
+      "reproduced": true,
+      "expected": "terminal continuity absorbing"
+    },
+    {
+      "id": "D02 Boolean gait alone permits movement",
+      "reproduced": true,
+      "expected": "require actual actor-specific support"
+    },
+    {
+      "id": "D03 protected reserve bypass at zero net",
+      "reproduced": true,
+      "expected": "no elective operation at/below protected threshold"
+    },
+    {
+      "id": "D04 predicted response self-certifies assay",
+      "reproduced": true,
+      "expected": "actual measured sample required"
+    },
+    {
+      "id": "D05 closure establishes actor without identity",
+      "reproduced": true,
+      "expected": "unique identity and formation receipts"
+    },
+    {
+      "id": "D06 RU spends without authority",
+      "reproduced": true,
+      "expected": "block before allocation/debit"
+    },
+    {
+      "id": "D07 repeated remodeling assay overwrites port",
+      "reproduced": true,
+      "expected": "preserve old actual port; no reused assay"
+    }
+  ],
+  "traces": {
+    "providerMatching": {
+      "status": "qualified_reference",
+      "productionAllowed": false,
+      "allocations": [
+        {
+          "need": "a-small",
+          "provider": "b-small",
+          "amount": 1,
+          "unit": "W",
+          "evidence": "receipt-b-small",
+          "version": 4
+        },
+        {
+          "need": "z-large",
+          "provider": "a-large",
+          "amount": 2,
+          "unit": "W",
+          "evidence": "receipt-a-large",
+          "version": 4
+        }
+      ]
+    },
+    "mobile": {
+      "status": "qualified_reference",
+      "productionAllowed": false,
+      "reference": {
+        "state": {
+          "id": "actor-a",
+          "J": 110.5,
+          "t": 5,
+          "m": 0.05,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 5,
+        "completed": true
+      },
+      "allocations": [
+        {
+          "need": "supply",
+          "provider": "cell",
+          "amount": 1.9,
+          "unit": "W",
+          "evidence": "receipt-cell",
+          "version": 4
+        },
+        {
+          "need": "support",
+          "provider": "ground",
+          "amount": 5.5,
+          "unit": "N",
+          "evidence": "receipt-ground",
+          "version": 4
+        }
+      ]
+    },
+    "stationary": {
+      "status": "conditional_missing_compatible_provider",
+      "productionAllowed": false
+    },
+    "wet": {
+      "status": "reference_result",
+      "productionAllowed": false,
+      "reference": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 0,
+          "t": 10,
+          "m": 2,
+          "exchangeImpaired": false
+        },
+        "elapsed": 10,
+        "status": "complete",
+        "class": "clear",
+        "net": 0
+      }
+    },
+    "formation": {
+      "status": "reference_result",
+      "productionAllowed": false,
+      "reference": {
+        "state": {
+          "actor": true,
+          "t": 1,
+          "identity": "fresh-actor",
+          "dormant": true
+        },
+        "available": 0,
+        "elapsed": 1,
+        "status": "formed"
+      },
+      "conditioning_J": 360,
+      "stock_g": 120
+    },
+    "service": {
+      "status": "qualified_reference",
+      "productionAllowed": false,
+      "actor": "actor-n1",
+      "sensor": "new",
+      "measurement": "actual",
+      "assessment": "assessed"
+    },
+    "remodel": {
+      "status": "qualified_reference",
+      "productionAllowed": false,
+      "state": {
+        "actor": "actor-a",
+        "ports": [
+          "old",
+          "new"
+        ],
+        "assays": [
+          "assay"
+        ],
+        "events": [
+          "remodel1"
+        ]
+      }
+    },
+    "routing": {
+      "status": "blocked_unapproved_associated_source",
+      "productionAllowed": false,
+      "missing": [
+        "selected LB profile",
+        "compatible existing source and payer",
+        "approved per-stage prices and recovery",
+        "exact transition authorization"
+      ],
+      "writes": []
+    }
+  }
+}
