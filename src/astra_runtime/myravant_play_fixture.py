@@ -1193,7 +1193,9 @@ class MyravantPlayFixture:
         representation: PersistentWorldEntityLocationRepresentation | None = None,
         method: str = "walk",
         posture_event: PostureEvent | None = None,
+        actor_entity_id: str | None = None,
     ) -> tuple[MovementSpatialEvidence, MovementOpportunityEvidence]:
+        actor_id = self.player_entity_id if actor_entity_id is None else actor_entity_id
         expected_destination = self.destination_for(
             source_place_id=source_place_id,
             direction=direction,
@@ -1242,9 +1244,13 @@ class MyravantPlayFixture:
             ) if method == "crawl" else False
         )
 
-        posture_qualified = posture_event is not None and self.posture_movement_qualified(
-            event=posture_event, source_place_id=source_place_id, direction=direction,
-            method=method, representation=current,
+        posture_qualified = (
+            actor_id == self.player_entity_id
+            and posture_event is not None
+            and self.posture_movement_qualified(
+                event=posture_event, source_place_id=source_place_id, direction=direction,
+                method=method, representation=current,
+            )
         )
         if posture_qualified:
             allowed = True
@@ -1272,14 +1278,14 @@ class MyravantPlayFixture:
 
         spatial = create_movement_spatial_evidence(
             evidence_id=build_record_id("evidence", f"g1-spatial-{spatial_token}"),
-            actor_entity_id=self.player_entity_id,
+            actor_entity_id=actor_id,
             source_place_id=source_place_id,
             destination_place_id=destination_place_id,
             spatially_permitted=True,
         )
         opportunity = create_movement_opportunity_evidence(
             evidence_id=build_record_id("evidence", f"posture-opportunity-{opportunity_token}" if posture_qualified else f"g1-opportunity-{opportunity_token}"),
-            actor_entity_id=self.player_entity_id,
+            actor_entity_id=actor_id,
             destination_place_id=destination_place_id,
             opportunity_available=allowed,
             resolution_accepted=allowed,

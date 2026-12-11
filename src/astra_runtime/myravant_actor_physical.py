@@ -54,11 +54,16 @@ def execute_actor_physical(app, actor_id, operation, *ids):
             if any(e.kind == 'movement' and e.source == here and e.direction == route.direction
                    for e in active_effects(app.state.representation, app.connections, app.material_profile)):
                 raise ValueError('An assembled barrier obstructs that passage.')
+            crawl_routes = getattr(app.fixture, "actor_crawl_routes", ())
+            method = "crawl" if (actor_id, here, destination) in crawl_routes else "walk"
+            if method != "walk":
+                command_id += "-" + method
             spatial, opportunity = app.fixture.movement_evidence(
                 command_id=command_id, source_place_id=here, direction=route.direction,
-                destination_place_id=destination, representation=app.state.representation)
-            spatial = replace(spatial, actor_entity_id=actor_id)
-            opportunity = replace(opportunity, actor_entity_id=actor_id)
+                destination_place_id=destination, representation=app.state.representation,
+                actor_entity_id=actor_id, method=method)
+            if method == "crawl" and not opportunity.opportunity_available:
+                raise ValueError("That passage has no clearance for the actor's traversal method.")
             command_type, payload = 'move', {'destination_entity_id': destination}
             execute, state, install = execute_persistent_world_movement, app.state, 'movement'
             kwargs = {'spatial_evidence': spatial, 'opportunity_evidence': opportunity}
@@ -130,8 +135,11 @@ def execute_actor_physical(app, actor_id, operation, *ids):
             kwargs = {'qualification_evidence': qualification, 'opportunity_evidence': opportunity}
             if operation == 'give':
                 kwargs['spatial_evidence'] = spatial
+        metadata = {"package": "PLAY-TARROW-ACTORS-1"}
+        if operation == "move" and method != "walk":
+            metadata["traversal_method"] = method
         command = create_command_envelope(command_id=command_id, command_type=command_type,
-            source_actor_id=actor_id, payload=payload, metadata={'package': 'PLAY-TARROW-ACTORS-1'})
+            source_actor_id=actor_id, payload=payload, metadata=metadata)
         result = execute(state=state, command=command, expected_pre_state_digest=state_digest, **kwargs)
         app._runtime_state = getattr(composition, 'replace_persistent_world_runtime_' + install + '_state')(
             state=app._runtime_state, **{install + '_state' if install != 'actor_object_handoff' else 'handoff_state': result.state})

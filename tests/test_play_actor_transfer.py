@@ -7,7 +7,7 @@ from astra_runtime import myravant_play_fixture as f
 from astra_runtime.myravant_actor_application import ActorApplication
 from astra_runtime.myravant_tarrow_actors import ActorFixture, ActorProfile
 from astra_runtime.myravant_tarrow_time import AssemblyProfile
-from astra_runtime.domain.persistent_world_material import MaterialProfile, digest, placement
+from astra_runtime.domain.persistent_world_material import MaterialProfile, digest, effective_place, placement
 from astra_runtime.domain.persistent_world_water_cleaning import WaterCleaningAsset, WaterCleaningProfile, WaterCleaningState
 from astra_runtime.domain.persistent_world_timed_environment import TimedEnvironmentProfile
 from astra_runtime.domain import persistent_world_actor_participation as participation
@@ -126,3 +126,111 @@ def test_fresh_configuration_transfers_contested_priority_policy_and_replay(tmp_
     connection = b.connections[0]
     assert (connection.left, connection.right, connection.fastener) == (ident('plate'), ident('peg'), ident('cord'))
     assert ActorApplication.restore(fixture=fixture, checkpoint_path=b.checkpoint_path).authoritative_digest() == b.authoritative_digest()
+
+
+@pytest.mark.parametrize("origin", ["authored", "generated"])
+def test_actor_traversal_uses_own_binding_and_survives_restart(tmp_path, origin):
+    from dataclasses import replace
+
+    from io import StringIO
+
+    from astra_runtime.myravant_generated_locality import (
+        LocalityRecipe, create_generated_locality_fixture,
+    )
+    from astra_runtime.myravant_terminal import run_terminal
+
+    fixture = (neutral_fixture() if origin == "authored" else
+               create_generated_locality_fixture(LocalityRecipe("resources", seed=1)))
+    crawler, walker = fixture.actor_order
+    source = fixture.destination_for(
+        source_place_id=effective_place(fixture.initial_state.representation, fixture.player_entity_id),
+        direction="east",
+    )
+    destination = fixture.destination_for(source_place_id=source, direction="north")
+    bench = fixture.resolve_object_reference("bench")
+    fixture = replace(
+        fixture,
+        actor_profiles=tuple(
+            replace(profile, standing_place=destination) for profile in fixture.actor_profiles
+        ),
+        actor_crawl_routes=((crawler, source, destination),),
+        movement_method_routes=(f.FixtureMovementMethodRoute(
+            source_place_id=source, direction="north", method="crawl", bypass_obstruction=True,
+        ),),
+        movement_obstruction_licenses=(f.FixtureMovementObstructionLicense(
+            source_place_id=source, direction="north",
+            blocking_object_entity_id=bench, blocking_object_place_id=source,
+        ),),
+    )
+
+    def command(app, text):
+        output = StringIO()
+        assert run_terminal(app, input_stream=StringIO(text + "\n"), output_stream=output) == 0
+        return output.getvalue()
+
+    checkpoint = tmp_path / "traversal.json"
+    campaign = ActorApplication.new(fixture=fixture, checkpoint_path=checkpoint)
+    command(campaign, "go east")
+    assert campaign.current_place_id() == source
+    assert campaign._actor_place_id(crawler) == destination
+    assert campaign._actor_place_id(walker) == source
+    crawled = participation.selected(campaign.participation_state, crawler)
+    blocked = participation.selected(campaign.participation_state, walker)
+    assert len(crawled.contributions) == 1
+    movement = next(
+        transition.receipt for transition in campaign.state.committed_transitions
+        if transition.receipt.receipt_id == crawled.contributions[0]
+    )
+    assert movement.actor_entity_id == crawler
+    assert movement.source_place_id == source
+    assert movement.destination_place_id == destination
+    assert not blocked.contributions and blocked.status == "blocked"
+    tick = campaign.runtime_state.logical_time_state.logical_position
+    assert "obstructs that passage" in command(campaign, "go north")
+    assert campaign.current_place_id() == source
+    assert campaign.runtime_state.logical_time_state.logical_position == tick
+    command(campaign, "crawl north")
+    assert campaign.current_place_id() == destination
+
+    restored = ActorApplication.restore(fixture=fixture, checkpoint_path=checkpoint)
+    assert restored.authoritative_digest() == campaign.authoritative_digest()
+    assert restored.participation_state == campaign.participation_state
+    with pytest.raises(ValueError):
+        ActorApplication.restore(
+            fixture=replace(fixture, actor_crawl_routes=((walker, source, destination),)),
+            checkpoint_path=checkpoint,
+        )
+
+    # An empty journal must still reject a different corridor binding.
+    empty = tmp_path / "before-traversal.json"
+    fresh = ActorApplication.new(fixture=fixture, checkpoint_path=empty)
+    command(fresh, "save")
+    assert empty.is_file()
+    alternative = replace(
+        fixture,
+        movement_routes=tuple(
+            route for route in fixture.movement_routes
+            if not (route.source_place_id == source and route.direction == "west")
+        ),
+        signposted_routes=tuple(
+            route for route in fixture.signposted_routes if route != (source, "west")
+        ),
+    )
+    with pytest.raises(ValueError, match="binding or integrity mismatch"):
+        ActorApplication.restore(fixture=alternative, checkpoint_path=empty)
+
+    unlicensed = replace(fixture, movement_method_routes=())
+    with pytest.raises(ValueError, match="admitted actor route and crawl clearance"):
+        ActorApplication.new(fixture=unlicensed)
+
+    ambiguous = replace(
+        fixture,
+        movement_routes=(*fixture.movement_routes, f.FixtureMovementRoute(
+            source_place_id=source, direction="east", destination_place_id=destination,
+        )),
+    )
+    with pytest.raises(ValueError, match="one unambiguous corridor"):
+        ActorApplication.new(fixture=ambiguous)
+
+    with pytest.raises(ValueError, match="immutable tuple"):
+        ActorApplication.new(fixture=replace(fixture, actor_crawl_routes=[]))

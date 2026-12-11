@@ -60,6 +60,8 @@ class ActorFixture(TimedFixture):
     actor_profiles: tuple[ActorProfile, ...] = ()
     actor_order: tuple[str, ...] = ()
     actors_version: str = 'actors-1'
+    # Actor, source, destination triples using the existing crawl clearance.
+    actor_crawl_routes: tuple[tuple[str, str, str], ...] = ()
 
     @property
     def locality_help(self):
