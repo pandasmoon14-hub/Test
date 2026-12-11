@@ -205,3 +205,13 @@ This draft proposes one coherent implementation/testing/draft-PR package, not a 
 **Recommended owner disposition:** approve this bounded combined contract for implementation, verification and draft PR preparation, including zero-time request bookkeeping, the K=3 configurable withdrawal default, the enumerated local communication route, player/NPC witness symmetry, and one shared-interval ordering. Merge/native canon adoption/human play remain separate.
 
 Meaningful alternative: implement voluntary immediate actor assistance and narrow evidence transfer first, deferring ongoing NPC work to a second package. That lowers multi-actor scheduling integration risk but does not deliver leave/advance/return work continuity. A free-form NPC brain or seven-person daily-life simulation is not justified as the first delivery.
+
+## NCD-DEC-635 — approved bounded extensions P02-1A and P02-2A (2026-12-09)
+
+Owner approval: [NCD-DEC-635](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit); implementation scope: [native actor and Shared Sense bounded contract](native_actor_shared_sense_bounded_contract.md). The approved additions apply only after applicable control recording and owner binding, with no replacement of existing actor-participation authority.
+
+P02-1A: a willing actor may voluntarily terminate its selected execution attempt through qualified owner transitions, preserving the persistent undertaking, obligations, completed contributions, actual costs and history. Fresh selection and qualification occur in a later interval. Preserve one nonterminal participation including paused or blocked, configurable blocked-due withdrawal, and at most one physical owner transition per actor per interval. No same-interval replacement, automatic refund, or obligation erasure.
+
+P02-2A: versioned actor-local profiles may form goals from qualified evidence and motivation, consider known or discovered supported methods, reassess competing commitments, deliberately abandon objectives, and renew execution through explicit conditions. Plans are proposals; the actual owners requalify current conditions and produce effects. No omniscience, universal utility score, fabricated resources or knowledge, competing clock, or competing scheduler. Other standing-task restrictions remain unless expressly superseded by this bounded extension.
+
+Acceptance must include actor-local evidence, stale conditions, consent withdrawal, distinct attempt IDs, retained obligations and costs, learning, player absence, authored/generated transfer and restore/replay. Preserve DEC048 and DEC632–634 and the §38 Iri-before-skiff sequence. Merge and human/blind acceptance remain separate.

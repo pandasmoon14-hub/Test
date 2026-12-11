@@ -5933,3 +5933,21 @@ and broader validation will execute after this recovery.
 Post-recording focused closure: `68 passed in 0.62s`.
 
 Post-recording broader R4/PR2: `220 passed in 2.18s`.
+
+### 5.102 NCD-DEC-635 — bounded native production authorization (2026-12-09)
+
+Cam explicitly approved all ten dispositions in the December 9 Cycle 03 coordination review. The signed-off scope is recorded in the [Owner Decision Ledger](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit) under NCD-DEC-635 and implemented as an additive versioned authorization record in the manifest, not a change to the historical phase gates or previously certified lifecycle states.
+
+The [bounded delivery contract](../../decisions/native_actor_shared_sense_bounded_contract.md) specifies admitted transition families and their conditions. INT-01A authorizes only that bounded integration after this control record is merged and exact existing owner bindings are verified. RT-002 and RT-004 planning artifacts remain planning artifacts; their names do not grant runtime writer authority. Stop at any genuine unresolved owner conflict or new semantic primitive beyond the selected scope.
+
+KOE-1A/2A, N1-SVC-A, AQ-A, and conditional LB-A use the exact pinned noncanonical source/reference envelope. P02-1A/2A extend the existing actor participation contract without multiple nonterminal tasks. PERF-01A amended authorizes measurement, not a numerical regression threshold. ACQ-01B is conditional on absence of a more specific rule.
+
+General R4–R6 remain blocked, RT-002G remains unauthorized, and all other restrictions retain their preceding values. No new semantic owner, canon promotion, general phase activation, automatic merge, milestone closure, blind/human acceptance, or successor activation follows. Preserve DEC048, DEC632–634 and Iri-before-skiff. PR #587 merge remains separately gated.
+
+### 5.103 NCD-DEC-636 — Cycle 04 capability amendment (2026-12-11)
+
+Cam expressly approved INT-01A, ACQ-01A, ROOT-CUT-01A, BR-ACQ-01A and VE-ACQ-01A at the exact presented scopes. [Owner ledger](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit) and [bounded delivery contract](../../decisions/native_actor_shared_sense_bounded_contract.md#ncd-dec-636--cycle-04-capability-dispositions-2026-12-11). INT-01A reaffirms the bounded first vertical subject to merged control recording and verified exact owner bindings. ACQ-01A replaces only conditional ACQ-01B from 5.102: settle 2 B0 at qualified session initiation, retain viable partial work, no duplicate debit on resumption. Root cutoff and initial Brace/Veil training are approved scoped mechanical references, not new physical/optical writer admission or PHYS-01 approval. Other DEC635 conditions and all unrelated phase, canon, performance, acceptance and merge gates remain unchanged. No automatic implementation, merge or milestone completion.
+
+### 5.104 NCD-DEC-637 — KOE Cycle 04 exact dispositions (2026-12-11)
+
+Owner explicitly reaffirmed KOE-1A, KOE-2A, INT-01A, N1-SVC-A, AQ-A and conditional LB-A and approved LB-R1 at the exact [KOE v0.4.1 packet](https://github.com/pandasmoon14-hub/Test/tree/769b22c1ceb4bca9497441d6d9f7a875e5db8f97/docs/development/koe_cycle03) scope. See [Owner Decision Ledger](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit) and [bounded delivery contract](../../decisions/native_actor_shared_sense_bounded_contract.md#ncd-dec-637--koe-cycle-04-exact-dispositions-2026-12-11). LB-R1 quarantines historical RU and requires an existing compatible associated source/payer, independently approved stage prices/units and source-specific recovery before powered LB allocation or debit. No source, conversion or numerical price adopted. DEC635 and DEC636 (including ACQ-01A) remain intact; additive manifest record does not activate any phase. Existing exact owner bindings and merged control recording remain mandatory. R4–R6 blocked, RT-002G unauthorized; no automatic merge, canon or milestone completion.
