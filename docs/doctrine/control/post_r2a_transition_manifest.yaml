@@ -4181,5 +4181,38 @@
     "lb_routing_resource_production_use_requires_reconciliation": true,
     "acq_completion_settlement_only_absent_more_specific_rule": true,
     "regression_threshold_adopted": false
+  },
+  "dec636_cycle04_capability_amendment": {
+    "record_version": "1.0.0",
+    "owner_authority": "NCD-DEC-636",
+    "owner_approval_date": "2026-12-11",
+    "owner_ledger": "https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit",
+    "source_packet": "https://github.com/pandasmoon14-hub/Test/blob/4ae8525919b73821132315e9ac51e73300dee43c/docs/development/capability_cycle04/README.md",
+    "scope_contract": "docs/decisions/native_actor_shared_sense_bounded_contract.md",
+    "dispositions": {
+      "INT-01A": "reaffirmed_approved_bounded",
+      "ACQ-01A": "approved_bounded",
+      "ROOT-CUT-01A": "approved_bounded_reference",
+      "BR-ACQ-01A": "approved_bounded_reference",
+      "VE-ACQ-01A": "approved_bounded_reference"
+    },
+    "supersedes_only": "NCD-DEC-635 ACQ-01B conditional",
+    "acq_payment_boundary": "qualified_session_initiation",
+    "acq_session_cost_b0": 2,
+    "retain_viable_partial_conditioning": true,
+    "charge_same_resumed_session_again": false,
+    "retroactive_repricing": false,
+    "authorization_status": "owner_approved_bounded_implementation_subject_to_record_merge_and_verified_owner_bindings",
+    "root_veil_mechanical_scope_only": true,
+    "physical_optical_writer_admission": false,
+    "phys01_approved": false,
+    "require_exact_owner_binding_before_state_writes": true,
+    "global_phase_activation": false,
+    "rt002g_general_activation": false,
+    "canon_promotion": false,
+    "merge_authorized": false,
+    "human_or_blind_acceptance": false,
+    "milestone_completion": false,
+    "iri_before_working_skiff": true
   }
 }
