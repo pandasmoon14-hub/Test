@@ -1,0 +1,19 @@
+{
+  "status": "detached_read_only_selection_checks",
+  "count": 13,
+  "checks": [
+    "exact original allocations",
+    "Ilen original attributes and skills",
+    "Senn original attributes and charge",
+    "approved A service only",
+    "approved A exchange only",
+    "LB physical exact no RU",
+    "no source selected",
+    "B0 only unapproved candidate",
+    "seven approved dispositions",
+    "no general activation",
+    "no merged-control claim",
+    "DEC636 supersession retained",
+    "all seven negative controls retained"
+  ]
+}
