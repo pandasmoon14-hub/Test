@@ -4214,5 +4214,38 @@
     "human_or_blind_acceptance": false,
     "milestone_completion": false,
     "iri_before_working_skiff": true
+  },
+  "dec637_koe_cycle04_amendment": {
+    "record_version": "1.0.0",
+    "owner_authority": "NCD-DEC-637",
+    "owner_approval_date": "2026-12-11",
+    "owner_ledger": "https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit",
+    "source_packet": "https://github.com/pandasmoon14-hub/Test/tree/769b22c1ceb4bca9497441d6d9f7a875e5db8f97/docs/development/koe_cycle03",
+    "scope_contract": "docs/decisions/native_actor_shared_sense_bounded_contract.md",
+    "dispositions": {
+      "KOE-1A": "reaffirmed_approved_bounded",
+      "KOE-2A": "reaffirmed_approved_bounded",
+      "INT-01A": "reaffirmed_approved_bounded",
+      "N1-SVC-A": "reaffirmed_approved_bounded",
+      "AQ-A": "reaffirmed_approved_bounded",
+      "LB-A conditional": "reaffirmed_approved_conditional",
+      "LB-R1": "approved_binding_requirement"
+    },
+    "legacy_ru_production_allowed": false,
+    "parallel_extraordinary_reserve_allowed": false,
+    "associated_source_selected": false,
+    "stage_prices_selected": false,
+    "powered_lb_production_allowed": false,
+    "require_existing_compatible_source_payer_and_approved_costs_recovery": true,
+    "require_exact_owner_binding_before_state_writes": true,
+    "authorization_status": "owner_approved_bounded_subject_to_record_merge_and_verified_owner_bindings",
+    "global_phase_activation": false,
+    "rt002g_general_activation": false,
+    "canon_promotion": false,
+    "merge_authorized": false,
+    "human_or_blind_acceptance": false,
+    "milestone_completion": false,
+    "iri_before_working_skiff": true,
+    "preserve_dec636": true
   }
 }
