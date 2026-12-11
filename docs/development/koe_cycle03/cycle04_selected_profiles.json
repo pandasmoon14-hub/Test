@@ -1,0 +1,427 @@
+{
+  "version": "KOE-0.4.2-DEC637",
+  "status": "approved_bounded_reference_selection_not_runtime_admission",
+  "approval": {
+    "decision": "NCD-DEC-637",
+    "ledger": "https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit",
+    "packet": "769b22c1ceb4bca9497441d6d9f7a875e5db8f97",
+    "controlPR": 588,
+    "controlHead": "f3fc200893adf86faffb0ac9afcf001f5e29684c",
+    "controlsMerged": false,
+    "exactOwnerBindingsVerified": false,
+    "dispositions": {
+      "KOE-1A": "approved_bounded",
+      "KOE-2A": "approved_bounded",
+      "INT-01A": "approved_bounded",
+      "N1-SVC-A": "approved_bounded",
+      "AQ-A": "approved_bounded",
+      "LB-A conditional": "approved_conditional",
+      "LB-R1": "approved_binding_requirement"
+    }
+  },
+  "preserve": {
+    "DEC635": true,
+    "DEC636": true,
+    "ACQ": "ACQ-01A initiation; no duplicate charge",
+    "R4_R6": "blocked",
+    "RT002G": "unauthorized",
+    "merge": false,
+    "canon": false,
+    "originalSheet": {
+      "name": "Myravant_First_Two_Nonhuman_Player_Sheets.md",
+      "sha256": "bf277c58005bbf465bc67801e28ae1a7a38d5b054fcc78c4521e78a210822484",
+      "library": "libfile_4430b965dac4819194e965897f285dea",
+      "status": "byte_verified; original allocations/history remain paper proposals"
+    },
+    "originals": {
+      "Ilen": {
+        "status": "pending KOE-1A",
+        "attributes": [
+          18,
+          14,
+          10,
+          9,
+          16,
+          8
+        ],
+        "skills": {
+          "Examination": 40,
+          "Vertical Traverse": 35,
+          "Routefinding": 25
+        },
+        "specialties": [
+          "Tactile comparison of landing marks",
+          "Wet ledge transitions"
+        ],
+        "level": 1,
+        "xp": 0,
+        "next_xp": 20,
+        "condition": "rested hydrated clear exchange light adapted",
+        "extraordinary": [],
+        "local_case": {
+          "status": "pending KOE-2A",
+          "resistance": 25,
+          "enhancement": 0,
+          "constraint": 0,
+          "rolls": [
+            42,
+            60
+          ],
+          "target": 49,
+          "margins": [
+            7,
+            -11
+          ],
+          "result": "third notch distinct / two grooves clear third uncertain",
+          "duration": "original stage-only; no seconds or mass assigned"
+        }
+      },
+      "Senn": {
+        "status": "pending KOE-1A",
+        "attributes": [
+          8,
+          12,
+          15,
+          17,
+          15,
+          8
+        ],
+        "skills": {
+          "Watchkeeping": 40,
+          "Examination": 35,
+          "Mechanism Service": 25
+        },
+        "specialties": [
+          "Shore-line comparator readings",
+          "Seating the supported contact pickup"
+        ],
+        "level": 1,
+        "xp": 0,
+        "next_xp": 20,
+        "charge_J": 120,
+        "episodes": 8,
+        "associations": 4,
+        "extraordinary": [],
+        "local_case": {
+          "status": "pending KOE-2A",
+          "threshold_V": 0.5,
+          "displacement_mm": 0.3,
+          "lane_m": 0.1,
+          "haul_s": 10,
+          "alternate_start_J": 18.05,
+          "expected_J": [
+            100.2,
+            93.4,
+            92.6
+          ]
+        }
+      }
+    }
+  },
+  "selected": {
+    "N1": {
+      "foundation": "selected scoped design DEC520/529/533; no runtime admission",
+      "formation": {
+        "G0_g": 100,
+        "M0_g": 20,
+        "region_g": [
+          30,
+          30,
+          30
+        ],
+        "bridge_g": [
+          10,
+          10,
+          10
+        ],
+        "forming_C": [
+          75,
+          85
+        ],
+        "passes_s": [
+          20,
+          20,
+          20
+        ],
+        "power_W": 1,
+        "conditioning_J_per_piece": 60,
+        "closure_C": [
+          20,
+          40
+        ],
+        "closure_s": 1,
+        "closure_W": 2,
+        "retention_h": 12,
+        "retention_C": [
+          10,
+          45
+        ],
+        "destruction_C": 90,
+        "destruction_s": 10,
+        "source": "People §§29.2-29.5, DEC520/529; each registered piece; heating/cooling separately qualified"
+      },
+      "supply": {
+        "capacity_J": 18000,
+        "voltage_V": [
+          4.8,
+          5.2
+        ],
+        "delivery_W": 2,
+        "controller_W": 0.5,
+        "pickup_W": 0.2,
+        "conditioner_W": 0.1,
+        "tap_W": 1,
+        "stance_W": 0.2,
+        "drive_W": 0.9,
+        "source": "DEC529/533"
+      },
+      "gait": {
+        "body_kg": 0.5,
+        "payload_kg": 0.1,
+        "speed_m_s": 0.01,
+        "gravity_max": 10,
+        "contacts_min": 3,
+        "contact_N_max": 3,
+        "friction_min": 0.2,
+        "resistance_N_max": 0.6,
+        "moment_arm_m_max": 0.02,
+        "holding_Nm": 0.06,
+        "support_margin_mm": 6,
+        "capture_mm": 1,
+        "source": "DEC533 L1; dry firm level; supplied actual load distribution/local traction, torque and capture geometry"
+      },
+      "sensing": {
+        "displacement_mm": [
+          0,
+          0.5
+        ],
+        "raw_V_per_mm": 1,
+        "gain": 2,
+        "error_V": 0.01,
+        "source": "DEC529"
+      },
+      "thermal": {
+        "heat_capacity_J_K_min": 100,
+        "conductance_W_K_min": 0.1,
+        "ambient_C": [
+          18,
+          22
+        ],
+        "operating_C_max": 45,
+        "gait_initial_C_max": 41,
+        "source": "DEC529/533 conservative all-heat bound; actual hotspots/path qualified"
+      },
+      "cognition": {
+        "episodes": 64,
+        "associations": 32,
+        "deliberation_s": 1,
+        "independent_successes": 2,
+        "source": "DEC533 C1; tentative after one paired exposure; contest resets streak; DT-01 DEC541 separate assessment"
+      },
+      "service": {
+        "status": "proposal N1-SVC-A",
+        "input_W": 1,
+        "efficiency": 0.8,
+        "swap_s": 60,
+        "charge_while_dormant": true,
+        "assay_s": 1
+      },
+      "serviceAssay": {
+        "status": "proposal service qualification wrapper; selected 0.8J sensing+deliberation cost DEC529/533",
+        "duration_s": 1,
+        "required_reference_displacement_mm": 0.3,
+        "expected_V": 0.6,
+        "error_V": 0.01,
+        "independent_reassessment": true,
+        "limits": "local service assay stimulus, not new Senn comparator threshold or universal calibration"
+      }
+    },
+    "SK01": {
+      "foundation": "selected foundation/DEC533 B1; all numeric alternatives below new proposals, not original Ilen values",
+      "parameters": {
+        "status": "proposal AQ-A",
+        "capacity": 1200,
+        "warning": 400,
+        "protected": 160,
+        "water_rate": 8,
+        "air_rate": 20,
+        "rest": 4,
+        "moderate": 8,
+        "heavy": 16,
+        "clear_turbidity_max": 10,
+        "impaired_turbidity_max": 20,
+        "oxygen_clear_min": 6,
+        "oxygen_impaired_min": 3,
+        "temp_C": [
+          12,
+          26
+        ],
+        "salinity_ppt": [
+          0,
+          35
+        ],
+        "depth_m_max": 3,
+        "compression_clear_max": 0.1,
+        "compression_impair_max": 0.3,
+        "dry_limit_s": 600,
+        "rehydrate_s": 180,
+        "load_kg": 2,
+        "hand_N": 35,
+        "foot_N": 60,
+        "speed_m_s": 0.2,
+        "contact_signal_mm": 0.1,
+        "noise_ratio": 2
+      },
+      "rules": {
+        "environment": "Within declared clean-water shallow envelope only. Unknown oxygen, pollutants, local pressure, fit -> conditional. Known incompatible toxin/pollution, outside thermal/salinity/depth envelope -> stop elective method, exposure law unresolved. 3<=DO<6 or turbidity>10<=20 or compression>.1<=.3 or dry readiness or nonacute measured exchange impairment -> half water rate (once, not multiplicative). DO<3, turbidity>20 or compression>.3 -> zero supported aquatic exchange; no new elective dive. A sharp change to impaired class terminates elective quiet route; actual return requires available route or assisted alternative. Air remains primary. Nonnegative measured DO/turbidity, compression fraction 0–1; missing or invalid measurements conditional. New wet route requires explicit qualified fit, available route and trained method. A supported escape is a separately supplied route, not inferred from known entry.",
+        "demand": "rest, moderate, heavy mg/s as selected; reserve clamp [0,capacity], elapsed segmented exactly at warning/protected/zero. Elective heavy work stops at warning; all elective underwater work stops at protected reserve on depletion. Qualified escape may spend below protected; at zero cease modeled exertion and escalate real harm/assistance, do not declare death or recovery from numeric zero. Rest in breathable air replenishes actual reserve at supply minus demand; low reserve warning not a permanent injury. At zero reserve under the proposed envelope, return unresolved harm even if the protected stage boundary truncates; no automatic healing or death. Do not reuse the wet movement speed for terrestrial travel.",
+        "readiness": "dry seconds accumulate only in declared dry exposure; crossing limit marks impaired readiness, continuous qualified humid/rest rehydration clears it at prescribed duration; no repair of injury. Dry terrestrial survival separate.",
+        "load": "For bounded wet ledge route actual load <= declared kg; >=one free hand for one-hand manipulation, two qualified feet/supports, each actual hand/foot load <= respective limit, support geometry/traction from asset; speed cap only for specified supported route; no inferred universal swimming drag or lifting. Fitted compression measured per actual interface; use worst region, no arbitrary armor bonus.",
+        "sense": "Coupled contact actual displacement >= threshold and amplitude/noise ratio >= stated; at zero noise positive signal qualifies; isolated source no attributable observation. High noise/unknown signal returns uncertain; no object ID from displacement. Original faint notch remains separate pending KOE-2."
+      }
+    },
+    "LB": {
+      "status": "conditional physical reference only; powered stages blocked",
+      "parameters": {
+        "capacity_mL": 120,
+        "protected_mL": 40,
+        "length_m_max": 3,
+        "edges_max": 3,
+        "branches_max": 1,
+        "fill_mL_per_m": 4,
+        "flow_mL_s": 2,
+        "pressure_kPa_max": 4,
+        "contaminant_mg_mL_max": 0.1,
+        "replenish_mL_min": 1,
+        "remodel_h": 4,
+        "remodel_feed_g": 20,
+        "establish_s": 2
+      },
+      "requiredDecision": "LB-R1 source/price binding still unselected",
+      "productionResource": null
+    }
+  },
+  "resourceBinding": {
+    "approvedRule": "existing compatible source; no legacy RU production fields, no grant or conversion; medium and associated resource distinct",
+    "registry": "https://docs.google.com/spreadsheets/d/1j0KUSfqG1H-CI8FtInEA4IOeWSS4aYnX8nitrHepsXI/edit#gid=80228990",
+    "rows": [
+      604,
+      605,
+      606,
+      607,
+      608
+    ],
+    "sourceStatus": "CONT604 exact costs/throughput deferred; CONT606 adopted architecture only. DEC511/593 define scoped B0 formation/recovery, not LB compatibility or cost.",
+    "candidate": {
+      "id": "LB-B0-COMPAT-01",
+      "status": "unapproved candidate for source-owner review",
+      "constitution": "DEC593 F1 only if actor has actual admitted source and its outlet/control interface demonstrably supports threading; no automatic innate B0 or source from kinform",
+      "sourceAssay": "Require actual source ID, associated alignment and compatible inlet/output coupling, evidence from qualified source/receiver assay, actual finite source balance, control/consent, exact source version, owner admission. No source-kind or affinity inferred from successful generic contact.",
+      "prices": "unbound; no RU conversion. Source owner and Cam must select the setup/upkeep/return costs and exact debit boundaries with paid interruption and competing Shared Sense cases; use actual source-specific recovery only.",
+      "consequence": "Existing shared source consumes from single actual ledger; no source/assay/price -> no powered allocation or debit. Returned medium restores material only."
+    },
+    "productionAllowed": false,
+    "required": [
+      "existing approved compatible source constitution and payer",
+      "actual source-owner and physiological port compatibility assay",
+      "approved setup/maintenance/return stage price and settlement boundaries",
+      "same-clock contention and partial prefix settlement",
+      "source-specific recovery, no parallel credits",
+      "reviewed merged controls and actual owner bindings"
+    ]
+  },
+  "runtimeRoutes": [
+    {
+      "path": "src/astra_runtime/myravant_terminal.py",
+      "blob": "b1ad19cb9d789ffef3d4a84bc57905abb25a276e",
+      "entry": "parse_terminal_command/run_terminal/_write_durable_result",
+      "status": "existing parser/presentation/durability"
+    },
+    {
+      "path": "src/astra_runtime/myravant_actor_application.py",
+      "blob": "36bd182daadc032b76a239e8f51c6207623cdb9c",
+      "entry": "actor_profile/_prepare_actor/_execute_actor/_interval/_checkpoint_profile",
+      "status": "bounded #548 participation, one selected contribution"
+    },
+    {
+      "path": "src/astra_runtime/myravant_actor_physical.py",
+      "blob": "966f11e71f980dbbcfa1c2d6b109189343041f9a",
+      "entry": "execute_actor_physical",
+      "status": "bounded dispatch"
+    },
+    {
+      "path": "src/astra_runtime/myravant_posture.py",
+      "blob": "6971175722f07fcc392d3f3d0014180a6204c0fa",
+      "entry": "execute_posture/restore_posture",
+      "status": "versioned posture not general anatomy"
+    },
+    {
+      "path": "src/astra_runtime/myravant_material_application.py",
+      "blob": "900ba41e2b1e09c1fd4c1ec35752cc41566c1f38",
+      "entry": "material_for_actor/move",
+      "status": "bounded material not general fit"
+    },
+    {
+      "path": "src/astra_runtime/myravant_player_sensory_breadth.py",
+      "blob": "386bf97e9ace15420decfb8de3300b88738e08df",
+      "entry": "parse_player_sensory_attempt/execute_player_sensory_attempt",
+      "status": "bounded near-field sense"
+    },
+    {
+      "path": "src/astra_runtime/domain/persistent_world_actor_evidence.py",
+      "blob": "25c3ab663e2deefeb2c3d2c990162ff10b7115a5",
+      "entry": "record_many/latest/canonical_state",
+      "status": "qualified evidence not proficiency"
+    },
+    {
+      "path": "src/astra_runtime/domain/persistent_world_logical_time.py",
+      "blob": "e1c061d4b58830197f67970a9983953411776eea",
+      "entry": "prepare_persistent_world_logical_time/commit_prepared_persistent_world_logical_time/restore_persistent_world_logical_time_state",
+      "status": "bounded logical time, no seconds-to-tick assumption"
+    },
+    {
+      "path": "src/astra_runtime/domain/resource_consequence_math.py",
+      "blob": "d855462ecc03e7e99278559fca75692d4f21be89",
+      "entry": "reference dataclasses only",
+      "status": "not executable settlement"
+    }
+  ],
+  "defects": [
+    {
+      "id": "D01 terminated core powered",
+      "reproduced": true,
+      "expected": "terminal continuity absorbing"
+    },
+    {
+      "id": "D02 Boolean gait alone permits movement",
+      "reproduced": true,
+      "expected": "require actual actor-specific support"
+    },
+    {
+      "id": "D03 protected reserve bypass at zero net",
+      "reproduced": true,
+      "expected": "no elective operation at/below protected threshold"
+    },
+    {
+      "id": "D04 predicted response self-certifies assay",
+      "reproduced": true,
+      "expected": "actual measured sample required"
+    },
+    {
+      "id": "D05 closure establishes actor without identity",
+      "reproduced": true,
+      "expected": "unique identity and formation receipts"
+    },
+    {
+      "id": "D06 RU spends without authority",
+      "reproduced": true,
+      "expected": "block before allocation/debit"
+    },
+    {
+      "id": "D07 repeated remodeling assay overwrites port",
+      "reproduced": true,
+      "expected": "preserve old actual port; no reused assay"
+    }
+  ],
+  "verification": "source-bound read-only selection; exact old profile immutable; no native runtime writes or new schema"
+}
