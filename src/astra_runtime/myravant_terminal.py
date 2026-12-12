@@ -1316,6 +1316,8 @@ def run_terminal(
     ] | None = None,
     resumed: bool = False,
 ) -> int:
+    from astra_runtime.myravant_native import NativeFixture, native_request
+
     intentions = IntentSession(application)
     output_stream.write("Myravant\n\n")
     arrival = application.look()
@@ -1352,6 +1354,15 @@ def run_terminal(
                 error_stream=evidence_error_stream,
             )
             return 0
+        if isinstance(application.fixture, NativeFixture) and parsed.action != "save":
+            if parsed.action == "help":
+                output_stream.write(application.fixture.locality_help + "\n")
+                continue
+            result = native_request(application, raw)
+            visible = _write_durable_result(output_stream, application, result, debug=debug)
+            _record_result(evidence_recorder, parsed=parsed, visible_output=visible,
+                           result=result, error_stream=evidence_error_stream)
+            continue
         if parsed.action == "help":
             if parsed.argument in {"travel", "movement", "input"}:
                 output_stream.write("Use a destination on a sign or a route you know. Try \"Take me back to where I saw the brush\" or \"Where is the brush now?\" You can name a visible tool or answer a question with the missing detail.\n")
@@ -1577,9 +1588,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--locality", choices=("development", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
+        "--locality", choices=("development", "native", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
         help="Select a qualified locality; saved campaigns are not converted.",
     )
+    parser.add_argument("--native-player", choices=("Ilen", "Senn"))
+    parser.add_argument("--native-seed", type=int, help="Generate a development pairing. Odd seeds swap roles.")
     parser.add_argument(
         "--development-body", choices=tuple(DEVELOPMENT_BODIES),
         help="Choose a noncanonical development body. Repeat this choice on --load.",
@@ -1680,6 +1693,19 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": create_development_embodiment_fixture(
             args.development_body, args.development_course or "orchard",
         )}
+    if args.locality == "native":
+        from astra_runtime.myravant_native import create_native_fixture
+        if args.load is None and checkpoint_path is not None and checkpoint_path.exists():
+            sys.stderr.write("That checkpoint already exists. Use --load to continue it.\n")
+            return 2
+        if args.native_seed is not None and not 0 <= args.native_seed < 2**32:
+            sys.stderr.write("Use an unsigned 32-bit seed.\n")
+            return 2
+        application_type = MyravantPlayApplication
+        locality_args = {"fixture": create_native_fixture(args.native_player or "Ilen", args.native_seed)}
+    elif args.native_player or args.native_seed is not None:
+        sys.stderr.write("Native profiles require --locality native.\n")
+        return 2
     if args.locality in {"tarrow", "tarrow-depth", "tarrow-material"}:
         from astra_runtime.myravant_tarrow import create_tarrow_fixture, execute_tarrow_request
         application_type = MyravantPlayApplication

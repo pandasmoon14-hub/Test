@@ -1,0 +1,103 @@
+"""DEC637 development inputs from b1f55e28487608874f7fd2b012a69146405334c8. No stock or grants."""
+
+VERSION = 'KOE-0.4.2-DEC637'
+
+SHEET = 'bf277c58005bbf465bc67801e28ae1a7a38d5b054fcc78c4521e78a210822484'
+
+ORIGINALS = {'Ilen': {'attributes': [18, 14, 10, 9, 16, 8],
+          'skills': {'Examination': 40, 'Vertical Traverse': 35, 'Routefinding': 25},
+          'specialties': ['Tactile comparison of landing marks', 'Wet ledge transitions'],
+          'level': 1,
+          'xp': 0,
+          'next_xp': 20,
+          'condition': 'rested hydrated clear exchange light adapted',
+          'extraordinary': [],
+          'local_case': {'status': 'pending KOE-2A',
+                         'resistance': 25,
+                         'enhancement': 0,
+                         'constraint': 0,
+                         'rolls': [42, 60],
+                         'target': 49,
+                         'margins': [7, -11],
+                         'result': 'third notch distinct / two grooves clear third uncertain',
+                         'duration': 'original stage-only; no seconds or mass assigned'}},
+ 'Senn': {'attributes': [8, 12, 15, 17, 15, 8],
+          'skills': {'Watchkeeping': 40, 'Examination': 35, 'Mechanism Service': 25},
+          'specialties': ['Shore-line comparator readings', 'Seating the supported contact pickup'],
+          'level': 1,
+          'xp': 0,
+          'next_xp': 20,
+          'charge_J': 120,
+          'episodes': 8,
+          'associations': 4,
+          'extraordinary': [],
+          'local_case': {'status': 'pending KOE-2A',
+                         'threshold_V': 0.5,
+                         'displacement_mm': 0.3,
+                         'lane_m': 0.1,
+                         'haul_s': 10,
+                         'alternate_start_J': 18.05,
+                         'expected_J': [100.2, 93.4, 92.6]}}}
+
+AQ = {'status': 'proposal AQ-A',
+ 'capacity': 1200,
+ 'warning': 400,
+ 'protected': 160,
+ 'water_rate': 8,
+ 'air_rate': 20,
+ 'rest': 4,
+ 'moderate': 8,
+ 'heavy': 16,
+ 'clear_turbidity_max': 10,
+ 'impaired_turbidity_max': 20,
+ 'oxygen_clear_min': 6,
+ 'oxygen_impaired_min': 3,
+ 'temp_C': [12, 26],
+ 'salinity_ppt': [0, 35],
+ 'depth_m_max': 3,
+ 'compression_clear_max': 0.1,
+ 'compression_impair_max': 0.3,
+ 'dry_limit_s': 600,
+ 'rehydrate_s': 180,
+ 'load_kg': 2,
+ 'hand_N': 35,
+ 'foot_N': 60,
+ 'speed_m_s': 0.2,
+ 'contact_signal_mm': 0.1,
+ 'noise_ratio': 2}
+
+N1 = {'displacement_mm': [0, 0.5], 'raw_V_per_mm': 1, 'gain': 2, 'error_V': 0.01, 'source': 'DEC529'}
+
+SUPPLY = {'capacity_J': 18000,
+ 'voltage_V': [4.8, 5.2],
+ 'delivery_W': 2,
+ 'controller_W': 0.5,
+ 'pickup_W': 0.2,
+ 'conditioner_W': 0.1,
+ 'tap_W': 1,
+ 'stance_W': 0.2,
+ 'drive_W': 0.9,
+ 'source': 'DEC529/533'}
+
+GAIT = {'body_kg': 0.5,
+ 'payload_kg': 0.1,
+ 'speed_m_s': 0.01,
+ 'gravity_max': 10,
+ 'contacts_min': 3,
+ 'contact_N_max': 3,
+ 'friction_min': 0.2,
+ 'resistance_N_max': 0.6,
+ 'moment_arm_m_max': 0.02,
+ 'holding_Nm': 0.06,
+ 'support_margin_mm': 6,
+ 'capture_mm': 1,
+ 'source': 'DEC533 L1; dry firm level; supplied actual load distribution/local '
+           'traction, torque and capture geometry'}
+
+THERMAL = {'heat_capacity_J_K_min': 100,
+ 'conductance_W_K_min': 0.1,
+ 'ambient_C': [18, 22],
+ 'operating_C_max': 45,
+ 'gait_initial_C_max': 41,
+ 'source': 'DEC529/533 conservative all-heat bound; actual hotspots/path '
+           'qualified'}
