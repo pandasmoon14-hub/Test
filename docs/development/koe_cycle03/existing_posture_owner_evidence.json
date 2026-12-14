@@ -1,0 +1,48 @@
+{
+  "status": "actual_unmodified_component_execution_with_synthetic_test_inputs_not_installed_runtime",
+  "sourceHead": "a433a44ef71b72644f26d0fac28dff6042331420",
+  "originalInventory": {
+    "head": "5106a2c88849f4bb49891fe41418b332037237c0",
+    "blob": "24d4fac85d5270278e54b1a75c2df57a688760f9",
+    "unchanged": true
+  },
+  "sourceBlobs": {
+    "src/astra_runtime/myravant_posture.py": "6971175722f07fcc392d3f3d0014180a6204c0fa",
+    "src/astra_runtime/kernel/record_identity.py": "4fd758712aae74eee79e2d993cd630ab48f11ebe",
+    "src/astra_runtime/kernel/command_envelope.py": "7a87cb373874b14dc2d8dd2c654da68c1eb6c5ac",
+    "src/astra_runtime/kernel/state_delta.py": "d654aedc694e99c0304d4fe2613301fd1ee2c5f4",
+    "src/astra_runtime/kernel/transaction_preview.py": "10b1fee9c8d03575bc9f1bade80913c124e77cb6"
+  },
+  "localSourceReconstruction": "initial manual transcription mismatches posture/transaction preview; corrected and all five git hash-object matched before executing. No stubs or replacement reducers.",
+  "command": "python -m pytest -q test_existing_posture_owner.py",
+  "environment": "Python 3.13.5, isolated source directory, pytest",
+  "exit": 0,
+  "passed": 13,
+  "seconds": 0.08,
+  "stdout": ".............                                                            [100%]\n13 passed in 0.08s\n",
+  "testSHA256": "c7e6962fc5e975c4b34df5e663258180a3ec20fc8c85cf33180460fad08b015c",
+  "testGitBlob": "afadc1f882884ec43624b81e3989902fbeaa701b",
+  "stdoutSHA256": "be135ec6b2d4fa6b99038fbed587fdbbc2a28cdadb64870aa57ce7cea4ccc48c",
+  "observations": {
+    "actorAfirst": {
+      "command": "terminal-posture-000001",
+      "receipt": "astra:posture_receipt:0195349be8b84faa423c5ff8da30",
+      "after": "standing"
+    },
+    "actorAsecond": {
+      "command": "terminal-posture-000002",
+      "receipt": "astra:posture_receipt:6755853dc44b868707db3cf9a4ae",
+      "after": "four-point"
+    },
+    "actorBfirst": {
+      "command": "terminal-posture-000001",
+      "receipt": "astra:posture_receipt:ab533d7c70e62de376a879d0d86b",
+      "after": "supported"
+    },
+    "actorARestoreEqual": true,
+    "sharedHistoryRejectsSecondActor": true,
+    "independentHistoryCommandCollision": true,
+    "configurationDigestNotFit": true
+  },
+  "limits": "No installed runtime, actual geometry, physical duration, stock, real physiological or acquired state. Existing owner behavior is correct for #534; reproduced limitation is not a live #589 regression."
+}
