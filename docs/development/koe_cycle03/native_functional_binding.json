@@ -1,0 +1,224 @@
+{
+  "version": "KOE-0.5-native-handoff",
+  "status": "source_verified_read_only_and_unexecuted_installed_test_packet",
+  "parent": "b1f55e28487608874f7fd2b012a69146405334c8",
+  "main": "4f66b76167940b9c9cac55e5728d6f8ef005a537",
+  "candidate": {
+    "pr": 589,
+    "head": "a433a44ef71b72644f26d0fac28dff6042331420",
+    "writerInventory": "24d4fac85d5270278e54b1a75c2df57a688760f9",
+    "native": "6f300d3d7825f93279a7b6f83a97f5cef0f265e8",
+    "selection": "5e290fc0370f556c1a661aa956639e11169d1173",
+    "tests": "719b186052f530dc187f0bf806b37d84d2359363",
+    "workflows": [
+      49332111461,
+      49332111405,
+      49332111394
+    ],
+    "status": "all successful; separate review/merge not authorized here"
+  },
+  "controls": {
+    "DEC635_637": "merged; postmerge CI 48878662286 success per integration checkpoint",
+    "R4_R6": "blocked",
+    "RT002G": "unauthorized",
+    "PHYS01": "not approved",
+    "ACQ": "DEC636 ACQ-01A initiation 2 B0",
+    "LB": "powered blocked",
+    "noNewOwner": true
+  },
+  "originalSheet": {
+    "sha256": "bf277c58005bbf465bc67801e28ae1a7a38d5b054fcc78c4521e78a210822484",
+    "localCopiesVerified": 2,
+    "parity": [
+      {
+        "name": "ORIGINALS",
+        "equal": true
+      },
+      {
+        "name": "AQ",
+        "equal": true
+      },
+      {
+        "name": "N1",
+        "equal": true
+      },
+      {
+        "name": "SUPPLY",
+        "equal": true
+      },
+      {
+        "name": "GAIT",
+        "equal": true
+      },
+      {
+        "name": "THERMAL",
+        "equal": true
+      }
+    ],
+    "omittedHistoricalLabels": [
+      "ORIGINALS.Ilen.status",
+      "ORIGINALS.Senn.status"
+    ],
+    "status": "exact individual inputs; read-only locality placement, not live physiological stock"
+  },
+  "stateSeams": {
+    "identity": "existing actor ID one, immutable placement/admission provenance, no formation by fixture",
+    "inherited": "source version + actually formed components and inherited structures; no skills inferred",
+    "acquired": "distinct competency history/criterion and actual assessment; no copied proficiency",
+    "fitted": "actual attached asset/port IDs and current fitting version, not owned because on sheet",
+    "condition": "actual charge/reserve, continuity, temperature, position, impaired exchange, occupied interfaces; evolving only by admitted owner",
+    "receipt": "same actor/source/target/actual payer and producer IDs, profile, interval, before/after and retained prefix; AFQR01 atomic commit and existing WORLD-1 checkpoint"
+  },
+  "ownerBinding": {
+    "status": "named implementation extensions not yet verified/admitted",
+    "coordination": "https://github.com/pandasmoon14-hub/Test/pull/589#issuecomment-7705830595",
+    "duration": "DUR-01A/B pending: actual metric duration receipt from existing AFQR04/WORLD-1 profile, never implicit physical-interval-1 seconds; symbolic round separate",
+    "writer": "BIND-01A and B0-WR-01A/LEARN-WR-01A proposed; physiology/J distinct typed source-specific AFQR16/07 extensions only after scope confirmed; no RT002 generic executable owner by inference",
+    "priority": "shared first vertical DEC599 remains first; neither Ilen nor Senn has extraordinary source. Noncanonical ordinary profile admission and provider integration through same existing composition; separate source-bearing actor or actual formation for B0",
+    "routes": [
+      "myravant_native.py:create_native_fixture/native_request",
+      "myravant_play_application.py:new/restore/authoritative_digest",
+      "domain/persistent_world_runtime_composition.py",
+      "domain/persistent_world_world_advancement.py",
+      "domain/persistent_world_logical_time.py",
+      "myravant_timed_application.py:_clock_interval/_interval",
+      "myravant_material_application.py:_transaction",
+      "domain/persistent_world_actor_evidence.py"
+    ],
+    "providers": [
+      {
+        "id": "AQ-A",
+        "input": "actual habitat DO/medium temp/salinity/depth/turbidity, bounded qualified supply; throat/flank per-region clearance, support/load/actual exit; actual elapsed SI seconds",
+        "output": "source-qualified reserve delta and actual movement/condition; protected160/warning400; no unsupported mass conversion or inferred injury",
+        "cases": [
+          "1200mg 60s clear heavy (8-16) =>720mg if all qualify",
+          "impaired 30s moderate return (4-8) =>600mg only separately qualified",
+          "60s breathable air rest =>1200mg capped",
+          "at160mg clear moderate zero-net elective blocked"
+        ]
+      },
+      {
+        "id": "N1-SVC-A",
+        "input": "actual retained core, source stock, regulated4.8–5.2V, source/path/receiver limits, thermal disposal and headroom; actual 60s replacement and .8J measured sample",
+        "output": "1W/80% max; 10s 10J input/8J stored/2J heat, less if limiting provider; actual removed part remains in custody; qualified reassessment; no J to B0",
+        "cases": [
+          "10s 1.9W gait from120J ->101J, .1m; 1s .8J sample ->100.2J",
+          "tap1.8J +10s .5W haul ->93.4J; optional .8J reply ->92.6J",
+          "18.05J ->9.5s/.095m then passive capture only on actual support"
+        ]
+      },
+      {
+        "id": "ACQUIRE",
+        "input": "DEC541 observation, guided practice, actual independent performance, distinct assessor (not teacher/learner), paid attempt and actual received feedback",
+        "output": "retained history and current qualified task/version; contradiction removes current qualification, no erased history",
+        "cases": [
+          "two supported .8J practice appointments pay1.6J separate from gait/awake costs; no automatic grant; absent appointment no credit"
+        ]
+      }
+    ]
+  },
+  "negativeControls": [
+    {
+      "id": "D01",
+      "current": "native_request denies power; no current live core state",
+      "future": "actual established N1 after measured indispensable destruction; attempt gait/sense/charge/restore; no active output, resurrection, debit or new actor; same retained terminal history",
+      "producer": "AFQR08/16 continuity; actual measured condition + source provider"
+    },
+    {
+      "id": "D02",
+      "current": "hypothetical gait requires actor-specific support; movement command refused",
+      "future": "actual 120J actor with valid 5V and heat but missing/foreign/duplicate support; no motion/debit. Repair support using actual contact receipts; 10s .1m and 19J only if qualified. Restore paid partial position",
+      "producer": "AFQR16/18/19 actual contacts/traction/load/fit; AFQR07 J"
+    },
+    {
+      "id": "D03",
+      "current": "seed3 partner at 160mg, explicit protected reserve fence",
+      "future": "AQ-A actual 160mg, clear exchange8=moderate demand8, no elective movement even zero net; retain reserve/location, separate qualified escape; remove return route then no presumed escape. Real environmental stock/support",
+      "producer": "AFQR16/17/18/19 physiological exchange + actual route/fit"
+    },
+    {
+      "id": "D04",
+      "current": "predicted 0.59–0.61V expressly not a measured sample",
+      "future": "replace actual peripheral then reject predicted-only, wrong actor/port, uncoupled/expired sample; actual paid .8J sample and distinct assessor only; wrong signal retains cost, no qualification; no duplicate assessment credit",
+      "producer": "AFQR20 measured signal + AFQR10 assessment + actual J source"
+    },
+    {
+      "id": "D05",
+      "current": "formation command refused; initial placement not fabrication",
+      "future": "actual 6 distinct formed pieces and exact stock, interrupted 0.5s closure no actor; final uninterrupted 1s/2J establishes one fresh actor even when last2J exhausted; reused identity/formation receipt refuses; no manufactured skills",
+      "producer": "AFQR08/16 + RT010 material and actual power, AFQR04 duration"
+    },
+    {
+      "id": "D06",
+      "current": "Veyran invalid fixture and powered command refused; neither has B0",
+      "future": "conditional LB-A graph valid but missing source/price, no allocation/debit; even labelled B0 not authority. Reject historical RU fields and second reserve; after separate approval actual competing uses share source, retain paid prefix and medium",
+      "producer": "DEC637 LB-R1; actual source and fluid owners"
+    },
+    {
+      "id": "D07",
+      "current": "remodel command refused; no port owner path",
+      "future": "actual completed supported work/feed and assay creates one distinct port same actor, old port retained; repeated assay/event or foreign evidence cannot mint or overwrite port; restore exact body version",
+      "producer": "AFQR16/08 + RT010 + actual competency/assessment"
+    }
+  ],
+  "LB_R1": {
+    "status": "binding requirement approved; source and prices not selected",
+    "source": "CONT604 exact cost/throughput deferred; CONT606 adopted architecture only; DEC593 F1/DEC511 recovery source-specific not compatibility",
+    "candidate": "B0 F1 only with independently verified actual source, physiological control port and receiving assay; do not infer from Veyran ancestry, Ilen AQ or Senn J",
+    "priceSchedule": {
+      "setup": null,
+      "upkeep": null,
+      "return": null,
+      "recovery": null
+    },
+    "qualification": "source owner to identify compatible constitution and actual payer, stage units and approved costs/settlement, shared affordability and source recovery, assay with actual medium path and no RU. Physical-only containment separately qualified.",
+    "decisionNeeded": "no exact approved compatible payer or price recovered; no production"
+  },
+  "development": {
+    "primary": "https://docs.google.com/document/d/1PdAgS-5LABv8rkjRnVjfELrRlCaZJDVW/edit",
+    "registry": "https://docs.google.com/spreadsheets/d/1j0KUSfqG1H-CI8FtInEA4IOeWSS4aYnX8nitrHepsXI/edit#gid=80228990",
+    "sources": [
+      "DEC520",
+      "DEC529 §§29.2–29.5",
+      "DEC533 §§30.6.2–30.6.3",
+      "DEC541 §35",
+      "CONT599–604",
+      "CONT606"
+    ],
+    "processes": [
+      {
+        "id": "N1",
+        "selected": "100g G0/20g M0 actual formed P/R/I, leave final bridge open; actual 1s2W at20–40C, last2J creates dormant actor, interruption precursor; retained core/peripheral distinction",
+        "missing": "actual material/thermal/support and unique formation receipts"
+      },
+      {
+        "id": "N2",
+        "selected": "12 registered 10g portions; each deposition10s2J =>120s24J plus actual coupling0.5s3J one from each local source and roundtrip <=.2s; same indispensable A/B/C",
+        "missing": "actual local supply, path, deposition/join, unsupported changes of indispensable regions"
+      },
+      {
+        "id": "SK01-B1",
+        "selected": "compatible viable contributions -> living precursor -> gestational exchange -> prenatal integrated living organization onset -> growth -> birth same actor; host and dependent demand, nutrient/O2 transfer/waste, care; unmet growth with viable maintenance retains progress",
+        "missing": "gamete compatibility, interface construction, living organization geometry, stage rates, maternal/dependent maintenance versus growth demand and impairment thresholds, neonatal quantities; no timed pregnancy or death inference"
+      },
+      {
+        "id": "SK02",
+        "selected": "developmental bound-resource transmission across conception, gestation, perinatal seeding/early life; inherited capacity distinct from skill",
+        "missing": "actual viable compatible contribution, bound substrate coupling/developmental stages, transmission probabilities and demand; no deterministic automatic alignment or birth"
+      },
+      {
+        "id": "SK05-B2",
+        "selected": "two complementary incomplete nonagentic living precursors, selective junction then shared transport/waste then integrated recurrent living whole yields one fresh actor; preactor interruption retains actual components",
+        "missing": "compatibility, junction/support rates, viable integration and injury thresholds; exceptional postactor successor and module continuity distinct"
+      }
+    ],
+    "ecologyHandoff": "Reuse DT01 actual delivery + demand/finite stock/competition and unmet obligations; separate host/dependent maintenance and growth, stage onset and birth receipts; do not use elapsed calendar or adult AQ-A to manufacture embryo or growth. Environment must produce actual local available supply and demand/shortage receipt; ecology owns habitat/population accounting, KOE actual organism requirements. Distinguish authored history and actual generation. N2 formation and gestational support not granted by supply arrival."
+  },
+  "verification": {
+    "staticComparisons": 6,
+    "installedTests": "unexecuted runnable targeted pytest; current fences not live-state negatives",
+    "liveNegativeControls": "all seven specified, zero live-state tests claimed",
+    "localCheckout": "git ls-remote failed DNS; myravant-play absent",
+    "limitations": "no source/physiology/formation/learning writer or real physical duration yet; no change to #589 candidate, no new law/merge/acceptance"
+  }
+}
