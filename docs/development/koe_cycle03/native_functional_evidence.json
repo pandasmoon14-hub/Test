@@ -1,0 +1,47 @@
+{
+  "status": "source_comparison_only",
+  "candidate": "a433a44ef71b72644f26d0fac28dff6042331420",
+  "sourceBlob": "5e290fc0370f556c1a661aa956639e11169d1173",
+  "originalSheetSHA": "bf277c58005bbf465bc67801e28ae1a7a38d5b054fcc78c4521e78a210822484",
+  "originalCopiesRehashed": 2,
+  "comparisons": [
+    {
+      "name": "ORIGINALS",
+      "equal": true
+    },
+    {
+      "name": "AQ",
+      "equal": true
+    },
+    {
+      "name": "N1",
+      "equal": true
+    },
+    {
+      "name": "SUPPLY",
+      "equal": true
+    },
+    {
+      "name": "GAIT",
+      "equal": true
+    },
+    {
+      "name": "THERMAL",
+      "equal": true
+    }
+  ],
+  "installedRun": false,
+  "retainedNegativeControls": [
+    "D01",
+    "D02",
+    "D03",
+    "D04",
+    "D05",
+    "D06",
+    "D07"
+  ],
+  "historicalLabelsOmitted": [
+    "ORIGINALS.Ilen.status",
+    "ORIGINALS.Senn.status"
+  ]
+}
