@@ -422,6 +422,21 @@ class ActivityApplication(StructuresApplication):
         before = self.authoritative_digest()
         try:
             actor = self._actor(actor_reference)
+            if self.fixture.activity_case in INDEPENDENT_CASES:
+                # Remote inquiry must not reveal whether undisclosed self-directed
+                # work exists. Only a locally communicated record can be repeated.
+                try:
+                    self._route(actor, "status")
+                except ValueError:
+                    disclosed_ids = {r.activity_id for r in self.activity_records
+                                     if r.actor_id == actor}
+                    prior = [d for d in self.activity_disclosures if d[1] in disclosed_ids]
+                    if not prior:
+                        return self._result("No last communicated activity is available.")
+                    last = prior[-1]
+                    return self._result("Last communicated activity: " + last[2]
+                                        + ", " + str(last[3])
+                                        + " resolved stage(s). Current remote state is unavailable.")
             record = self._activity(actor)
             try:
                 self._route(actor, "status")

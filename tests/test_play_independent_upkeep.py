@@ -79,3 +79,16 @@ def test_terminal_runs_independent_profile_without_request():
                  output_stream=out, specialized_router=execute_activity_request)
     assert "DEC635 development profile" in out.getvalue()
     assert a.activity_records and a.activity_records[0].source_actor_id == identity("oren")
+
+
+def test_undisclosed_independent_work_does_not_leak_remotely():
+    a = ActivityApplication.new(fixture=create_activity_fixture(activity_case="independent"))
+    before = a.activity_status("Oren Kesh")
+    assert not before.authoritative_changed
+    changed(a.wait())
+    changed(a.wait())
+    assert a.activity_records
+    after = a.activity_status("Oren Kesh")
+    assert not after.authoritative_changed
+    assert after.message == before.message
+    assert after.failure_class == before.failure_class
