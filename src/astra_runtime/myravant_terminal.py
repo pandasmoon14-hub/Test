@@ -1742,8 +1742,11 @@ def main(argv: list[str] | None = None) -> int:
         execute_bounded_terminal_request = execute_activity_request
 
     if args.locality == "tarrow-shared":
-        if args.activity_case in {"reference", "independent", "independent-disrupted"}:
-            sys.stderr.write("Reference or independent activity requires --locality tarrow-activities.\n")
+        if args.activity_case == "reference":
+            sys.stderr.write("Reference activity requires --locality tarrow-activities.\n")
+            return 2
+        if args.activity_case in {"independent", "independent-disrupted"}:
+            sys.stderr.write("Independent activity requires --locality tarrow-activities.\n")
             return 2
         from astra_runtime.myravant_shared_campaign_application import (
             SharedCampaignApplication, execute_shared_campaign_request,
