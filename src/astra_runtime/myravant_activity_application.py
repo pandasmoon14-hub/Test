@@ -13,7 +13,7 @@ from astra_runtime.domain import persistent_world_continuing_work as work
 from astra_runtime.domain.persistent_world_material import digest, placement
 from astra_runtime.kernel.record_identity import build_record_id
 from astra_runtime.myravant_actor_activity import (
-    ActivityRecord, canonical_activities, replace_record,
+    ActivityRecord, canonical_activities, recovery_sources, replace_record,
 )
 from astra_runtime.myravant_tarrow_activity import create_activity_fixture, INDEPENDENT_CASES
 from astra_runtime import myravant_actor_knowledge as knowledge
@@ -41,7 +41,8 @@ class ActivityApplication(StructuresApplication):
                 "stage_policy": "finite-actor-local-alternatives-later-interval-1",
                 "recovery_policy": "owner-qualified-drop-at-admitted-place-1"}
         if self.fixture.activity_case in INDEPENDENT_CASES:
-            profile["independent_policy"] = "DEC635-witnessed-maintenance-fresh-alternate-1"
+            profile["independent_policy"] = "DEC635-witnessed-maintenance-fresh-alternate-2"
+            profile["recovery_policy"] = "handled-tools-in-receipt-order-2"
         return profile
 
     def authoritative_digest(self):
@@ -51,8 +52,12 @@ class ActivityApplication(StructuresApplication):
         return digest({"structures": parent,
                        "activities": canonical_activities(
                            self.activity_records, self.fixture.activity_programs,
-                           task_records=self.participation_state.records),
+                           task_records=self.participation_state.records,
+                           independent_events=self._independent_events()),
                        "disclosures": self.activity_disclosures})
+
+    def _independent_events(self):
+        return self.actor_events if self.fixture.activity_case in INDEPENDENT_CASES else None
 
     def _capture_transaction(self):
         return (super()._capture_transaction(), self.activity_records,
@@ -79,7 +84,8 @@ class ActivityApplication(StructuresApplication):
                               self.runtime_state.logical_time_state.committed_transitions)
         canonical_activities(self.activity_records, self.fixture.activity_programs,
                              task_records=self.participation_state.records,
-                             receipt_ids=actor_receipts)
+                             receipt_ids=actor_receipts,
+                             independent_events=self._independent_events())
         for item in self.activity_disclosures:
             if item[0] != self.fixture.player_entity_id or item[1] not in {
                     r.activity_id for r in self.activity_records}:
@@ -128,6 +134,10 @@ class ActivityApplication(StructuresApplication):
         obj = task.participants[0]
         if self._goal_visible_complete(task):
             return "satisfied", None
+        if self.fixture.activity_case in INDEPENDENT_CASES:
+            record = self._activity(actor)
+            if obj not in self._return_sources(record):
+                return "blocked", "No handled tool or witnessed return qualifies for this stage."
         if not self._visible_for_actor(actor, obj):
             return "blocked", "The task material is not available in this actor's context."
         relation = placement(self.state.representation, obj)
@@ -174,6 +184,17 @@ class ActivityApplication(StructuresApplication):
                 pass
         return None
 
+    def _return_sources(self, record):
+        return recovery_sources(self.activity_records, self.participation_state.records,
+                                self.actor_events)[record.activity_id]
+
+    def _pending_returns(self, record):
+        resolved = {task.participants[0] for task in self.participation_state.records
+                    if task.task_id in record.task_ids and task.kind == "recovery"
+                    and task.status in {"completed", "externally_satisfied"}}
+        return {tool: source for tool, source in self._return_sources(record).items()
+                if tool not in resolved}
+
     def _recovery_option(self, record, stage):
         """Follow the actually completed cleaning method, not a default tool.
 
@@ -186,6 +207,10 @@ class ActivityApplication(StructuresApplication):
         if len(cleaning) != 1 or len(cleaning[0].participants) != 2:
             raise ValueError("Recovery requires one preceding evidenced cleaning task.")
         used = cleaning[0].participants[1]
+        if self.fixture.activity_case in INDEPENDENT_CASES:
+            # An external cleaning can leave no tool to return. In that case
+            # only an observed, already-satisfied return can resolve this stage.
+            used = next(iter(self._pending_returns(record)), used)
         matches = [option for option in stage.options
                    if option.participants == (used,)]
         if len(matches) != 1:
@@ -209,7 +234,9 @@ class ActivityApplication(StructuresApplication):
             return None
         return next((e for e in reversed(self.evidence_state.events)
                      if (e.actor_id, e.kind, e.target_id, e.facet)
-                     == (actor, "witnessed", target, facet) and e.tick > after), None)
+                     == (actor, "witnessed", target, facet)
+                     and e.tick == self.runtime_state.logical_time_state.logical_position
+                     and e.tick > after), None)
 
     def _admit_independent_upkeep(self):
         for actor in self.fixture.actor_order:
@@ -241,32 +268,43 @@ class ActivityApplication(StructuresApplication):
                                    program.key, actor, accepted))
                 break
 
+    def _untried_options(self, record, stage):
+        attempted = {(t.kind, t.method, t.participants, t.place_id)
+                     for t in self.participation_state.records if t.task_id in record.task_ids}
+        return tuple(m for m in stage.options
+                     if (m.kind, m.method, m.participants, m.place_id) not in attempted)
+
     def _independent_option(self, record, stage):
-        """Fresh local method selection; a timed-out method cannot auto-renew."""
+        """An absent tool precludes using it, not seeing that the goal is met."""
+        actor = record.actor_id
         after = -1
-        excluded = ()
-        if record.reason == "blocked limit; awaiting fresh local alternative":
-            old = next(t for t in self.participation_state.records
-                       if t.task_id == record.task_ids[-1])
-            after = max(e[4] for e in self.actor_events
-                        if e[1] == "due_resolution" and e[2] == record.actor_id
-                        and e[3][0] == old.task_id)
-            excluded = tuple(m for m in stage.options if any(
-                (t.kind, t.method, t.participants, t.place_id)
-                == (m.kind, m.method, m.participants, m.place_id)
-                for t in self.participation_state.records if t.task_id in record.task_ids))
-        for option in stage.options:
-            if option in excluded or self._actor_place_id(record.actor_id) != option.place_id:
+        if record.task_ids:
+            prior = next(t for t in self.participation_state.records
+                         if t.task_id == record.task_ids[-1])
+            after = next(e[4] for e in reversed(self.actor_events)
+                         if e[1] == "due_resolution" and e[2] == actor
+                         and e[3][:2] == (prior.task_id, prior.due_intervals[-1]))
+        for option in self._untried_options(record, stage):
+            if self._actor_place_id(actor) != option.place_id:
                 continue
             target, tool = option.participants
-            goal = self._independent_witness(record.actor_id, target, "residue", after=after)
-            seen = self._independent_witness(record.actor_id, tool, "placement", after=after)
-            if goal is None or seen is None:
+            goal = self._independent_witness(actor, target, "residue", after=after)
+            if goal is None:
                 continue
-            chosen = self._selected_option(record.actor_id,
-                                           SimpleNamespace(options=(option,)))
+            if goal.value == "clear":
+                # The ordinary due owner rechecks this observation under the
+                # ordered world state. This is no claim of access to the tool.
+                if self._goal_visible_complete(SimpleNamespace(actor_id=actor, **vars(option))):
+                    self._event("activity_local_goal_observed", actor,
+                                (record.activity_id, goal.event_id))
+                    return option
+                continue
+            seen = self._independent_witness(actor, tool, "placement", after=after)
+            if goal.value != "present" or seen is None or seen.receipt_id != goal.receipt_id:
+                continue
+            chosen = self._selected_option(actor, SimpleNamespace(options=(option,)))
             if chosen is not None:
-                self._event("activity_local_method", record.actor_id,
+                self._event("activity_local_method", actor,
                             (record.activity_id, option.method, goal.event_id, seen.event_id))
                 return chosen
         return None
@@ -342,6 +380,15 @@ class ActivityApplication(StructuresApplication):
             task = next(t for t in self.participation_state.records if t.task_id == record.task_id)
             if task.status in {"completed", "externally_satisfied"}:
                 receipt = task.contributions[-1] if task.status == "completed" else None
+                if task.kind == "recovery" and self.fixture.activity_case in INDEPENDENT_CASES:
+                    tool = task.participants[0]
+                    self._event("activity_tool_resolved", record.actor_id,
+                                (record.activity_id, task.task_id, tool,
+                                 self._return_sources(record).get(tool), task.status, receipt))
+                    if self._pending_returns(record):
+                        self.activity_records = replace_record(
+                            self.activity_records, replace(record, task_id=None))
+                        continue  # The next return needs its own later due interval.
                 done = (*record.stages_finished, (record.stage_index, task.task_id,
                                                    task.status, receipt))
                 index = record.stage_index + 1
@@ -354,15 +401,21 @@ class ActivityApplication(StructuresApplication):
                 self._event("activity_stage_finished", record.actor_id,
                             (record.activity_id, index-1, task.task_id, task.status))
             elif task.status == "withdrawn":
-                retry = (self.fixture.activity_case in INDEPENDENT_CASES
+                timeout = (self.fixture.activity_case in INDEPENDENT_CASES
                          and record.source_actor_id == record.actor_id
                          and task.kind == "cleaning"
                          and self.actor_profile(record.actor_id).willing
                          and task.blocked_due >= self.actor_profile(record.actor_id).blocked_limit)
+                reason = task.reason
+                retry = False
+                if timeout:
+                    program = self._program(record.actor_id, record.program_key)
+                    retry = bool(self._untried_options(record, program.stages[record.stage_index]))
+                    reason = ("blocked limit; awaiting fresh local alternative" if retry
+                              else "No untried cleaning method remains.")
                 self.activity_records = replace_record(
                     self.activity_records, replace(record, task_id=None,
-                        status="active" if retry else "withdrawn",
-                        reason="blocked limit; awaiting fresh local alternative" if retry else task.reason))
+                        status="active" if retry else "withdrawn", reason=reason))
                 self._event("activity_attempt_ended" if retry else "activity_withdrawal",
                             record.actor_id, (record.activity_id, task.task_id))
         return replace(outcome, post_state_digest=self.authoritative_digest())
@@ -381,6 +434,14 @@ class ActivityApplication(StructuresApplication):
                    + " actual stages resolved. This is last communicated status, not remote observation.")
         if reason:
             message += " Reason: " + reason
+        if self.fixture.activity_case in INDEPENDENT_CASES:
+            held = []
+            for tool in self._pending_returns(record):
+                relation = placement(self.state.representation, tool)
+                if (relation.relation_type, relation.object_entity_id) == ("carried_by", record.actor_id):
+                    held.append(self.fixture.entity_name(tool))
+            if held:
+                message += " Still carrying " + ", ".join(held) + " for return."
         self.activity_disclosures = (*self.activity_disclosures,
             (self.fixture.player_entity_id, record.activity_id, status,
              len(record.stages_finished), reason,
