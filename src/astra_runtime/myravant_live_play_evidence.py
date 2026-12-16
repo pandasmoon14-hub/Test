@@ -15,7 +15,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 TRACE_FORMAT_IDENTITY = "myravant.live_play_evidence"
@@ -389,7 +389,7 @@ class LivePlayEvidenceRecorder:
         *,
         trace_path: str | os.PathLike[str],
         header: LivePlaySessionHeader,
-        protected_paths: tuple[Path, ...] = (),
+        protected_paths: Callable[[], tuple[Path, ...]] = tuple,
     ) -> None:
         if not isinstance(header, LivePlaySessionHeader):
             raise InvalidLivePlayEvidenceError(
@@ -443,7 +443,7 @@ class LivePlayEvidenceRecorder:
         with self.trace_path.open("a", encoding="utf-8") as handle:
             # The trace may be retargeted between records. Compare the file
             # actually opened for append with each current save before writing.
-            for path in self._protected_paths:
+            for path in self._protected_paths():
                 try:
                     checkpoint = path.stat()
                 except FileNotFoundError:

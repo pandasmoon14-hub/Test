@@ -161,3 +161,34 @@ def test_trace_retargeted_at_append_is_disabled_without_changing_saves(
     assert before == [(source.read_bytes(), destination.read_bytes())]
     assert status == 0 and "Checkpoint written." in output.out
     assert "Trace evidence incomplete" in output.err
+
+
+@pytest.mark.parametrize("redirect_at", ["interaction", "exit"])
+def test_automatic_recovery_save_is_protected_after_creation(
+    tmp_path, monkeypatch, capsys, redirect_at,
+):
+    monkeypatch.setenv("MYRAVANT_SAVE_DIR", str(tmp_path))
+    trace = tmp_path / "session.jsonl"
+    original_open = Path.open
+    before = []
+    appends_after_save = 0
+
+    def retarget(self, mode="r", *args, **kwargs):
+        nonlocal appends_after_save
+        if self == trace and mode == "a" and trace.exists():
+            save, = tmp_path.glob("session-*.json")
+            appends_after_save += 1
+            if appends_after_save == (1 if redirect_at == "interaction" else 2):
+                before.append(save.read_bytes())
+                trace.unlink()
+                trace.hardlink_to(save)
+        return original_open(self, mode, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", retarget)
+    status, output = _launch(monkeypatch, capsys, "--trace", trace, commands="move south\nexit\n")
+    save, = tmp_path.glob("session-*.json")
+    assert before == [save.read_bytes()]
+    assert status == 0 and "Trace evidence incomplete" in output.err
+    assert "Recovery checkpoint" in output.out
+    restored = MyravantVSM14Application.restore(checkpoint_path=save)
+    assert restored.current_place_id() != MyravantVSM14Application.new().current_place_id()

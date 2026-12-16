@@ -10,6 +10,7 @@ from astra_runtime.myravant_generated_locality import LocalityRecipe, build_gene
 from astra_runtime.myravant_material_application import MaterialApplication
 from astra_runtime.myravant_tarrow_investigation import execute_situated_worksite_request
 from astra_runtime.myravant_terminal import run_terminal
+from astra_runtime.myravant_water_application import WaterApplication
 
 
 def _stock(app):
@@ -103,3 +104,33 @@ def test_failed_explicit_save_also_halts_future_writes(tmp_path, monkeypatch):
     assert path.read_bytes() == prior
     restored = MaterialApplication.restore(fixture=app.fixture, checkpoint_path=path)
     assert restored.wait().authoritative_changed and restored.save().checkpoint_digest
+
+
+def test_actor_execution_cannot_issue_receipts_after_durability_failure(tmp_path, monkeypatch):
+    path = tmp_path / "workshop.json"
+    app = WaterApplication.new(fixture=WaterApplication.default_fixture(), checkpoint_path=path)
+    for direction in ("south", "west", "west", "west"):
+        assert app.move(direction).authoritative_changed
+    for item in ("repair board", "cleaning cloth"):
+        assert app.pickup(item).authoritative_changed
+    before = app.authoritative_digest()
+    actor = app.fixture.player_entity_id
+
+    def fail(source, destination):
+        raise OSError("storage failed")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(component, "_replace_checkpoint_durably", fail)
+        assert app.wait().failure_class == "material_checkpoint_write_failed"
+
+    for result in (
+        app.material_for_actor(actor, "put_on", "repair board", "workroom bench"),
+        app.water_for_actor(actor, "soak", "wash bucket", "cleaning cloth"),
+    ):
+        assert result.failure_class == "material_session_halted"
+        assert not result.receipt_id and not result.authoritative_changed
+    assert app.authoritative_digest() == before
+    restored = WaterApplication.restore(fixture=app.fixture, checkpoint_path=path)
+    assert restored.authoritative_digest() == before
+    assert restored.material("put_on", "repair board", "workroom bench").authoritative_changed
+    assert restored.water("soak", "wash bucket", "cleaning cloth").authoritative_changed

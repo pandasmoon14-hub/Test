@@ -1924,6 +1924,14 @@ def main(argv: list[str] | None = None) -> int:
     recorder = None
 
     if args.trace is not None:
+        def current_save_paths() -> tuple[Path, ...]:
+            # A session without --checkpoint can acquire a recovery file
+            # after the trace header, on its first committed action.
+            current = application.checkpoint_path
+            if current is None or current in protected_paths:
+                return protected_paths
+            return (*protected_paths, Path(current))
+
         try:
             header = build_live_play_session_header(
                 campaign_id=application.fixture.campaign_id,
@@ -1937,7 +1945,7 @@ def main(argv: list[str] | None = None) -> int:
             recorder = LivePlayEvidenceRecorder(
                 trace_path=args.trace,
                 header=header,
-                protected_paths=protected_paths,
+                protected_paths=current_save_paths,
             )
         except LivePlayEvidenceError as exc:
             sys.stderr.write(f"Trace evidence unavailable: {exc}\n")

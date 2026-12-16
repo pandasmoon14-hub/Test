@@ -181,6 +181,8 @@ class MaterialApplication(MyravantPlayApplication):
 
     def material_for_actor(self, actor_id, operation, *references):
         """Clock-free owner execution; caller owns commitment and replay boundary."""
+        if self._durability_failed:
+            return self._halted_result()
         pre=self.authoritative_digest()
         try:
             arities={'put_on':2,'lift_from':2,'tie':3,'fasten':3,'untie':1,'unfasten':1}
