@@ -1316,8 +1316,12 @@ def run_terminal(
     ] | None = None,
     resumed: bool = False,
 ) -> int:
-    from astra_runtime.myravant_native import NativeFixture, native_request
+    from astra_runtime.myravant_native import NativeFixture, route_native_request, validate_native_calibration
 
+    # Direct callers can supply an already restored WORLD-1 application.
+    # Reject foreign history before the arrival view or a session-only save.
+    if isinstance(application.fixture, NativeFixture):
+        validate_native_calibration(application)
     intentions = IntentSession(application)
     output_stream.write("Myravant\n\n")
     arrival = application.look()
@@ -1326,7 +1330,9 @@ def run_terminal(
     signs = intentions.context.route_labels()
     if signs:
         output_stream.write(signs + "\n")
-    if resumed:
+    if resumed and isinstance(application.fixture, NativeFixture):
+        output_stream.write("Calibration room restored. Checks have no saved actions or observations.\n")
+    elif resumed:
         output_stream.write("Recorded sightings, exchanges and traveled routes can still be used. Earlier input clarifications have expired. Restate an unfinished goal and its limits to continue from recorded progress.\n")
 
     while True:
@@ -1358,7 +1364,8 @@ def run_terminal(
             if parsed.action == "help":
                 output_stream.write(application.fixture.locality_help + "\n")
                 continue
-            result = native_request(application, raw)
+            action, argument, result = route_native_request(application, raw)
+            parsed = ParsedTerminalCommand(action=action, argument=argument, raw_text=raw)
             visible = _write_durable_result(output_stream, application, result, debug=debug)
             _record_result(evidence_recorder, parsed=parsed, visible_output=visible,
                            result=result, error_stream=evidence_error_stream)
@@ -1694,7 +1701,7 @@ def main(argv: list[str] | None = None) -> int:
             args.development_body, args.development_course or "orchard",
         )}
     if args.locality == "native":
-        from astra_runtime.myravant_native import create_native_fixture
+        from astra_runtime.myravant_native import create_native_fixture, validate_native_calibration
         if args.load is None and checkpoint_path is not None and checkpoint_path.exists():
             sys.stderr.write("That checkpoint already exists. Use --load to continue it.\n")
             return 2
@@ -1893,6 +1900,8 @@ def main(argv: list[str] | None = None) -> int:
             application = application_type.restore(
                 checkpoint_path=args.load, **locality_args
             )
+            if args.locality == "native":
+                validate_native_calibration(application)
             if checkpoint_path is not None:
                 application.checkpoint_path = checkpoint_path
         else:
