@@ -34,12 +34,13 @@ def test_current_source_report_is_deterministic_complete_and_report_only():
     assert all(isinstance(cycle, list) for cycle in graph["cycles"])
     inv = first["inventories"]
     assert "myravant_service_commitment.py" in inv["profile_owners"]
+    assert {"myravant_native.py", "myravant_native_selection.py"} <= set(inv["root_nonowners"])
     assert not inv["root_unregistered"]
     assert not inv["root_registered_missing"]
     assert not inv["root_dual_classified"]
     assert not inv["domain_unregistered"]
     assert not inv["domain_registered_missing"]
-    assert len(first["locality_bindings"]) == len(audit.BINDING_CLASSES) == 15
+    assert len(first["locality_bindings"]) == len(audit.BINDING_CLASSES) == 16
     assert set(first["installed_locality_journey_source_references"]["literal_by_binding"]) == set(audit.BINDING_CLASSES)
     assert all(item["roundtrip"] == "not_run_static_report"
                for item in first["locality_bindings"])
@@ -169,3 +170,15 @@ def test_actual_binding_roundtrip_preserves_authoritative_digest(binding, tmp_pa
     assert isinstance(result["replay_methods"], list)
     assert isinstance(result["format_identity"], str) and result["format_identity"]
     assert isinstance(result["format_version"], int)
+
+
+def test_native_roundtrip_uses_terminal_default_allocation(tmp_path):
+    from astra_runtime.myravant_native import create_native_fixture
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+
+    result = audit.verify_binding_roundtrip("native", tmp_path)
+    assert result["application"] == "astra_runtime.myravant_play_application.MyravantPlayApplication"
+    restored = MyravantPlayApplication.restore(
+        fixture=create_native_fixture("Ilen"), checkpoint_path=tmp_path / "campaign.json"
+    )
+    assert restored.authoritative_digest() == result["before_digest"]
