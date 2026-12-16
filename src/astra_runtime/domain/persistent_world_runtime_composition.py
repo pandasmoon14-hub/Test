@@ -14,6 +14,7 @@ from typing import Sequence
 
 from astra_runtime.domain.persistent_world_logical_time import (
     PersistentWorldLogicalTimeState,
+    QUALIFIED_WORLD1_PROFILE_ID,
     create_persistent_world_logical_time_state,
     digest_persistent_world_logical_time_state,
 )
@@ -115,6 +116,10 @@ class PersistentWorldRuntimeComposition:
             raise TypeError(
                 "logical_time_state must be PersistentWorldLogicalTimeState"
             )
+
+        if (self.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+            and self.logical_time_state.campaign_id != self.movement_state.representation.campaign_id):
+            raise ValueError("qualified time belongs to another campaign")
 
         storage_state = _compose_storage_state_unchecked(self)
         object.__setattr__(
