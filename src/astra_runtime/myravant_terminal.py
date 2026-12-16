@@ -9,10 +9,11 @@ import sys
 import uuid
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Callable, TextIO
+from typing import Callable, NoReturn, TextIO
 
 from astra_runtime.domain.persistent_world_local_checkpoint_restore import (
     PersistentWorldCheckpointError,
+    PersistentWorldCheckpointWriteError,
 )
 from astra_runtime.myravant_live_play_evidence import (
     LivePlayEvidenceError,
@@ -759,6 +760,16 @@ def _write_result(
     return f"{visible}\n" if visible else ""
 
 
+def _close_uncertain_session(output: TextIO) -> NoReturn:
+    output.write(
+        "Action could not be durably acknowledged. "
+        "Session closed to prevent use of uncertain state. "
+        "Restart from a validated checkpoint.\n"
+    )
+    output.flush()
+    raise SystemExit(3)
+
+
 def _write_durable_result(
     output: TextIO,
     application: MyravantPlayApplication,
@@ -773,6 +784,8 @@ def _write_durable_result(
     until the terminal successfully writes the current authoritative snapshot.
     A failed save is fail-closed: no success text, no more commands accepted.
     """
+    if result.failure_class in {"material_checkpoint_write_failed", "material_session_halted"}:
+        _close_uncertain_session(output)
     if result.authoritative_changed:
         generated_path = None
         if application.checkpoint_path is None:
@@ -793,13 +806,8 @@ def _write_durable_result(
             acknowledgement = application.save()
             if not acknowledgement.checkpoint_digest:
                 raise RuntimeError("checkpoint writer returned no durable digest")
-        except Exception as exc:
-            output.write(
-                "Action could not be durably acknowledged. "
-                "Session closed to prevent use of uncertain state.\n"
-            )
-            output.flush()
-            raise SystemExit(3) from exc
+        except Exception:
+            _close_uncertain_session(output)
         if generated_path is not None:
             output.write(f"Recovery checkpoint: {generated_path}\n")
     visible = _write_result(output, result, debug=debug)
@@ -1475,6 +1483,8 @@ def run_terminal(
         if parsed.action == "save":
             try:
                 result = application.save()
+            except (OSError, PersistentWorldCheckpointWriteError):
+                _close_uncertain_session(output_stream)
             except CheckpointPathRequiredError as exc:
                 visible = f"Save unavailable: {exc}\n"
                 output_stream.write(visible)
