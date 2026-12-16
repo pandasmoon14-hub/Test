@@ -82,3 +82,50 @@ reference constant applies only to that noncanonical profile. Concurrent
 actors share a span; no action contribution or recovery credit is generated
 by subdivision. Physical owner equivalence and installed DEC599 journeys
 remain unverified until their real providers join.
+
+## Continuation: source settlement and conditioning
+
+The descendant candidate incorporates the exact #596 domain files from
+`1546aab72b2e5cb2e2054b6d87949705d5995d02`. Its original CI
+[49918703478](https://github.com/pandasmoon14-hub/Test/actions/runs/49918703478)
+failed while the two non-owner modules lacked the reserved package registration.
+This candidate adds the registration and checks it with the strict audit.
+#598 at `0beb21a93720e1ba5e0ba0d27d941980dcdb7e0b` has successful
+CI, portable and pilot workflows. Neither result constitutes independent acceptance.
+
+#597 at `a897cfcf49b0fd2e0d18c09708fb0f7af36c694e` descends from
+#594 and adds generated-community execution and retained histories. Its
+portable and pilot workflows passed; CI was in progress at inspection.
+#597 and #595 remain separate from this runtime candidate. Reconcile their
+terminal changes with #593's checkpoint protection on a new integration
+branch, then retain #590's independent transport tests. Preserve original
+heads and require exact combined-head certification and independent review.
+#596's read-only domain joins are included here; its owner projections
+remain provisional. Do not merge the original cumulative ancestors again.
+
+### B0 and conditioning interfaces
+
+`persistent_world_native_b0` owns bounded reserve, hold, settlement and
+cancellation transitions for an actually admitted source. The source
+authority must verify the constitution, initial stock, payer, purpose,
+attempt, stage and effective boundary against actual owner records. There is
+no default source or automatic conversion. Holds never refund expenditure.
+
+`persistent_world_native_conditioning` binds DEC636's 2 B0 initiation to
+a unique viable session in one immutable group. Pausing retains progress and
+payment. Resuming does not debit again. Qualified work joins actual time,
+activity and feedback through the #596 read-only evidence rules. WORLD-1
+stages time and work together and rejects unbound active learners or other
+consequential boundaries. The initial implementation permits one active
+conditioning learner per grouped advancement. Full method acquisition still
+requires distinct assessed trials and a competency grant owner.
+
+The version 6 WORLD-1 checkpoint includes source and session histories and
+reexecutes them with bound source, conditioning and historical temporal
+providers. Formats 2 and 5 remain unchanged. Restore requires actual owner
+evidence, including historical world roots for temporal requalification.
+The test adapters are isolated. No production source constitution, actor
+physiology, fitting, observation, consent, or public action is installed.
+Source formation, recovery, capacity growth, competency grants and anatomical
+fitting remain pending. Their implementation must verify the approved source
+laws and preserve DEC638 restrictions.
