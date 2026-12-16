@@ -9,10 +9,11 @@ import sys
 import uuid
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Callable, TextIO
+from typing import Callable, NoReturn, TextIO
 
 from astra_runtime.domain.persistent_world_local_checkpoint_restore import (
     PersistentWorldCheckpointError,
+    PersistentWorldCheckpointWriteError,
 )
 from astra_runtime.myravant_live_play_evidence import (
     LivePlayEvidenceError,
@@ -759,6 +760,16 @@ def _write_result(
     return f"{visible}\n" if visible else ""
 
 
+def _close_uncertain_session(output: TextIO) -> NoReturn:
+    output.write(
+        "Action could not be durably acknowledged. "
+        "Session closed to prevent use of uncertain state. "
+        "Restart from a validated checkpoint.\n"
+    )
+    output.flush()
+    raise SystemExit(3)
+
+
 def _write_durable_result(
     output: TextIO,
     application: MyravantPlayApplication,
@@ -773,6 +784,8 @@ def _write_durable_result(
     until the terminal successfully writes the current authoritative snapshot.
     A failed save is fail-closed: no success text, no more commands accepted.
     """
+    if result.failure_class in {"material_checkpoint_write_failed", "material_session_halted"}:
+        _close_uncertain_session(output)
     if result.authoritative_changed:
         generated_path = None
         if application.checkpoint_path is None:
@@ -793,13 +806,8 @@ def _write_durable_result(
             acknowledgement = application.save()
             if not acknowledgement.checkpoint_digest:
                 raise RuntimeError("checkpoint writer returned no durable digest")
-        except Exception as exc:
-            output.write(
-                "Action could not be durably acknowledged. "
-                "Session closed to prevent use of uncertain state.\n"
-            )
-            output.flush()
-            raise SystemExit(3) from exc
+        except Exception:
+            _close_uncertain_session(output)
         if generated_path is not None:
             output.write(f"Recovery checkpoint: {generated_path}\n")
     visible = _write_result(output, result, debug=debug)
@@ -1475,6 +1483,8 @@ def run_terminal(
         if parsed.action == "save":
             try:
                 result = application.save()
+            except (OSError, PersistentWorldCheckpointWriteError):
+                _close_uncertain_session(output_stream)
             except CheckpointPathRequiredError as exc:
                 visible = f"Save unavailable: {exc}\n"
                 output_stream.write(visible)
@@ -1652,8 +1662,31 @@ def build_argument_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _trace_aliases_checkpoint(trace: Path, checkpoint: Path) -> bool:
+    # Check the future filename (including a dangling symlink) as well as
+    # existing file identity. Different names can be hard links to one save.
+    if trace.resolve() == checkpoint.resolve():
+        return True
+    try:
+        return trace.samefile(checkpoint)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_argument_parser().parse_args(argv)
+
+    # A separate save destination must not unprotect the restore source.
+    # Some profiles write their first checkpoint while preparing the session.
+    protected_paths = tuple(path for path in (args.load, args.checkpoint) if path is not None)
+    if args.trace is not None:
+        try:
+            if any(_trace_aliases_checkpoint(args.trace, path) for path in protected_paths):
+                sys.stderr.write("Trace path and checkpoint path must be different files.\n")
+                return 2
+        except (OSError, RuntimeError):
+            sys.stderr.write("Unable to verify separate trace and checkpoint paths.\n")
+            return 2
 
     # The installed command and `python -m` share the latest playable lane.
     # Keep imports here to avoid a circular dependency with VSM terminal modules.
@@ -1829,16 +1862,6 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("A transformation case requires --locality tarrow-transformation.\n")
         return 2
 
-    if (
-        args.trace is not None
-        and checkpoint_path is not None
-        and args.trace.resolve() == checkpoint_path.resolve()
-    ):
-        sys.stderr.write(
-            "Trace path and checkpoint path must be different files.\n"
-        )
-        return 2
-
     # Noncanonical case preparation is a deliberate fresh-start choice, never
     # an implicit fixture side effect and never run when restoring a campaign.
     # The existing case builder performs only qualified owner actions, saves
@@ -1901,6 +1924,14 @@ def main(argv: list[str] | None = None) -> int:
     recorder = None
 
     if args.trace is not None:
+        def current_save_paths() -> tuple[Path, ...]:
+            # A session without --checkpoint can acquire a recovery file
+            # after the trace header, on its first committed action.
+            current = application.checkpoint_path
+            if current is None or current in protected_paths:
+                return protected_paths
+            return (*protected_paths, Path(current))
+
         try:
             header = build_live_play_session_header(
                 campaign_id=application.fixture.campaign_id,
@@ -1914,6 +1945,7 @@ def main(argv: list[str] | None = None) -> int:
             recorder = LivePlayEvidenceRecorder(
                 trace_path=args.trace,
                 header=header,
+                protected_paths=current_save_paths,
             )
         except LivePlayEvidenceError as exc:
             sys.stderr.write(f"Trace evidence unavailable: {exc}\n")

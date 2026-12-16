@@ -66,6 +66,8 @@ class WaterApplication(MaterialApplication):
 
     def water_for_actor(self, actor_id, operation, *references, amount=None):
         """Clock-free qualified execution; caller owns commitment and replay."""
+        if self._durability_failed:
+            return self._halted_result()
         pre = self.authoritative_digest()
         try:
             if len(references)!=2 or any(type(x) is not str for x in references):
