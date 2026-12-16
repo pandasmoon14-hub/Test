@@ -129,3 +129,25 @@ physiology, fitting, observation, consent, or public action is installed.
 Source formation, recovery, capacity growth, competency grants and anatomical
 fitting remain pending. Their implementation must verify the approved source
 laws and preserve DEC638 restrictions.
+
+## Integrated review candidate
+
+This branch combines #599 with the exact cumulative heads #595 and #597,
+the #593 launcher protections, and #590's independent transport tests.
+Git ancestry retains each source candidate. #595 subsumes #589 and #597
+subsumes #594/#591. #599 contains #598 and the original #596 source.
+#592 is already on main. Do not independently merge the subsumed PRs.
+
+The shared terminal was merged with Git's three-way merge. The focused
+cross-lane suite covers native calibration, generated community, independent
+upkeep, transport/recovery, uncertain saves and trace paths together. The
+four retained generated histories reproduce byte-for-byte with SHA-256
+`d4bb4b9208744848975f4b850efb43df4e02cb7d80556d7125a816e9c9c2bd75`.
+
+Review the integrated exact head for launcher ordering, checkpoint path
+protection, native calibration's pristine-state fence, generated worksite
+restore and source-specific ownership. The native calibration and generated
+worksite remain separate development profiles. Neither admits the other's
+physiology or resource sources. Retain the source branches until independent
+acceptance and an explicit owner merge disposition. A green combined suite
+does not satisfy AC-04, blind or human acceptance by itself.
