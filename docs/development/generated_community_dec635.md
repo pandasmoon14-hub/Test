@@ -51,7 +51,9 @@ owner bindings and further scoped implementation. An exposed uninhabited
 place is not evidence of an operating ecosystem. No new clock, stock ledger,
 advancement engine or source of replenishment is introduced.
 
-This branch is stacked on #594. Lane 01 owns integration of the overlapping
+This cumulative candidate descends from #594 at
+`7c68579f77a032deb92e1d6ea906c2b81cb49220`. Its PR targets main so the
+required CI workflows run. Lane 01 owns integration of the overlapping
 #589/#595 and #591/#594 candidates and shared terminal/checkpoint changes
 in #593. This package owns the generated-community module, its focused tests,
 report and evidence, and the non-owner inventory entry. It leaves the shared
