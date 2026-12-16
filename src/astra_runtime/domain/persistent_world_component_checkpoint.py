@@ -58,6 +58,7 @@ from astra_runtime.domain.persistent_world_object_displacement import (
 from astra_runtime.domain.persistent_world_logical_time import (
     InvalidPersistentWorldLogicalTimeRequestError,
     restore_persistent_world_logical_time_state,
+    QUALIFIED_WORLD1_PROFILE_ID,
     serialize_persistent_world_logical_time_state,
 )
 from astra_runtime.domain.persistent_world_object_lit_state import (
@@ -84,6 +85,7 @@ COMPONENT_CHECKPOINT_FORMAT_IDENTITY = (
 )
 COMPONENT_CHECKPOINT_FORMAT_VERSION = 1
 WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION = 2
+QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION = 5
 COMP3_COMPONENT_CHECKPOINT_FORMAT_VERSION = 3
 VSM6_COMPONENT_CHECKPOINT_FORMAT_VERSION = 4
 
@@ -471,7 +473,9 @@ def build_persistent_world_world1_checkpoint_envelope(
     payload = serialize_persistent_world_world1_checkpoint_payload(state)
     return {
         "format_identity": COMPONENT_CHECKPOINT_FORMAT_IDENTITY,
-        "format_version": WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION,
+        "format_version": (QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION
+                           if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+                           else WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION),
         "campaign_identity": state.movement_state.representation.campaign_id,
         "authoritative_payload": payload,
         "integrity_digest": _sha256_bytes(_canonical_bytes(payload)),
@@ -512,6 +516,7 @@ def restore_persistent_world_world1_checkpoint(
     expected_initial_lit_states,
     expected_initial_representation_digest,
     expected_initial_representation=None,
+    qualified_provider=None,
 ):
     path = _checkpoint_path(checkpoint_path)
     expected_campaign_id = _require_record_id(
@@ -521,7 +526,9 @@ def restore_persistent_world_world1_checkpoint(
     payload = _validate_envelope_common(
         envelope=envelope,
         expected_campaign_id=expected_campaign_id,
-        expected_version=WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION,
+        expected_version=(QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION
+                          if envelope.get("format_version") == QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION
+                          else WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION),
     )
     components = _require_exact_dict(
         payload["components"],
@@ -548,8 +555,12 @@ def restore_persistent_world_world1_checkpoint(
     )
     try:
         logical_time_state = restore_persistent_world_logical_time_state(
-            components["logical_time"]
+            components["logical_time"], qualified_provider=qualified_provider,
+            expected_campaign_id=expected_campaign_id,
         )
+        qualified = logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+        if qualified != (envelope["format_version"] == QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION):
+            raise InvalidPersistentWorldLogicalTimeRequestError("time profile and checkpoint version disagree")
     except InvalidPersistentWorldLogicalTimeRequestError as exc:
         raise PersistentWorldCheckpointEvidenceError(
             "WORLD-1 logical-time checkpoint component is invalid"
@@ -580,6 +591,8 @@ def _serialize_object_displacement_transition(transition):
 
 
 def serialize_persistent_world_comp3_checkpoint_payload(state):
+    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "COMP-3 checkpoint state must be PersistentWorldRuntimeComposition"
@@ -1052,6 +1065,8 @@ def _serialize_actor_object_handoff_transition(transition):
 
 
 def serialize_persistent_world_vsm6_checkpoint_payload(state):
+    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "VSM-6 checkpoint state must be PersistentWorldRuntimeComposition"

@@ -28,6 +28,7 @@ from astra_runtime.domain.persistent_world_object_open_close import (
 from astra_runtime.domain.persistent_world_runtime_composition import (
     PersistentWorldRuntimeComposition,
     compose_persistent_world_open_close_state,
+    digest_persistent_world_runtime_composition,
     replace_persistent_world_runtime_logical_time_state,
     replace_persistent_world_runtime_movement_state,
     replace_persistent_world_runtime_open_close_state,
@@ -178,3 +179,77 @@ def commit_prepared_persistent_world_world_interaction_advancement(
         due_process_ref=due_process_ref,
         technical_retry=time_result.technical_retry,
     )
+
+
+class QualifiedWorld1TemporalProvider:
+    """Backend adapter for a complete common-prior WORLD-1 process inventory.
+
+    Implementations must inspect actual semantic owners, including processes
+    outside the flat composition, and reject unbound legacy time-dependent
+    work. No provider is installed by default.
+    """
+
+    def qualify_world(self, *, state, command):
+        raise NotImplementedError("a bound world inventory is required")
+
+
+@dataclass(frozen=True, kw_only=True)
+class QualifiedWorld1AdvancementResult:
+    state: PersistentWorldRuntimeComposition
+    time_receipt: PersistentWorldLogicalTimeCommitReceipt
+    technical_retry: bool
+
+
+def advance_qualified_world1_time(*, state, command, expected_time_digest, provider):
+    """Install an inert qualified span in a new root.
+
+    Consequential boundaries require a composed owner transaction. Until
+    those bindings exist, refuse their installation before any mutation.
+    The lower-level time preparation exposes the qualified prefix and limits
+    to the owning coordinator.
+    """
+    from astra_runtime.domain.persistent_world_logical_time import (
+        prepare_qualified_world1_time, commit_qualified_world1_time,
+    )
+
+    if not isinstance(state, PersistentWorldRuntimeComposition):
+        raise PersistentWorldWorldAdvancementError("WORLD-1 root required")
+
+    class BoundProvider:
+        def qualify(self, *, state: object, command):
+            evidence = provider.qualify_world(state=root, command=command)
+            if evidence.owner_state_digest != digest_persistent_world_runtime_composition(root):
+                raise PersistentWorldWorldAdvancementError("provider world root binding mismatch")
+            return evidence
+
+    from astra_runtime.domain._deterministic_transition_support import (
+        find_committed_transition, command_fingerprint_matches,
+    )
+    from astra_runtime.domain.persistent_world_logical_time import (
+        QUALIFIED_WORLD1_PROFILE_ID, fingerprint_persistent_world_logical_time_command,
+        PersistentWorldLogicalTimeRetryConflictError,
+    )
+
+    root = state
+    if root.logical_time_state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldWorldAdvancementError("qualified WORLD-1 profile required")
+    fingerprint = fingerprint_persistent_world_logical_time_command(command)
+    existing = find_committed_transition(root.logical_time_state.committed_transitions, command.command_id)
+    if existing is not None:
+        if not command_fingerprint_matches(existing, fingerprint):
+            raise PersistentWorldLogicalTimeRetryConflictError("qualified command identity conflict")
+        return QualifiedWorld1AdvancementResult(
+            state=root, time_receipt=existing.receipt, technical_retry=True)
+    bound = BoundProvider()
+    prepared = prepare_qualified_world1_time(
+        state=root.logical_time_state, command=command,
+        expected_pre_state_digest=expected_time_digest, provider=bound)
+    if prepared.state_delta.payload["reached_boundaries"]:
+        raise PersistentWorldWorldAdvancementError(
+            "consequential boundary requires a grouped semantic-owner transaction")
+    result = commit_qualified_world1_time(
+        state=root.logical_time_state, prepared=prepared, command=command, provider=bound)
+    return QualifiedWorld1AdvancementResult(
+        state=replace_persistent_world_runtime_logical_time_state(
+            state=root, logical_time_state=result.state),
+        time_receipt=result.receipt, technical_retry=result.technical_retry)
