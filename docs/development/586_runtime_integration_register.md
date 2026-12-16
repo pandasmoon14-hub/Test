@@ -151,3 +151,14 @@ worksite remain separate development profiles. Neither admits the other's
 physiology or resource sources. Retain the source branches until independent
 acceptance and an explicit owner merge disposition. A green combined suite
 does not satisfy AC-04, blind or human acceptance by itself.
+
+## Combined-head acceptance correction
+
+The initial combined head `ac33becf40ccd9fe5ce9d047c9a5f4e6669d7460`
+and #599's full local run exposed the historical RT-001E exact module
+allowlist and the WORLD-1 flat-field inventory. The former now names the
+four bounded native modules and the latter names the conditioning component.
+The 17 previously failing tests pass on the corrected tree. The original
+#599 result remains a failed run. Certification must use the corrected
+combined head, with independent acceptance and owner merge authorization
+still outstanding.
