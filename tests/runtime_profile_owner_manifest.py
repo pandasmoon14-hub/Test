@@ -64,6 +64,8 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_investigation_neutral.py",
     "myravant_live_play_evidence.py",
     "myravant_material_application.py",
+    "myravant_native.py",  # fixture binding and read-only calibration projections
+    "myravant_native_selection.py",  # static development profile inputs
     "myravant_orchard_supply_goal.py",
     "myravant_physical_placement_goal.py",
     "myravant_play_application.py",
