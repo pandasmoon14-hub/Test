@@ -1662,8 +1662,31 @@ def build_argument_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _trace_aliases_checkpoint(trace: Path, checkpoint: Path) -> bool:
+    # Check the future filename (including a dangling symlink) as well as
+    # existing file identity. Different names can be hard links to one save.
+    if trace.resolve() == checkpoint.resolve():
+        return True
+    try:
+        return trace.samefile(checkpoint)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_argument_parser().parse_args(argv)
+
+    # A separate save destination must not unprotect the restore source.
+    # Some profiles write their first checkpoint while preparing the session.
+    protected_paths = tuple(path for path in (args.load, args.checkpoint) if path is not None)
+    if args.trace is not None:
+        try:
+            if any(_trace_aliases_checkpoint(args.trace, path) for path in protected_paths):
+                sys.stderr.write("Trace path and checkpoint path must be different files.\n")
+                return 2
+        except (OSError, RuntimeError):
+            sys.stderr.write("Unable to verify separate trace and checkpoint paths.\n")
+            return 2
 
     # The installed command and `python -m` share the latest playable lane.
     # Keep imports here to avoid a circular dependency with VSM terminal modules.
@@ -1839,16 +1862,6 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("A transformation case requires --locality tarrow-transformation.\n")
         return 2
 
-    if (
-        args.trace is not None
-        and checkpoint_path is not None
-        and args.trace.resolve() == checkpoint_path.resolve()
-    ):
-        sys.stderr.write(
-            "Trace path and checkpoint path must be different files.\n"
-        )
-        return 2
-
     # Noncanonical case preparation is a deliberate fresh-start choice, never
     # an implicit fixture side effect and never run when restoring a campaign.
     # The existing case builder performs only qualified owner actions, saves
@@ -1924,6 +1937,7 @@ def main(argv: list[str] | None = None) -> int:
             recorder = LivePlayEvidenceRecorder(
                 trace_path=args.trace,
                 header=header,
+                protected_paths=protected_paths,
             )
         except LivePlayEvidenceError as exc:
             sys.stderr.write(f"Trace evidence unavailable: {exc}\n")
