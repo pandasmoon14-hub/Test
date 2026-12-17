@@ -1,0 +1,280 @@
+"""F1 transitions over qualified AFQR04 time and isolated owner bridges.
+
+The bridges are test authorities, not organism admission or production stock.
+"""
+from copy import copy
+from dataclasses import replace
+
+import pytest
+
+from astra_runtime.domain import persistent_world_native_source_development as sd
+from astra_runtime.domain.persistent_world_native_b0 import B0Admission, B0Request, B0SourceBinding, NativeB0State
+from astra_runtime.domain.persistent_world_logical_time import (
+    create_qualified_world1_time, digest_persistent_world_logical_time_state,
+)
+from astra_runtime.domain.persistent_world_runtime_composition import (
+    digest_persistent_world_runtime_composition as root_digest,
+    replace_persistent_world_runtime_logical_time_state,
+)
+from astra_runtime.domain.persistent_world_world_advancement import advance_qualified_world1_time
+from astra_runtime.kernel.command_envelope import create_command_envelope
+from astra_runtime.myravant_actor_application import ActorApplication
+
+
+class TimeOwner:
+    def qualify_world(self, *, state, command):
+        from astra_runtime.domain.persistent_world_logical_time import QualifiedTemporalEvidence
+        return QualifiedTemporalEvidence(campaign_id=state.logical_time_state.campaign_id,
+            actor_id=command.source_actor_id, procedure_id="test-native-source-work",
+            provider_version="test-v1",
+            pre_time_digest=digest_persistent_world_logical_time_state(state.logical_time_state),
+            owner_state_digest=root_digest(state), source_receipt_id="astra:receipt:test-time",
+            maximum_si=(200000, 1), zero_duration_allowed=True)
+
+
+class Harness:
+    def __init__(self):
+        app = ActorApplication.new()
+        self.root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state,
+            logical_time_state=create_qualified_world1_time(campaign_id=app.fixture.campaign_id))
+        self.binding = B0SourceBinding(app.fixture.campaign_id, app.fixture.player_entity_id,
+            "astra:source:test-well", "astra:constitution:intrinsic-b0", "F1-v1")
+        self.state = sd.SourceDevelopment(self.binding, "astra:region:viable", "astra:path:responsive")
+        self.authority = SourceOwner(self.binding)
+        self.contexts = {}
+        self.n = 0
+
+    def tick(self, seconds):
+        self.n += 1
+        root = self.root
+        cmd = create_command_envelope("astra:command:time-" + str(self.n), "qualified_elapsed",
+            self.binding.actor_id, {"procedure_id": "test-native-source-work", "requested_si": [seconds, 1]})
+        result = advance_qualified_world1_time(state=root, command=cmd,
+            expected_time_digest=digest_persistent_world_logical_time_state(root.logical_time_state),
+            provider=TimeOwner())
+        self.root = result.state
+        return result.time_receipt.receipt_id
+
+    def apply(self, fn, command, **kwargs):
+        self.contexts[command] = dict(clock=self.root.logical_time_state, authority=copy(self.authority))
+        self.state, step, retry = fn(state=self.state, command=command,
+            clock=self.root.logical_time_state, authority=self.authority, **kwargs)
+        assert not retry
+        return step
+
+
+class SourceOwner:
+    def __init__(self, binding):
+        self.binding = binding
+        self.pools = ()
+        self.exam = None
+        self.releases = {}
+        self.damages = {}
+        self.supported = True
+        self.material = (12, 1)
+
+    def site(self):
+        return sd.SourceSite(self.binding, "astra:region:viable", "astra:path:responsive",
+            "astra:receipt:body", True, True, True, self.supported, self.pools)
+
+    def examination(self, receipt):
+        return self.exam if self.exam and self.exam.receipt == receipt else None
+
+    def prepare_work(self, state, work_id, boundary, grams, completes_precursor):
+        if sd._q(grams) > sd._q(self.material):
+            raise ValueError("actual material unavailable")
+        return sd.DevelopmentWork(work_id, self.site(), state.examination, boundary,
+            "astra:material:" + work_id.split(":")[-1], grams,
+            "astra:slot:precursor" if completes_precursor else None)
+
+    def damage(self, receipt):
+        return self.damages.get(receipt)
+
+    def prepare_repair(self, state, work_id, boundary, grams, complete):
+        if sd._q(grams) > sd._q(self.material):
+            raise ValueError("actual material unavailable")
+        return sd.RepairWork(work_id, state.damage, boundary,
+            "astra:material:" + work_id.split(":")[-1], grams,
+            "astra:receipt:repair-complete" if complete else None)
+
+    def prepare_activation(self, state):
+        return B0Admission(self.binding, "astra:receipt:activation", (100, 1), (0, 1))
+
+    def prepare_production(self, state, boundary, amount, mode):
+        if not self.supported:
+            raise ValueError("production unsupported")
+        return sd.SourceProduction("astra:production:" + boundary.split(":")[-1], self.binding,
+            boundary, amount, "astra:stock-credit:" + boundary.split(":")[-1], mode)
+
+    def qualify_access(self, state, stock, boundary):
+        receipt = next(s.evidence for s in reversed(state.steps) if s.kind == "test-finish")
+        return sd.SourceAccess("astra:receipt:access", self.binding, boundary, receipt,
+            state.path, self.supported)
+
+    def qualify_release_start(self, state, request, correction, clock):
+        if state.release_status == "failed" and correction != "astra:receipt:corrected":
+            raise ValueError("correction unverified")
+        return "astra:receipt:release-eligible"
+
+    def release_evidence(self, receipt):
+        return self.releases.get(receipt)
+
+
+class StockOwner:
+    def authorize(self, state, request):
+        return "astra:authorization:" + request.command_id.split(":")[-1]
+
+
+def begin(h, response=True):
+    boundary = h.tick(3600)
+    h.authority.exam = sd.ResponseExamination("astra:exam:actual", h.authority.site(), boundary, response)
+    h.apply(sd.examine_source, "astra:command:exam", examination="astra:exam:actual")
+
+
+def develop(h, hours, key):
+    boundary = h.tick(hours * 3600)
+    step = h.apply(sd.develop_source, "astra:command:" + key, work_id="astra:work:" + key, boundary=boundary)
+    # Isolated material and slot owner projections are installed with the candidate.
+    h.authority.material = sd._pair(sd._q(h.authority.material) - hours / sd.Fraction(4))
+    if h.state.retained:
+        h.authority.pools = (h.binding.source_id,)
+    return step
+
+
+def test_intrinsic_stages_partial_pause_and_actual_production():
+    h = Harness()
+    begin(h)
+    develop(h, 18, "first")
+    assert h.state.retained and not h.state.integrated
+    assert sd._q(h.state.seconds) == 18 * 3600
+    assert sd._q(h.authority.material) == sd.Fraction(15, 2)
+    h.tick(12 * 3600)  # no development command, no progress
+    develop(h, 30, "resume")
+    assert h.state.integrated and sd._q(h.authority.material) == 0
+    boundary = max(h.root.logical_time_state.committed_transitions,
+                   key=lambda t: t.receipt.post_position).receipt.receipt_id
+    h.apply(sd.activate_source, "astra:command:activate", boundary=boundary)
+    assert h.state.activation.reserve == (0, 1)
+    boundary = h.tick(1800)
+    h.apply(sd.produce_source, "astra:command:produce", boundary=boundary)
+    assert sd._q(h.state.production_seconds) == 1800
+    with pytest.raises(sd.SourceDevelopmentError, match="already used"):
+        sd.produce_source(state=h.state, command="astra:command:duplicate",
+            boundary=boundary, clock=h.root.logical_time_state, authority=h.authority, mode="quiet")
+    material = sd.serialize_source_development(h.state)
+    restored = sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+        path=h.state.path, context_at=h.contexts.__getitem__)
+    assert restored == h.state
+    material["state"]["seconds"] = (1, 1)
+    with pytest.raises(sd.SourceDevelopmentError, match="does not reproduce"):
+        sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+            path=h.state.path, context_at=h.contexts.__getitem__)
+
+
+def test_incompatible_full_pool_and_missing_material_do_not_form():
+    h = Harness()
+    begin(h, response=False)
+    boundary = h.tick(3600)
+    with pytest.raises(sd.SourceDevelopmentError, match="positive"):
+        sd.develop_source(state=h.state, command="astra:command:work", work_id="astra:work:one",
+            boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
+    h = Harness()
+    begin(h)
+    h.authority.pools = ("astra:pool:a", "astra:pool:b", "astra:pool:c")
+    boundary = h.tick(12 * 3600)
+    args = dict(state=h.state, command="astra:command:work", work_id="astra:work:one",
+        boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
+    with pytest.raises(sd.SourceDevelopmentError, match="pool place"):
+        sd.develop_source(**args)
+    h.authority.pools = ()
+    h.authority.material = (2, 1)
+    with pytest.raises(ValueError, match="material unavailable"):
+        sd.develop_source(**args)
+    assert h.state.seconds == (0, 1)
+
+
+def test_funded_release_failure_retains_formation_and_requires_correction():
+    h = Harness()
+    begin(h)
+    develop(h, 12, "precursor")
+    develop(h, 24, "path")
+    develop(h, 12, "integrate")
+    boundary = max(h.root.logical_time_state.committed_transitions,
+                   key=lambda t: t.receipt.post_position).receipt.receipt_id
+    h.apply(sd.activate_source, "astra:command:activate", boundary=boundary)
+    produced = h.tick(1800)
+    h.apply(sd.produce_source, "astra:command:produce", boundary=produced)
+    # Test-only projection of the separately committed stock owner's earned credit.
+    stock = NativeB0State(h.state.activation, (1, 1))
+    request = B0Request("astra:command:pay", h.binding, "astra:attempt:test",
+        "astra:obligation:test", "astra:stage:source-release-test", produced, "settle", (1, 1))
+    h.state, stock, _, retry = sd.start_release_test(state=h.state, command="astra:command:start",
+        request=request, stock=stock, stock_authority=StockOwner(),
+        clock=h.root.logical_time_state, authority=h.authority)
+    assert not retry and stock.reserve == (0, 1)
+    end = h.tick(1)  # round qualification is supplied by the release owner, not inferred from seconds
+    h.authority.releases["astra:assay:failed"] = sd.ReleaseEvidence("astra:assay:failed", h.binding,
+        h.state.release_payment, end, "astra:receiver:safe", True, False, True, produced,
+        "astra:receipt:qualified-round")
+    h.apply(sd.finish_release_test, "astra:command:finish", evidence="astra:assay:failed")
+    assert h.state.integrated and h.state.release_status == "failed" and stock.reserve == (0, 1)
+    with pytest.raises(sd.SourceDevelopmentError, match="correction"):
+        sd.start_release_test(state=h.state, command="astra:command:retry", request=replace(request,
+            command_id="astra:command:pay-again", boundary_receipt_id=end), stock=stock,
+            stock_authority=StockOwner(), clock=h.root.logical_time_state, authority=h.authority)
+
+
+def test_surviving_wall_repair_has_no_refund_and_requires_funded_retest():
+    h = Harness()
+    begin(h)
+    develop(h, 12, "precursor")
+    develop(h, 24, "path")
+    develop(h, 12, "integrate")
+    boundary = max(h.root.logical_time_state.committed_transitions,
+                   key=lambda t: t.receipt.post_position).receipt.receipt_id
+    h.apply(sd.activate_source, "astra:command:activate", boundary=boundary)
+    produced = h.tick(1800)
+    h.apply(sd.produce_source, "astra:command:produce", boundary=produced)
+    stock = NativeB0State(h.state.activation, (1, 1))  # isolated stock-owner credit
+    request = B0Request("astra:command:pay", h.binding, "astra:attempt:test",
+        "astra:obligation:test", "astra:stage:source-release-test", produced, "settle", (1, 1))
+    h.state, stock, _, _ = sd.start_release_test(state=h.state, command="astra:command:start",
+        request=request, stock=stock, stock_authority=StockOwner(),
+        clock=h.root.logical_time_state, authority=h.authority)
+    end = h.tick(1)
+    h.authority.releases["astra:assay:pass"] = sd.ReleaseEvidence("astra:assay:pass", h.binding,
+        h.state.release_payment, end, "astra:receiver:safe", True, True, True, produced,
+        "astra:receipt:qualified-round")
+    h.apply(sd.finish_release_test, "astra:command:finish", evidence="astra:assay:pass")
+    assert h.state.release_status == "qualified" and stock.reserve == (0, 1)
+    access = sd.qualify_source_access(state=h.state, stock=stock, boundary=end,
+        clock=h.root.logical_time_state, authority=h.authority)
+    assert access.binding == h.binding
+    damage_at = h.tick(1)
+    h.authority.damages["astra:damage:wall"] = sd.RetentionDamage("astra:damage:wall", h.binding,
+        damage_at, True, True, "retaining-wall")
+    h.apply(sd.note_retention_damage, "astra:command:damage", damage="astra:damage:wall")
+    assert h.state.release_status == "unqualified"
+    with pytest.raises(sd.SourceDevelopmentError, match="qualified released"):
+        sd.qualify_source_access(state=h.state, stock=stock, boundary=damage_at,
+            clock=h.root.logical_time_state, authority=h.authority)
+    h.authority.material = (2, 1)
+    for hours, name in [(3, "repair-part"), (5, "repair-finish")]:
+        boundary = h.tick(hours * 3600)
+        h.apply(sd.repair_source, "astra:command:" + name, work_id="astra:work:" + name,
+                boundary=boundary)
+        h.authority.material = sd._pair(sd._q(h.authority.material) - sd.Fraction(hours, 4))
+    assert h.state.repair_seconds == (28800, 1) and stock.reserve == (0, 1)
+    with pytest.raises(ValueError, match="insufficient"):
+        sd.start_release_test(state=h.state, command="astra:command:retest",
+            request=replace(request, command_id="astra:command:pay-again", boundary_receipt_id=boundary),
+            stock=stock, stock_authority=StockOwner(), clock=h.root.logical_time_state,
+            authority=h.authority)
+    # Only a new actual production credit can fund the retest.
+    produced = h.tick(1800)
+    h.apply(sd.produce_source, "astra:command:produce-again", boundary=produced)
+    stock = replace(stock, reserve=(1, 1))  # isolated stock-owner credit
+    h.state, stock, _, _ = sd.start_release_test(state=h.state, command="astra:command:retest",
+        request=replace(request, command_id="astra:command:pay-again", boundary_receipt_id=produced),
+        stock=stock, stock_authority=StockOwner(), clock=h.root.logical_time_state, authority=h.authority)
+    assert stock.reserve == (0, 1) and h.state.release_status == "testing"
