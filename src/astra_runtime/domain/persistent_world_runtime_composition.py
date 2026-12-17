@@ -75,6 +75,7 @@ class PersistentWorldRuntimeComposition:
         PersistentWorldActorObjectHandoffCommittedTransition, ...
     ] = ()
     native_conditioning: tuple[NativeConditioningState, ...] = ()
+    native_competencies: tuple = ()
     logical_time_state: PersistentWorldLogicalTimeState = field(
         default_factory=create_persistent_world_logical_time_state
     )
@@ -156,6 +157,20 @@ class PersistentWorldRuntimeComposition:
                 if transition.event.command_id in commands:
                     raise ValueError("duplicate conditioning command")
                 commands.add(transition.event.command_id)
+
+        from astra_runtime.domain.persistent_world_native_competency import NativeCompetencyState
+        competencies = tuple(self.native_competencies)
+        object.__setattr__(self, "native_competencies", competencies)
+        seen = set()
+        for item in competencies:
+            if not isinstance(item, NativeCompetencyState) or item.receipt is None:
+                raise ValueError("committed native competency required")
+            if (self.logical_time_state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID
+                or item.campaign_id != self.logical_time_state.campaign_id or item.actor_id not in actors):
+                raise ValueError("foreign native competency actor or campaign")
+            if item.actor_id in seen:
+                raise ValueError("duplicate native competency actor")
+            seen.add(item.actor_id)
 
         storage_state = _compose_storage_state_unchecked(self)
         object.__setattr__(
@@ -418,6 +433,8 @@ def digest_persistent_world_runtime_composition(state) -> str:
     }
     if state.native_conditioning:
         material["native_conditioning"] = [g.digest() for g in state.native_conditioning]
+    if state.native_competencies:
+        material["native_competencies"] = [g.digest() for g in state.native_competencies]
     canonical = json.dumps(
         material,
         sort_keys=True,
@@ -449,6 +466,7 @@ def _copy(state, **changes):
         ),
         "logical_time_state": state.logical_time_state,
         "native_conditioning": state.native_conditioning,
+        "native_competencies": state.native_competencies,
     }
     values.update(changes)
     return PersistentWorldRuntimeComposition(**values)
@@ -615,3 +633,7 @@ def replace_persistent_world_runtime_logical_time_state(
 
 def replace_persistent_world_runtime_native_conditioning(*, state, groups):
     return _copy(state, native_conditioning=tuple(groups))
+
+
+def replace_persistent_world_runtime_native_competencies(*, state, competencies):
+    return _copy(state, native_competencies=tuple(competencies))

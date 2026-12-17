@@ -87,6 +87,7 @@ COMPONENT_CHECKPOINT_FORMAT_VERSION = 1
 WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION = 2
 QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION = 5
 NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION = 6
+NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION = 7
 COMP3_COMPONENT_CHECKPOINT_FORMAT_VERSION = 3
 VSM6_COMPONENT_CHECKPOINT_FORMAT_VERSION = 4
 
@@ -470,6 +471,9 @@ def serialize_persistent_world_world1_checkpoint_payload(state):
         payload["components"]["native_conditioning"] = [
             serialize_native_conditioning(group) for group in state.native_conditioning
         ]
+    if state.native_competencies:
+        from astra_runtime.domain.persistent_world_native_competency import serialize_native_competency
+        payload["components"]["native_competencies"] = [serialize_native_competency(c) for c in state.native_competencies]
     return payload
 
 
@@ -479,7 +483,8 @@ def build_persistent_world_world1_checkpoint_envelope(
     payload = serialize_persistent_world_world1_checkpoint_payload(state)
     return {
         "format_identity": COMPONENT_CHECKPOINT_FORMAT_IDENTITY,
-        "format_version": (NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION if state.native_conditioning
+        "format_version": (NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION if state.native_competencies
+                           else NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION if state.native_conditioning
                            else QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION
                            if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
                            else WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION),
@@ -526,6 +531,7 @@ def restore_persistent_world_world1_checkpoint(
     qualified_provider=None,
     stock_authority=None,
     conditioning_authority=None,
+    competency_authority=None,
 ):
     path = _checkpoint_path(checkpoint_path)
     expected_campaign_id = _require_record_id(
@@ -538,12 +544,14 @@ def restore_persistent_world_world1_checkpoint(
         expected_version=(envelope.get("format_version")
                           if envelope.get("format_version") in (
                               QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION,
-                              NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION)
+                              NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION, NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION)
                           else WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION),
     )
     components = _require_exact_dict(
         payload["components"],
-        expected_keys=(WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS | {"native_conditioning"}
+        expected_keys=(WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS | {"native_competencies"} | ({"native_conditioning"} if "native_conditioning" in payload["components"] else set())
+                       if envelope["format_version"] == NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION
+                       else WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS | {"native_conditioning"}
                        if envelope["format_version"] == NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION
                        else WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS),
         name="WORLD-1 checkpoint components",
@@ -553,7 +561,7 @@ def restore_persistent_world_world1_checkpoint(
         "components": {
             key: value
             for key, value in components.items()
-            if key not in {"logical_time", "native_conditioning"}
+            if key not in {"logical_time", "native_conditioning", "native_competencies"}
         }
     }
     storage_state = _restore_persistent_world_object_storage_payload(
@@ -573,7 +581,7 @@ def restore_persistent_world_world1_checkpoint(
         )
         qualified = logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
         if qualified != (envelope["format_version"] in (
-            QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION, NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION)):
+            QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION, NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION, NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION)):
             raise InvalidPersistentWorldLogicalTimeRequestError("time profile and checkpoint version disagree")
     except InvalidPersistentWorldLogicalTimeRequestError as exc:
         raise PersistentWorldCheckpointEvidenceError(
@@ -581,7 +589,7 @@ def restore_persistent_world_world1_checkpoint(
         ) from exc
     state = create_persistent_world_runtime_composition_from_storage_state(
         storage_state, logical_time_state=logical_time_state)
-    if envelope["format_version"] == NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION:
+    if "native_conditioning" in components:
         from astra_runtime.domain.persistent_world_native_b0 import B0SourceBinding
         from astra_runtime.domain.persistent_world_native_conditioning import restore_native_conditioning
         from astra_runtime.domain.persistent_world_runtime_composition import (
@@ -601,6 +609,18 @@ def restore_persistent_world_world1_checkpoint(
             state = replace_persistent_world_runtime_native_conditioning(state=state, groups=groups)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise PersistentWorldCheckpointEvidenceError("invalid native conditioning checkpoint") from exc
+    if envelope["format_version"] == NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION:
+        from astra_runtime.domain.persistent_world_native_competency import restore_native_competency
+        from astra_runtime.domain.persistent_world_runtime_composition import replace_persistent_world_runtime_native_competencies
+        try:
+            raw_competencies = components["native_competencies"]
+            if not isinstance(raw_competencies, list) or not raw_competencies or competency_authority is None:
+                raise ValueError("native competency authority required")
+            competencies = [restore_native_competency(raw, campaign_id=expected_campaign_id,
+                actor_id=raw["actor_id"], authority=competency_authority) for raw in raw_competencies]
+            state = replace_persistent_world_runtime_native_competencies(state=state, competencies=competencies)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise PersistentWorldCheckpointEvidenceError("invalid native competency checkpoint") from exc
     return state
 def _serialize_object_displacement_transition(transition):
     if not isinstance(

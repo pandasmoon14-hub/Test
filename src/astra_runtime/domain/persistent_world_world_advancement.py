@@ -375,3 +375,29 @@ def advance_world1_conditioning(*, state, binding, event, time_command,
     if retry:
         raise PersistentWorldWorldAdvancementError("partial conditioning group")
     return candidate, timed.receipt, receipt
+
+
+def commit_world1_native_competency(*, state, request, expected_digest, authority):
+    """Install an acquired method against this common-prior root."""
+    from astra_runtime.domain.persistent_world_native_competency import (
+        create_native_competency, commit_native_competency,
+    )
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_native_competencies,
+    )
+    matches = [c for c in state.native_competencies if c.actor_id == request.actor_id]
+    if len(matches) > 1:
+        raise PersistentWorldWorldAdvancementError("duplicate competency owner")
+    if matches and matches[0].receipt.request == request:
+        return state, matches[0].receipt, True
+    if request.owner_root_digest != digest_persistent_world_runtime_composition(state):
+        raise PersistentWorldWorldAdvancementError("competency common-prior world root mismatch")
+    prior = matches[0] if matches else create_native_competency(
+        campaign_id=request.campaign_id, actor_id=request.actor_id)
+    result, receipt, retry = commit_native_competency(
+        state=prior, request=request, expected_digest=expected_digest, authority=authority)
+    if retry:
+        return state, receipt, True
+    groups = tuple(c for c in state.native_competencies if c.actor_id != request.actor_id)
+    return replace_persistent_world_runtime_native_competencies(
+        state=state, competencies=(*groups, result)), receipt, False
