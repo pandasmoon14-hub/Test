@@ -69,6 +69,7 @@ class SourceOwner:
         self.pools = ()
         self.exam = None
         self.releases = {}
+        self.rounds = {}
         self.damages = {}
         self.supported = True
         self.material = (12, 1)
@@ -118,6 +119,9 @@ class SourceOwner:
 
     def release_evidence(self, receipt):
         return self.releases.get(receipt)
+
+    def release_round(self, receipt):
+        return self.rounds.get(receipt)
 
 
 class StockOwner:
@@ -224,6 +228,20 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
     h.authority.releases["astra:assay:failed"] = sd.ReleaseEvidence("astra:assay:failed", h.binding,
         h.state.release_payment, end, "astra:receiver:safe", True, False, True, produced,
         "astra:receipt:qualified-round")
+    valid = h.authority.releases["astra:assay:failed"]
+    h.authority.rounds[valid.round_receipt] = sd.ReleaseRound(valid.round_receipt, h.binding,
+        h.state.release_payment, produced, end, 1)
+    h.authority.releases["astra:assay:failed"] = replace(valid, start_boundary="astra:time:foreign")
+    with pytest.raises(sd.SourceDevelopmentError, match="release interval"):
+        sd.finish_release_test(state=h.state, command="astra:command:bad-finish",
+            evidence="astra:assay:failed", clock=h.root.logical_time_state, authority=h.authority)
+    h.authority.releases["astra:assay:failed"] = valid
+    actual_round = h.authority.rounds[valid.round_receipt]
+    h.authority.rounds[valid.round_receipt] = replace(actual_round, rounds=2)
+    with pytest.raises(sd.SourceDevelopmentError, match="one-round"):
+        sd.finish_release_test(state=h.state, command="astra:command:bad-round",
+            evidence="astra:assay:failed", clock=h.root.logical_time_state, authority=h.authority)
+    h.authority.rounds[valid.round_receipt] = actual_round
     h.apply(sd.finish_release_test, "astra:command:finish", evidence="astra:assay:failed")
     assert h.state.integrated and h.state.release_status == "failed" and stock.reserve == (0, 1)
     with pytest.raises(sd.SourceDevelopmentError, match="correction"):
@@ -250,6 +268,8 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
     h.authority.releases["astra:assay:corrected"] = sd.ReleaseEvidence(
         "astra:assay:corrected", h.binding, h.state.release_payment, final,
         "astra:receiver:safe", True, True, True, produced, "astra:receipt:round-corrected")
+    h.authority.rounds["astra:receipt:round-corrected"] = sd.ReleaseRound(
+        "astra:receipt:round-corrected", h.binding, h.state.release_payment, produced, final, 1)
     h.apply(sd.finish_release_test, "astra:command:finish-corrected", evidence="astra:assay:corrected")
     assert h.state.release_status == "qualified" and stock.reserve == (0, 1)
     access = sd.qualify_source_access(state=h.state, stock=stock, boundary=final,
@@ -282,6 +302,8 @@ def test_surviving_wall_repair_has_no_refund_and_requires_funded_retest():
     h.authority.releases["astra:assay:pass"] = sd.ReleaseEvidence("astra:assay:pass", h.binding,
         h.state.release_payment, end, "astra:receiver:safe", True, True, True, produced,
         "astra:receipt:qualified-round")
+    h.authority.rounds["astra:receipt:qualified-round"] = sd.ReleaseRound(
+        "astra:receipt:qualified-round", h.binding, h.state.release_payment, produced, end, 1)
     h.apply(sd.finish_release_test, "astra:command:finish", evidence="astra:assay:pass")
     assert h.state.release_status == "qualified" and stock.reserve == (0, 1)
     access = sd.qualify_source_access(state=h.state, stock=stock, boundary=end,

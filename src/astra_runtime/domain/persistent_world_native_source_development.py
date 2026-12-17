@@ -110,6 +110,17 @@ class SourceProduction:
 
 
 @dataclass(frozen=True)
+class ReleaseRound:
+    """Actual method-qualified duration from the shared time owner."""
+    receipt: str
+    binding: B0SourceBinding
+    payment: str
+    start_boundary: str
+    end_boundary: str
+    rounds: int
+
+
+@dataclass(frozen=True)
 class ReleaseEvidence:
     receipt: str
     binding: B0SourceBinding
@@ -139,6 +150,7 @@ class SourceDevelopmentAuthority(Protocol):
     def qualify_access(self, state, stock, boundary) -> SourceAccess: ...
     def qualify_release_start(self, state, request, correction, clock) -> str: ...
     def release_evidence(self, receipt: str) -> ReleaseEvidence: ...
+    def release_round(self, receipt: str) -> ReleaseRound: ...
 
 
 @dataclass(frozen=True)
@@ -217,12 +229,12 @@ def _ordered(state, clock, boundary, *, interval=False):
 
 
 def _step(state, command, kind, args, evidence, boundary, proof):
-    from dataclasses import asdict
+    from dataclasses import asdict, is_dataclass
     _id(command)
     _id(evidence)
     if any(s.command == command or s.evidence == evidence for s in state.steps):
         raise SourceDevelopmentError("command or evidence already used")
-    proof_digest = _hash(asdict(proof))
+    proof_digest = _hash(asdict(proof) if is_dataclass(proof) else proof)
     receipt = build_record_id("source_development", _hash(
         [state.digest(), command, kind, args, evidence, boundary, proof_digest])[:28])
     return SourceStep(command, kind, args, receipt, evidence, boundary, proof_digest)
@@ -442,11 +454,25 @@ def finish_release_test(*, state, command, evidence, clock, authority):
         raise SourceDevelopmentError("actual bound release evidence required")
     _id(e.matched_receiver)
     t = _ordered(state, clock, e.boundary, interval=True)
-    # The source-specific owner confirms the actual one-round test and receiver.
+    start = next(s for s in reversed(state.steps) if s.kind == "test-start")
+    round_proof = authority.release_round(e.round_receipt)
+    if (e.start_boundary != start.boundary or not isinstance(round_proof, ReleaseRound)
+            or (round_proof.receipt, round_proof.binding, round_proof.payment,
+                round_proof.start_boundary, round_proof.end_boundary) !=
+               (e.round_receipt, state.binding, state.release_payment, start.boundary, e.boundary)
+            or type(round_proof.rounds) is not int or round_proof.rounds != 1):
+        raise SourceDevelopmentError("actual bound one-round release interval required")
+    start_time = _boundary(state, clock, start.boundary, current=False)
+    if _q(tuple(t.state_delta.payload["to_si"])) <= _q(tuple(start_time.state_delta.payload["to_si"])):
+        raise SourceDevelopmentError("release interval must advance qualified time")
+    _id(round_proof.receipt)
     if any(type(v) is not bool for v in (e.start_observed, e.stop_observed, e.result_supported)):
         raise SourceDevelopmentError("invalid release observation")
     status = "qualified" if all((e.start_observed, e.stop_observed, e.result_supported)) else "failed"
-    step = _step(state, command, "test-finish", args, e.receipt, e.boundary, e)
+    from dataclasses import asdict
+    proof = {"feedback": asdict(e), "round": asdict(round_proof)}
+    # Bind both actual feedback and qualified duration evidence.
+    step = _step(state, command, "test-finish", args, e.receipt, e.boundary, proof)
     return replace(state, release_status=status, steps=(*state.steps, step)), step, False
 
 
