@@ -114,3 +114,26 @@ def test_capture_requires_current_link_and_unique_boundary(kind, key, change):
     o.values[kind][key] = replace(o.values[kind][key], **change)
     with pytest.raises(ValueError):
         qualify_capture(o, "v", "p", inputs=inputs())
+
+
+def test_capture_requires_distinct_ports_even_with_matching_contact():
+    o = active()
+    o.values["endpoint"]["b"] = replace(o.endpoint("b"), port="pa")
+    o.values["contact"]["c"] = replace(o.contact("c"), receiver_port="pa")
+    with pytest.raises(ValueError, match="fitted endpoint"):
+        qualify_capture(o, "v", "p", inputs=inputs())
+
+
+@pytest.mark.parametrize("start,end", [(F(4), F(400)), (F(4), 8.0), (4.0, F(8))])
+def test_one_payment_covers_one_exact_round_for_capture_and_renewal(start, end):
+    o = active()
+    at = F(end)
+    o.values["coverage"]["v"] = replace(o.coverage("v"), start=start, end=end)
+    o.values["contact"]["c"] = replace(o.contact("c"), end=at)
+    o.values["metric"]["m"] = replace(o.metric("m"), at=at)
+    o.values["capture"]["p"] = replace(o.capture("p"), at=at)
+    with pytest.raises(ValueError, match="paid round"):
+        qualify_capture(o, "v", "p", inputs=inputs())
+    with pytest.raises(ValueError, match="paid round"):
+        propose_coverage(o, inputs(), contact_start=F(0), boundary=at,
+                         payer_source="pool", renewal=True, prior_coverage="v")
