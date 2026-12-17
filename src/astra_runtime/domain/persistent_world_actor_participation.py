@@ -194,3 +194,148 @@ def canonical_state(state: ParticipationState, *, actor_ids=None, participant_id
     return {"records": [{name: list(value) if type(value) is tuple else value
                          for name, value in vars(r).items()} for r in checked.records],
             "commands": list(checked.commands)}
+
+
+# DEC599 visual consent is a scoped AFQR-11 declaration. It never establishes
+# a fitted endpoint, control, action success, or permission for another actor.
+@dataclass(frozen=True)
+class VisualConsentDecision:
+    command: str
+    actor: str
+    peer: str
+    campaign: str
+    link: str
+    operation: str
+    grant: str
+    boundary: str
+    at: tuple[int, int]
+    world_digest: str
+    fingerprint: str
+    receipt: str
+
+
+@dataclass(frozen=True)
+class VisualConsentHistory:
+    decisions: tuple[VisualConsentDecision, ...] = ()
+
+    def consent(self, receipt, *, campaign, link):
+        from astra_runtime.domain.native_shared_sense import Consent
+        from fractions import Fraction
+        grant = next((d for d in self.decisions if d.operation == "grant"
+                      and d.receipt == receipt and (d.campaign, d.link) == (campaign, link)), None)
+        if grant is None:
+            return None
+        withdrawal = next((d for d in self.decisions if d.operation == "withdraw"
+                           and d.grant == receipt), None)
+        return Consent(grant.receipt, grant.actor, grant.peer, "visual", Fraction(*grant.at),
+                       Fraction(*withdrawal.at) if withdrawal else None)
+
+
+def stage_player_visual_consent(*, app, history, command, expected_world_digest, expected_history_digest):
+    """Record only an explicit decision by the currently controlled player.
+
+    The application constructs the authenticated player command. NPC decisions
+    require their own qualified agency route and cannot use this entry point.
+    WORLD-1 installs the candidate with the owning command transaction.
+    """
+    from fractions import Fraction
+    from astra_runtime.kernel.command_envelope import validate_command_envelope
+    from astra_runtime.kernel.record_identity import build_record_id, is_valid_record_id
+    from astra_runtime.domain.persistent_world_native_b0 import _hash
+    from astra_runtime.domain.persistent_world_native_conditioning import _time_boundary
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+
+    if not isinstance(app, MyravantPlayApplication) or type(history) is not VisualConsentHistory:
+        raise ValueError("actual application and consent history required")
+    if (not validate_command_envelope(command) or command.command_type != "shared_visual_consent"
+            or not is_valid_record_id(command.command_id) or command.metadata
+            or set(command.payload) != {"operation", "peer", "link", "boundary", "grant"}):
+        raise ValueError("explicit visual consent command required")
+    p = command.payload
+    actor = command.source_actor_id
+    if actor != app.fixture.player_entity_id:
+        raise ValueError("only the controlled actor can decide this consent")
+    actors = {e.entity_id for e in app.state.representation.entities
+              if e.classification == "character_or_creature"}
+    if (p["operation"] not in ("grant", "withdraw") or p["peer"] not in actors
+            or p["peer"] == actor or not all(is_valid_record_id(p[k]) for k in ("link", "boundary"))
+            or (p["operation"] == "grant" and p["grant"] is not None)
+            or (p["operation"] == "withdraw" and not is_valid_record_id(p["grant"]))):
+        raise ValueError("invalid scoped consent decision")
+    world = app.authoritative_digest()
+    if world != expected_world_digest:
+        raise ValueError("stale visual consent world")
+    fingerprint = _hash(command.to_dict())
+    for decision in history.decisions:
+        if decision.command == command.command_id:
+            if decision.fingerprint != fingerprint:
+                raise ValueError("conflicting consent command")
+            return history, decision, True
+    if _hash([vars(d) for d in history.decisions]) != expected_history_digest:
+        raise ValueError("stale consent history")
+    clock = app.runtime_state.logical_time_state
+    t = _time_boundary(clock, p["boundary"], app.fixture.campaign_id)
+    if t.receipt.post_position != clock.logical_position:
+        raise ValueError("consent requires current qualified boundary")
+    at = Fraction(*t.state_delta.payload["to_si"])
+    if any(d.campaign != app.fixture.campaign_id for d in history.decisions):
+        raise ValueError("foreign consent history")
+    if history.decisions:
+        prior = _time_boundary(clock, history.decisions[-1].boundary, app.fixture.campaign_id)
+        if prior.receipt.post_position > t.receipt.post_position:
+            raise ValueError("consent chronology reversed")
+    receipt = build_record_id("visual_consent", fingerprint[:28])
+    if p["operation"] == "grant":
+        for old in history.decisions:
+            if old.operation == "grant" and (old.campaign, old.actor, old.peer, old.link) == (
+                    app.fixture.campaign_id, actor, p["peer"], p["link"]):
+                view = history.consent(old.receipt, campaign=old.campaign, link=old.link)
+                if view.withdrawn is None:
+                    raise ValueError("consent already active")
+        grant = receipt
+    else:
+        grant = p["grant"]
+        view = history.consent(grant, campaign=app.fixture.campaign_id, link=p["link"])
+        if view is None or (view.actor, view.peer) != (actor, p["peer"]) or view.withdrawn is not None:
+            raise ValueError("no matching active consent to withdraw")
+    decision = VisualConsentDecision(command.command_id, actor, p["peer"], app.fixture.campaign_id,
+        p["link"], p["operation"], grant, p["boundary"], (at.numerator, at.denominator),
+        world, fingerprint, receipt)
+    return VisualConsentHistory((*history.decisions, decision)), decision, False
+
+
+def visual_consent_digest(history):
+    from astra_runtime.domain.persistent_world_native_b0 import _hash
+    return _hash([vars(d) for d in history.decisions])
+
+
+def serialize_visual_consent(history):
+    return {"profile": "dec599-player-visual-consent-v1",
+            "decisions": [dict(vars(d)) for d in history.decisions],
+            "digest": visual_consent_digest(history)}
+
+
+def restore_visual_consent(material, *, app_at):
+    """Reexecute against authenticated historical application roots."""
+    import json
+    from astra_runtime.kernel.command_envelope import create_command_envelope
+    try:
+        if material["profile"] != "dec599-player-visual-consent-v1":
+            raise ValueError("incompatible consent profile")
+        history = VisualConsentHistory()
+        for raw in material["decisions"]:
+            app = app_at(raw["command"])
+            op = raw["operation"]
+            command = create_command_envelope(raw["command"], "shared_visual_consent", raw["actor"],
+                {"operation": op, "peer": raw["peer"], "link": raw["link"],
+                 "boundary": raw["boundary"], "grant": None if op == "grant" else raw["grant"]})
+            history, _, retry = stage_player_visual_consent(app=app, history=history, command=command,
+                expected_world_digest=raw["world_digest"],
+                expected_history_digest=visual_consent_digest(history))
+            if retry:
+                raise ValueError("duplicate consent decision")
+        if json.dumps(serialize_visual_consent(history), sort_keys=True) != json.dumps(material, sort_keys=True):
+            raise ValueError("consent history does not reproduce")
+        return history
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("invalid consent checkpoint") from exc

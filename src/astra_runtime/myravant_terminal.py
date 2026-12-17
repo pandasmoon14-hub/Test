@@ -9,10 +9,11 @@ import sys
 import uuid
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Callable, TextIO
+from typing import Callable, NoReturn, TextIO
 
 from astra_runtime.domain.persistent_world_local_checkpoint_restore import (
     PersistentWorldCheckpointError,
+    PersistentWorldCheckpointWriteError,
 )
 from astra_runtime.myravant_live_play_evidence import (
     LivePlayEvidenceError,
@@ -759,6 +760,16 @@ def _write_result(
     return f"{visible}\n" if visible else ""
 
 
+def _close_uncertain_session(output: TextIO) -> NoReturn:
+    output.write(
+        "Action could not be durably acknowledged. "
+        "Session closed to prevent use of uncertain state. "
+        "Restart from a validated checkpoint.\n"
+    )
+    output.flush()
+    raise SystemExit(3)
+
+
 def _write_durable_result(
     output: TextIO,
     application: MyravantPlayApplication,
@@ -773,6 +784,8 @@ def _write_durable_result(
     until the terminal successfully writes the current authoritative snapshot.
     A failed save is fail-closed: no success text, no more commands accepted.
     """
+    if result.failure_class in {"material_checkpoint_write_failed", "material_session_halted"}:
+        _close_uncertain_session(output)
     if result.authoritative_changed:
         generated_path = None
         if application.checkpoint_path is None:
@@ -793,13 +806,8 @@ def _write_durable_result(
             acknowledgement = application.save()
             if not acknowledgement.checkpoint_digest:
                 raise RuntimeError("checkpoint writer returned no durable digest")
-        except Exception as exc:
-            output.write(
-                "Action could not be durably acknowledged. "
-                "Session closed to prevent use of uncertain state.\n"
-            )
-            output.flush()
-            raise SystemExit(3) from exc
+        except Exception:
+            _close_uncertain_session(output)
         if generated_path is not None:
             output.write(f"Recovery checkpoint: {generated_path}\n")
     visible = _write_result(output, result, debug=debug)
@@ -1316,6 +1324,12 @@ def run_terminal(
     ] | None = None,
     resumed: bool = False,
 ) -> int:
+    from astra_runtime.myravant_native import NativeFixture, route_native_request, validate_native_calibration
+
+    # Direct callers can supply an already restored WORLD-1 application.
+    # Reject foreign history before the arrival view or a session-only save.
+    if isinstance(application.fixture, NativeFixture):
+        validate_native_calibration(application)
     intentions = IntentSession(application)
     output_stream.write("Myravant\n\n")
     arrival = application.look()
@@ -1324,7 +1338,9 @@ def run_terminal(
     signs = intentions.context.route_labels()
     if signs:
         output_stream.write(signs + "\n")
-    if resumed:
+    if resumed and isinstance(application.fixture, NativeFixture):
+        output_stream.write("Calibration room restored. Checks have no saved actions or observations.\n")
+    elif resumed:
         output_stream.write("Recorded sightings, exchanges and traveled routes can still be used. Earlier input clarifications have expired. Restate an unfinished goal and its limits to continue from recorded progress.\n")
 
     while True:
@@ -1352,6 +1368,16 @@ def run_terminal(
                 error_stream=evidence_error_stream,
             )
             return 0
+        if isinstance(application.fixture, NativeFixture) and parsed.action != "save":
+            if parsed.action == "help":
+                output_stream.write(application.fixture.locality_help + "\n")
+                continue
+            action, argument, result = route_native_request(application, raw)
+            parsed = ParsedTerminalCommand(action=action, argument=argument, raw_text=raw)
+            visible = _write_durable_result(output_stream, application, result, debug=debug)
+            _record_result(evidence_recorder, parsed=parsed, visible_output=visible,
+                           result=result, error_stream=evidence_error_stream)
+            continue
         if parsed.action == "help":
             if parsed.argument in {"travel", "movement", "input"}:
                 output_stream.write("Use a destination on a sign or a route you know. Try \"Take me back to where I saw the brush\" or \"Where is the brush now?\" You can name a visible tool or answer a question with the missing detail.\n")
@@ -1475,6 +1501,8 @@ def run_terminal(
         if parsed.action == "save":
             try:
                 result = application.save()
+            except (OSError, PersistentWorldCheckpointWriteError):
+                _close_uncertain_session(output_stream)
             except CheckpointPathRequiredError as exc:
                 visible = f"Save unavailable: {exc}\n"
                 output_stream.write(visible)
@@ -1577,9 +1605,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--locality", choices=("development", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
+        "--locality", choices=("development", "native", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
         help="Select a qualified locality; saved campaigns are not converted.",
     )
+    parser.add_argument("--native-player", choices=("Ilen", "Senn"))
+    parser.add_argument("--native-seed", type=int, help="Generate a development pairing. Odd seeds swap roles.")
     parser.add_argument(
         "--development-body", choices=tuple(DEVELOPMENT_BODIES),
         help="Choose a noncanonical development body. Repeat this choice on --load.",
@@ -1601,7 +1631,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Select ordered opt-in surface-water actor profile variation.",
     )
     parser.add_argument(
-        "--activity-case", choices=("standard", "contended", "reference"), default="standard",
+        "--activity-case", choices=("standard", "contended", "reference", "independent", "independent-disrupted"), default="standard",
         help="Select declared local actor activity variation.",
     )
     parser.add_argument(
@@ -1652,8 +1682,31 @@ def build_argument_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _trace_aliases_checkpoint(trace: Path, checkpoint: Path) -> bool:
+    # Check the future filename (including a dangling symlink) as well as
+    # existing file identity. Different names can be hard links to one save.
+    if trace.resolve() == checkpoint.resolve():
+        return True
+    try:
+        return trace.samefile(checkpoint)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_argument_parser().parse_args(argv)
+
+    # A separate save destination must not unprotect the restore source.
+    # Some profiles write their first checkpoint while preparing the session.
+    protected_paths = tuple(path for path in (args.load, args.checkpoint) if path is not None)
+    if args.trace is not None:
+        try:
+            if any(_trace_aliases_checkpoint(args.trace, path) for path in protected_paths):
+                sys.stderr.write("Trace path and checkpoint path must be different files.\n")
+                return 2
+        except (OSError, RuntimeError):
+            sys.stderr.write("Unable to verify separate trace and checkpoint paths.\n")
+            return 2
 
     # The installed command and `python -m` share the latest playable lane.
     # Keep imports here to avoid a circular dependency with VSM terminal modules.
@@ -1680,6 +1733,19 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": create_development_embodiment_fixture(
             args.development_body, args.development_course or "orchard",
         )}
+    if args.locality == "native":
+        from astra_runtime.myravant_native import create_native_fixture, validate_native_calibration
+        if args.load is None and checkpoint_path is not None and checkpoint_path.exists():
+            sys.stderr.write("That checkpoint already exists. Use --load to continue it.\n")
+            return 2
+        if args.native_seed is not None and not 0 <= args.native_seed < 2**32:
+            sys.stderr.write("Use an unsigned 32-bit seed.\n")
+            return 2
+        application_type = MyravantPlayApplication
+        locality_args = {"fixture": create_native_fixture(args.native_player or "Ilen", args.native_seed)}
+    elif args.native_player or args.native_seed is not None:
+        sys.stderr.write("Native profiles require --locality native.\n")
+        return 2
     if args.locality in {"tarrow", "tarrow-depth", "tarrow-material"}:
         from astra_runtime.myravant_tarrow import create_tarrow_fixture, execute_tarrow_request
         application_type = MyravantPlayApplication
@@ -1744,6 +1810,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.locality == "tarrow-shared":
         if args.activity_case == "reference":
             sys.stderr.write("Reference activity requires --locality tarrow-activities.\n")
+            return 2
+        if args.activity_case in {"independent", "independent-disrupted"}:
+            sys.stderr.write("Independent activity requires --locality tarrow-activities.\n")
             return 2
         from astra_runtime.myravant_shared_campaign_application import (
             SharedCampaignApplication, execute_shared_campaign_request,
@@ -1829,16 +1898,6 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("A transformation case requires --locality tarrow-transformation.\n")
         return 2
 
-    if (
-        args.trace is not None
-        and checkpoint_path is not None
-        and args.trace.resolve() == checkpoint_path.resolve()
-    ):
-        sys.stderr.write(
-            "Trace path and checkpoint path must be different files.\n"
-        )
-        return 2
-
     # Noncanonical case preparation is a deliberate fresh-start choice, never
     # an implicit fixture side effect and never run when restoring a campaign.
     # The existing case builder performs only qualified owner actions, saves
@@ -1867,6 +1926,8 @@ def main(argv: list[str] | None = None) -> int:
             application = application_type.restore(
                 checkpoint_path=args.load, **locality_args
             )
+            if args.locality == "native":
+                validate_native_calibration(application)
             if checkpoint_path is not None:
                 application.checkpoint_path = checkpoint_path
         else:
@@ -1901,6 +1962,14 @@ def main(argv: list[str] | None = None) -> int:
     recorder = None
 
     if args.trace is not None:
+        def current_save_paths() -> tuple[Path, ...]:
+            # A session without --checkpoint can acquire a recovery file
+            # after the trace header, on its first committed action.
+            current = application.checkpoint_path
+            if current is None or current in protected_paths:
+                return protected_paths
+            return (*protected_paths, Path(current))
+
         try:
             header = build_live_play_session_header(
                 campaign_id=application.fixture.campaign_id,
@@ -1914,6 +1983,7 @@ def main(argv: list[str] | None = None) -> int:
             recorder = LivePlayEvidenceRecorder(
                 trace_path=args.trace,
                 header=header,
+                protected_paths=current_save_paths,
             )
         except LivePlayEvidenceError as exc:
             sys.stderr.write(f"Trace evidence unavailable: {exc}\n")
