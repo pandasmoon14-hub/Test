@@ -135,3 +135,34 @@ def test_no_default_writer_or_unqualified_time():
         prepare_physiological_handoff(app, app.fixture.actor_order[0],
             AquaticMethod("water", "rest"), reader=aquatic_reader(duration),
             exchange_owner=IsolatedExchangeOwner())
+
+
+@pytest.mark.parametrize("oxygen,effort,expected_uptake,expected_demand", [
+    (1200, "rest", 240, 240),
+    (800, "rest", 480, 240),
+    (800, "moderate", 480, 480),
+    (1000, "heavy", 480, 960),
+])
+def test_exchange_conservation_at_distinct_reserves(oxygen, effort, expected_uptake, expected_demand):
+    app, duration = qualified_worksite()
+    handoff = prepare_physiological_handoff(app, app.fixture.actor_order[0],
+        AquaticMethod("water", effort), reader=aquatic_reader(duration, oxygen),
+        exchange_owner=IsolatedExchangeOwner())
+    r = handoff.request
+    assert (r.external_uptake, r.body_expenditure) == (expected_uptake, expected_demand)
+    assert r.body_after.oxygen_equivalent == oxygen + r.external_uptake - r.body_expenditure
+
+
+def test_unavailable_support_cannot_become_a_body_credit():
+    app, duration = qualified_worksite()
+    before = app.authoritative_digest()
+    class ScarceSupport:
+        def qualify_exchange(self, request):
+            if request.external_uptake > 100:
+                raise PhysiologyHandoffError("finite support unavailable")
+            return IsolatedExchangeOwner().qualify_exchange(request)
+    with pytest.raises(PhysiologyHandoffError, match="finite support"):
+        prepare_physiological_handoff(app, app.fixture.actor_order[0],
+            AquaticMethod("water", "rest"), reader=aquatic_reader(duration),
+            exchange_owner=ScarceSupport())
+    assert app.authoritative_digest() == before
