@@ -162,3 +162,21 @@ The 17 previously failing tests pass on the corrected tree. The original
 #599 result remains a failed run. Certification must use the corrected
 combined head, with independent acceptance and owner merge authorization
 still outstanding.
+
+## Continuation 02 — native production owners
+
+This successor branches from frozen #600 at
+`07b2b10ea5c16bfc8894108c180c08c90176bdaa`. Lane 01 owns
+`persistent_world_native_competency.py`, its tests, shared composition and
+checkpoint work. Lane 03 retains the Shared Sense domain modules and tests.
+The central review's paid-round and distinct-port corrections have been handed
+to Lane 03 for an independently tested successor.
+
+The DEC599 visual acquired-method writer has an executable standalone
+commit/replay contract in `native_competency_commitment_v1.md`, using verified
+owner evidence through a required authority. Its test authority is isolated.
+It is not integrated into WORLD-1 saves and has no production evidence
+provider. Source/body formation, actual stock, qualified feedback and real
+trial producers remain prerequisites to a native inhabitant's training.
+The original Ilen/Senn profiles provide no B0 stock. DEC593 source-access
+reconciliation and actual actor/source compatibility remain open.
