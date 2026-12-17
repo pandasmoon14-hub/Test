@@ -141,3 +141,188 @@ def report(state, speaker, listener, target_id, facet, receipt_id, tick, *, qual
         qualification, origin_tick=original.origin_tick if original.origin_tick is not None else original.tick,
         source_event_id=original.event_id)
     return evidence.record(state, event, qualified=True)
+
+
+def produce_shared_visual_delivery(*, app, expected_digest, history, stock, owners,
+                                   grant_authority, command, boundary, coverage,
+                                   inputs, target, facet):
+    """Prepare actual AFQR20 observation and AFQR10 interpretation for WORLD-1.
+
+    The application must be an actor-evidence owner at the current qualified
+    boundary. The caller installs the returned evidence and link history together.
+    The grant authority resolves the actual #601 owner at this world root.
+    """
+    from astra_runtime.domain.native_shared_sense import Capture, ReceiveLink, stage_receive
+    from astra_runtime.domain.persistent_world_native_b0 import _hash, _id
+    from astra_runtime.domain.persistent_world_native_conditioning import _time_boundary
+    from astra_runtime.kernel.record_identity import build_record_id
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        digest_persistent_world_runtime_composition,
+    )
+
+    _id(command)
+    _id(boundary)
+    _id(coverage)
+    _id(target)
+    if facet not in FACETS or not hasattr(app, "evidence_state"):
+        raise ValueError("actor evidence owner or supported visual facet unavailable")
+    if app.authoritative_digest() != expected_digest:
+        raise ValueError("stale visual world")
+    root = app.runtime_state
+    clock = root.logical_time_state
+    if not any(g.stock == stock for g in root.native_conditioning):
+        raise ValueError("shared stock is not installed at this root")
+    t = _time_boundary(clock, boundary, inputs.campaign)
+    from fractions import Fraction
+    at = Fraction(*t.state_delta.payload["to_si"])
+    capture_id = build_record_id("visual_capture", _hash(
+        [command, inputs.campaign, inputs.source, inputs.source_endpoint, target, facet])[:28])
+    delivery_id = build_record_id("visual_delivery", _hash(
+        [command, coverage, capture_id, inputs.receiver])[:28])
+    event = ReceiveLink(command, boundary, coverage, capture_id, inputs)
+    for record in history.records:
+        if record.event.command == command:
+            if record.event != event:
+                raise ValueError("conflicting visual delivery command")
+            source_events = [e for e in app.evidence_state.events
+                             if (e.receipt_id, e.actor_id, e.target_id, e.facet, e.kind)
+                             == (capture_id, inputs.source, target, facet, "witnessed")]
+            delivered = [e for e in app.evidence_state.events
+                         if (e.receipt_id, e.actor_id, e.target_id, e.facet, e.kind)
+                         == (delivery_id, inputs.receiver, target, facet, "witnessed")]
+            if (len(source_events) != 1 or len(delivered) != 1
+                    or delivered[0].source_event_id != source_events[0].event_id):
+                raise ValueError("partial visual delivery group")
+            return app.evidence_state, history, record, True
+    if t.receipt.post_position != clock.logical_position:
+        raise ValueError("visual delivery requires current boundary")
+
+    # Only a current, actor-local AFQR20 observation can produce the capture.
+    endpoint = owners.endpoint(inputs.source_endpoint)
+    if endpoint is None or (endpoint.receipt, endpoint.actor, endpoint.stream) != (
+            inputs.source_endpoint, inputs.source, "visual") or not endpoint.fitting:
+        raise ValueError("source visual fitting unavailable")
+    observed = observe(app, app.evidence_state, inputs.source, capture_id, clock.logical_position)
+    matches = [e for e in observed.events if (e.actor_id, e.kind, e.target_id, e.facet, e.receipt_id)
+               == (inputs.source, "witnessed", target, facet, capture_id)]
+    if len(matches) != 1:
+        raise ValueError("source has no current qualified observation")
+    source_event = matches[0]
+    # The existing AFQR10 owner retains only the selected source observation.
+    from astra_runtime.domain import persistent_world_actor_evidence as evidence_module
+    candidate = evidence_module.record(app.evidence_state, source_event, qualified=True)
+
+    class ObservedOwners:
+        def __getattr__(self, name):
+            return getattr(owners, name)
+
+        def capture(self, identity):
+            if identity != capture_id:
+                return None
+            return Capture(capture_id, inputs.campaign, inputs.source,
+                           inputs.source_endpoint, "visual", at)
+
+    bound = ObservedOwners()
+    # The resolver must authenticate the committed competency against this root.
+    # Its result is checked as the actual bounded competency owner type.
+    from astra_runtime.domain.persistent_world_native_competency import NativeCompetencyState
+    grant = grant_authority.resolve_visual_grant(
+        root=root, root_digest=digest_persistent_world_runtime_composition(root),
+        campaign=inputs.campaign, actor=inputs.receiver)
+    if (not isinstance(grant, NativeCompetencyState) or grant.receipt is None
+            or (grant.campaign_id, grant.actor_id) != (inputs.campaign, inputs.receiver)
+            or (grant.receipt.request.campaign_id, grant.receipt.request.actor_id)
+               != (inputs.campaign, inputs.receiver)):
+        raise ValueError("receiver lacks committed visual competency")
+
+    links, record, retry = stage_receive(history=history, stock=stock, event=event,
+        clock=clock, owners=bound)
+    if retry:
+        raise ValueError("partial visual delivery")
+    interpreted = evidence_module.EvidenceEvent(
+        event_id=build_record_id("visual_interpretation", _hash([delivery_id, source_event.event_id])[:28]),
+        actor_id=inputs.receiver, kind="witnessed", source_actor_id=inputs.receiver,
+        target_id=target, facet=facet, value=source_event.value,
+        tick=clock.logical_position, receipt_id=delivery_id,
+        qualification="qualified-shared-sense-visual-interpretation|" + capture_id,
+        origin_tick=source_event.tick, source_event_id=source_event.event_id)
+    candidate = evidence_module.record(candidate, interpreted, qualified=True)
+    return candidate, links, record, False
+
+
+def shared_visual_delivery_evidence(*, pre_digest, evidence, record, target, facet):
+    """Export a replay component for the grouped owner checkpoint."""
+    from dataclasses import asdict
+    from astra_runtime.domain.native_shared_sense import ReceiveLink
+    event = record.event
+    if not isinstance(event, ReceiveLink):
+        raise ValueError("visual reception record required")
+    source = [e for e in evidence.events if e.receipt_id == event.capture
+              and (e.actor_id, e.target_id, e.facet) == (event.inputs.source, target, facet)]
+    receiver = [e for e in evidence.events if source and e.source_event_id == source[0].event_id
+                and (e.actor_id, e.target_id, e.facet) == (event.inputs.receiver, target, facet)]
+    if len(source) != 1 or len(receiver) != 1:
+        raise ValueError("visual evidence is incomplete or ambiguous")
+    return {"profile": "dec599-visual-evidence-v1", "pre_digest": pre_digest,
+            "request": asdict(event), "target": target, "facet": facet,
+            "source": asdict(source[0]), "receiver": asdict(receiver[0])}
+
+
+def replay_shared_visual_delivery(material, *, app, history, stock, owners, grant_authority):
+    """Reexecute against the original qualified world and evidence owners.
+
+    WORLD-1 must provide the durable historical prior root and install the
+    resulting evidence and link state together. A final snapshot is insufficient.
+    """
+    from astra_runtime.domain.native_shared_sense import LinkInputs
+    try:
+        if material["profile"] != "dec599-visual-evidence-v1":
+            raise ValueError("incompatible visual evidence profile")
+        request = material["request"]
+        inputs = LinkInputs(**request["inputs"])
+        evidence, links, record, retry = produce_shared_visual_delivery(
+            app=app, expected_digest=material["pre_digest"], history=history, stock=stock,
+            owners=owners, grant_authority=grant_authority, command=request["command"],
+            boundary=request["boundary"], coverage=request["coverage"], inputs=inputs,
+            target=material["target"], facet=material["facet"])
+        if retry:
+            raise ValueError("visual replay requires the prior owner root")
+        rebuilt = shared_visual_delivery_evidence(pre_digest=material["pre_digest"],
+            evidence=evidence, record=record, target=material["target"], facet=material["facet"])
+        if json.dumps(rebuilt, sort_keys=True) != json.dumps(material, sort_keys=True):
+            raise ValueError("visual evidence does not reproduce")
+        return evidence, links
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("invalid visual evidence checkpoint") from exc
+
+
+class EmbodiedVisualOwners:
+    """Resolve fitted endpoints and explicit consent for one Shared Sense link.
+
+    Spatial and control evidence remains with its existing owner adapter.
+    The histories must be installed by the enclosing WORLD-1 transaction.
+    """
+    def __init__(self, *, app, fits, consent, fit_authority, spatial_control, link):
+        self.app = app
+        self.fits = fits
+        self.decisions = consent
+        self.fit_authority = fit_authority
+        self.spatial_control = spatial_control
+        self.link = link
+
+    def endpoint(self, receipt):
+        from astra_runtime.myravant_posture import qualified_visual_endpoint
+        return qualified_visual_endpoint(app=self.app, history=self.fits,
+            attachment=receipt, authority=self.fit_authority)
+
+    def consent(self, receipt):
+        return self.decisions.consent(receipt, campaign=self.app.fixture.campaign_id, link=self.link)
+
+    def contact(self, receipt):
+        return self.spatial_control.contact(receipt)
+
+    def metric(self, receipt):
+        return self.spatial_control.metric(receipt)
+
+    def control(self, receipt):
+        return self.spatial_control.control(receipt)
