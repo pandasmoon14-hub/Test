@@ -121,6 +121,10 @@ def annex(output, client, sha, exposed, brush):
     j.run("before-restart", opts, ["wait"] * 5 + ["save", "exit"])
     restored = GeneratedAnnexApplication.restore(fixture=fixture, checkpoint_path=j.checkpoint)
     assert totals(restored) == stock
+    # Reference execution must never write the client's live checkpoint.
+    restored.checkpoint_path = None
+    # The public client records its arrival view on every restart.
+    assert restored.look().authoritative_changed
     for _ in range(9):
         assert restored.wait().authoritative_changed
     j.run("after-restart", opts, ["wait"] * 9 + ["save", "exit"], load=True)
