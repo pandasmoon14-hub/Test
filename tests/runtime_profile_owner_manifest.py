@@ -53,6 +53,7 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_generated_community.py",  # generated fixture and existing-owner composition
     "myravant_generated_annex.py",  # generated fixture composition; existing owners retain writes
     "myravant_generated_requirements.py",  # read-only source projections and worksite join
+    "myravant_generated_physiology.py",  # non-owner exchange preparation
     "myravant_goal_method_lantern.py",
     "myravant_experienced_references.py",
     "myravant_condition_language.py",
