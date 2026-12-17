@@ -161,6 +161,7 @@ class SourceDevelopment:
     examination: str | None = None
     activation: B0Admission | None = None
     production_seconds: tuple[int, int] = (0, 1)
+    production_receipts: tuple[str, ...] = ()
     damage: str | None = None
     repair_seconds: tuple[int, int] = (0, 1)
     release_payment: str | None = None
@@ -336,8 +337,11 @@ def produce_source(*, state, command, boundary, clock, authority, mode="ordinary
             proof.boundary != boundary or proof.mode != mode or _q(proof.amount) > amount):
         raise SourceDevelopmentError("actual supported production claim required")
     _id(proof.stock_owner_receipt)
+    if proof.stock_owner_receipt in state.production_receipts:
+        raise SourceDevelopmentError("stock production receipt already used")
     step = _step(state, command, "produce", args, proof.receipt, boundary, proof)
     return replace(state, production_seconds=_pair(_q(state.production_seconds) + seconds),
+                   production_receipts=(*state.production_receipts, proof.stock_owner_receipt),
                    steps=(*state.steps, step)), step, False
 
 
@@ -389,9 +393,14 @@ def repair_source(*, state, command, work_id, boundary, clock, authority):
     return replace(state, repair_seconds=_pair(after), steps=(*state.steps, step)), step, False
 
 def start_release_test(*, state, command, request, stock, stock_authority, clock, authority, correction=None):
-    args = (request.command_id, _hash(request.material()), correction or "")
+    args = (request.command_id, _hash(request.material()), correction or "",
+            request.attempt_id, request.obligation_id)
     prior = _retry(state, command, "test-start", args)
     if prior:
+        if (not isinstance(stock, NativeB0State) or stock.admission != state.activation or
+                not any(t.receipt.receipt_id == prior.evidence and t.request == request
+                        for t in stock.transitions)):
+            raise SourceDevelopmentError("partial source test payment group")
         return state, stock, prior, True
     if (state.damage and _q(state.repair_seconds) < 8 * 3600):
         raise SourceDevelopmentError("repair incomplete")
@@ -402,6 +411,12 @@ def start_release_test(*, state, command, request, stock, stock_authority, clock
             state.release_status == "testing" or state.release_status == "qualified"):
         raise SourceDevelopmentError("funded release test required")
     _ordered(state, clock, request.boundary_receipt_id)
+    if any(s.kind == "test-start" and (s.args[3] == request.attempt_id or
+           s.args[4] == request.obligation_id) for s in state.steps):
+        raise SourceDevelopmentError("distinct release attempt and obligation required")
+    if any(t.request.attempt_id == request.attempt_id or
+           t.request.obligation_id == request.obligation_id for t in stock.transitions):
+        raise SourceDevelopmentError("distinct release attempt and obligation required")
     if state.release_status == "failed" and not correction:
         raise SourceDevelopmentError("actual correction required before retesting")
     _id(authority.qualify_release_start(state, request, correction, clock))

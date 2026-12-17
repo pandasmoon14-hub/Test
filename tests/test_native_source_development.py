@@ -212,6 +212,14 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
         request=request, stock=stock, stock_authority=StockOwner(),
         clock=h.root.logical_time_state, authority=h.authority)
     assert not retry and stock.reserve == (0, 1)
+    same, paid, _, retry = sd.start_release_test(state=h.state, command="astra:command:start",
+        request=request, stock=stock, stock_authority=StockOwner(),
+        clock=h.root.logical_time_state, authority=h.authority)
+    assert retry and same == h.state and paid == stock
+    with pytest.raises(sd.SourceDevelopmentError, match="partial source test"):
+        sd.start_release_test(state=h.state, command="astra:command:start", request=request,
+            stock=NativeB0State(h.state.activation, (1, 1)), stock_authority=StockOwner(),
+            clock=h.root.logical_time_state, authority=h.authority)
     end = h.tick(1)  # round qualification is supplied by the release owner, not inferred from seconds
     h.authority.releases["astra:assay:failed"] = sd.ReleaseEvidence("astra:assay:failed", h.binding,
         h.state.release_payment, end, "astra:receiver:safe", True, False, True, produced,
@@ -220,8 +228,37 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
     assert h.state.integrated and h.state.release_status == "failed" and stock.reserve == (0, 1)
     with pytest.raises(sd.SourceDevelopmentError, match="correction"):
         sd.start_release_test(state=h.state, command="astra:command:retry", request=replace(request,
-            command_id="astra:command:pay-again", boundary_receipt_id=end), stock=stock,
+            command_id="astra:command:pay-again", attempt_id="astra:attempt:retest",
+            obligation_id="astra:obligation:retest", boundary_receipt_id=end), stock=stock,
             stock_authority=StockOwner(), clock=h.root.logical_time_state, authority=h.authority)
+    produced = h.tick(1800)
+    h.apply(sd.produce_source, "astra:command:produce-retest", boundary=produced)
+    stock = replace(stock, reserve=(1, 1))  # isolated stock-owner credit
+    # A new command cannot disguise reuse of the failed attempt/obligation.
+    with pytest.raises(sd.SourceDevelopmentError, match="distinct"):
+        sd.start_release_test(state=h.state, command="astra:command:retry", request=replace(request,
+            command_id="astra:command:pay-again", boundary_receipt_id=produced), stock=stock,
+            stock_authority=StockOwner(), clock=h.root.logical_time_state, authority=h.authority,
+            correction="astra:receipt:corrected")
+    corrected = replace(request, command_id="astra:command:pay-corrected",
+        attempt_id="astra:attempt:corrected", obligation_id="astra:obligation:corrected",
+        boundary_receipt_id=produced)
+    h.state, stock, _, _ = sd.start_release_test(state=h.state, command="astra:command:corrected",
+        request=corrected, stock=stock, stock_authority=StockOwner(),
+        clock=h.root.logical_time_state, authority=h.authority, correction="astra:receipt:corrected")
+    final = h.tick(1)
+    h.authority.releases["astra:assay:corrected"] = sd.ReleaseEvidence(
+        "astra:assay:corrected", h.binding, h.state.release_payment, final,
+        "astra:receiver:safe", True, True, True, produced, "astra:receipt:round-corrected")
+    h.apply(sd.finish_release_test, "astra:command:finish-corrected", evidence="astra:assay:corrected")
+    assert h.state.release_status == "qualified" and stock.reserve == (0, 1)
+    access = sd.qualify_source_access(state=h.state, stock=stock, boundary=final,
+        clock=h.root.logical_time_state, authority=h.authority)
+    assert access.release_receipt == "astra:assay:corrected"
+    h.authority.supported = False
+    with pytest.raises(sd.SourceDevelopmentError, match="supported source path"):
+        sd.qualify_source_access(state=h.state, stock=stock, boundary=final,
+            clock=h.root.logical_time_state, authority=h.authority)
 
 
 def test_surviving_wall_repair_has_no_refund_and_requires_funded_retest():
@@ -267,7 +304,9 @@ def test_surviving_wall_repair_has_no_refund_and_requires_funded_retest():
     assert h.state.repair_seconds == (28800, 1) and stock.reserve == (0, 1)
     with pytest.raises(ValueError, match="insufficient"):
         sd.start_release_test(state=h.state, command="astra:command:retest",
-            request=replace(request, command_id="astra:command:pay-again", boundary_receipt_id=boundary),
+            request=replace(request, command_id="astra:command:pay-again",
+                attempt_id="astra:attempt:retest", obligation_id="astra:obligation:retest",
+                boundary_receipt_id=boundary),
             stock=stock, stock_authority=StockOwner(), clock=h.root.logical_time_state,
             authority=h.authority)
     # Only a new actual production credit can fund the retest.
@@ -275,6 +314,84 @@ def test_surviving_wall_repair_has_no_refund_and_requires_funded_retest():
     h.apply(sd.produce_source, "astra:command:produce-again", boundary=produced)
     stock = replace(stock, reserve=(1, 1))  # isolated stock-owner credit
     h.state, stock, _, _ = sd.start_release_test(state=h.state, command="astra:command:retest",
-        request=replace(request, command_id="astra:command:pay-again", boundary_receipt_id=produced),
+        request=replace(request, command_id="astra:command:pay-again", attempt_id="astra:attempt:retest",
+            obligation_id="astra:obligation:retest", boundary_receipt_id=produced),
         stock=stock, stock_authority=StockOwner(), clock=h.root.logical_time_state, authority=h.authority)
     assert stock.reserve == (0, 1) and h.state.release_status == "testing"
+
+
+def test_world1_zero_source_cannot_pay_conditioning_and_retry_is_grouped():
+    from astra_runtime.domain.persistent_world_world_advancement import (
+        admit_world1_conditioning_source, commit_world1_conditioning,
+    )
+    from astra_runtime.domain.persistent_world_native_conditioning import ConditioningEvent
+    from tests.test_native_conditioning_commitment import ConditioningAuthority
+
+    h = Harness()
+    begin(h)
+    for hours, name in [(12, "precursor"), (24, "path"), (12, "integrate")]:
+        develop(h, hours, name)
+    boundary = max(h.root.logical_time_state.committed_transitions,
+                   key=lambda t: t.receipt.post_position).receipt.receipt_id
+    h.apply(sd.activate_source, "astra:command:activate", boundary=boundary)
+
+    class AdmissionOwner(StockOwner):
+        def verify_admission(self, binding, receipt_id):
+            assert (binding, receipt_id) == (h.binding, h.state.activation.receipt_id)
+            return h.state.activation
+
+    stock_owner = AdmissionOwner()
+    root = admit_world1_conditioning_source(state=h.root, binding=h.binding,
+        receipt_id=h.state.activation.receipt_id, stock_authority=stock_owner)
+    group = root.native_conditioning[0]
+    assert group.stock.reserve == (0, 1)
+    ev = ConditioningEvent("astra:command:condition", "start", "astra:session:learn",
+                           "astra:attempt:learn", boundary)
+    prior = root_digest(root)
+    with pytest.raises(ValueError, match="unreserved"):
+        commit_world1_conditioning(state=root, binding=h.binding, event=ev,
+            expected_digest=group.digest(), stock_authority=stock_owner,
+            authority=ConditioningAuthority())
+    assert root_digest(root) == prior and not group.sessions and not group.stock.transitions
+    produced = h.tick(3600)
+    h.apply(sd.produce_source, "astra:command:produce", boundary=produced)
+    # A prepared production claim is not an installed WORLD-1 stock credit.
+    assert root.native_conditioning[0].stock.reserve == (0, 1)
+
+
+def test_production_receipt_cannot_credit_two_intervals():
+    h = Harness()
+    begin(h)
+    for hours, name in [(12, "precursor"), (24, "path"), (12, "integrate")]:
+        develop(h, hours, name)
+    boundary = max(h.root.logical_time_state.committed_transitions,
+                   key=lambda t: t.receipt.post_position).receipt.receipt_id
+    h.apply(sd.activate_source, "astra:command:activate", boundary=boundary)
+    original = h.authority.prepare_production
+
+    def duplicate_credit(state, boundary, amount, mode):
+        return replace(original(state, boundary, amount, mode),
+                       stock_owner_receipt="astra:receipt:one-credit")
+
+    h.authority.prepare_production = duplicate_credit
+    first = h.tick(1800)
+    h.apply(sd.produce_source, "astra:command:first", boundary=first)
+    second = h.tick(1800)
+    with pytest.raises(sd.SourceDevelopmentError, match="receipt already used"):
+        sd.produce_source(state=h.state, command="astra:command:second", boundary=second,
+            clock=h.root.logical_time_state, authority=h.authority)
+
+
+@pytest.mark.parametrize("missing", ["viable", "formative", "connected", "supported"])
+def test_actual_site_refusal_preserves_prior_progress(missing):
+    h = Harness()
+    begin(h)
+    develop(h, 6, "partial")
+    original = h.authority.site
+    h.authority.site = lambda: replace(original(), **{missing: False})
+    boundary = h.tick(3600)
+    prior = h.state
+    with pytest.raises(sd.SourceDevelopmentError, match="unavailable"):
+        sd.develop_source(state=prior, command="astra:command:blocked", work_id="astra:work:blocked",
+            boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
+    assert h.state == prior and sd._q(prior.seconds) == 21600 and not prior.retained
