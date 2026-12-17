@@ -1639,7 +1639,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Select a different declared structural corridor profile, not a ruleset or generated canon.",
     )
     parser.add_argument(
-        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES), default="access",
+        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES, "community", "annex"), default="access",
         help="Select one admitted noncanonical generated worksite pressure family.",
     )
     parser.add_argument(
@@ -1650,6 +1650,10 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--generated-scale", type=int, choices=(0, 1, 2, 3), default=0,
         help="Connected annex count (0 uses the core worksite; 1–3 add rooms on the same clock).",
     )
+    parser.add_argument("--annex-exposed", action="store_true",
+                        help="Use the existing exposed annex profile.")
+    parser.add_argument("--annex-local-brush", action="store_true",
+                        help="Use the existing locally available annex brush.")
     parser.add_argument(
         "--transformation-case", choices=("standard", "split-spare", *PASSAGE_WORK_CASES), default="standard",
         help="Select a version-bound transformation resource arrangement or passage worksite.",
@@ -1838,7 +1842,31 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": create_investigation_fixture(args.investigation_case)}
         execute_bounded_terminal_request = execute_investigation_request
 
-    if args.locality == "generated-worksite":
+    if args.locality == "generated-worksite" and args.generated_case in {"community", "annex"}:
+        from astra_runtime.myravant_generated_community import (
+            GeneratedCommunityApplication, create_generated_community, route_request,
+        )
+        from astra_runtime.myravant_generated_annex import (
+            GeneratedAnnexApplication, create_generated_annex,
+        )
+        if not (0 <= args.generated_seed <= 65535 and args.generated_scale in (1, 2, 3)):
+            sys.stderr.write("Community and annex require a seed from 0 to 65535 and scale 1 to 3.\n")
+            return 2
+        try:
+            if args.generated_case == "annex":
+                fixture = create_generated_annex(seed=args.generated_seed, scale=args.generated_scale,
+                    exposed=args.annex_exposed, local_brush=args.annex_local_brush)
+                application_type = GeneratedAnnexApplication
+            else:
+                fixture = create_generated_community(seed=args.generated_seed, scale=args.generated_scale)
+                application_type = GeneratedCommunityApplication
+        except ValueError as exc:
+            sys.stderr.write(f"Unable to admit generated worksite: {exc}\n")
+            return 2
+        locality_args = {"fixture": fixture}
+        execute_bounded_terminal_request = route_request
+
+    if args.locality == "generated-worksite" and args.generated_case not in {"community", "annex"}:
         from astra_runtime.myravant_generated_locality import (
             LocalityRecipe, SITUATED_CASES, create_generated_locality_fixture,
         )
@@ -1886,6 +1914,11 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("Activity variant requires --locality tarrow-activities.\n")
         return 2
 
+    if (args.annex_exposed or args.annex_local_brush) and (
+            args.locality != "generated-worksite" or args.generated_case != "annex"):
+        sys.stderr.write("Annex options require --locality generated-worksite --generated-case annex.\n")
+        return 2
+
     if args.locality != "generated-worksite" and (args.generated_case != "access" or args.generated_seed != 0 or args.generated_scale != 0):
         sys.stderr.write("Generated construction inputs require --locality generated-worksite.\n")
         return 2
@@ -1918,6 +1951,12 @@ def main(argv: list[str] | None = None) -> int:
             application, _preparation_receipts = build_investigation_case(
                 args.investigation_case, checkpoint_path
             )
+        elif (args.locality == "generated-worksite" and args.load is None
+              and args.generated_case in {"community", "annex"}):
+            application = application_type.new(checkpoint_path=checkpoint_path, **locality_args)
+            saved = application.save()
+            if saved.failure_class:
+                raise ValueError(saved.message)
         elif args.locality == "generated-worksite" and args.load is None:
             from astra_runtime.myravant_generated_locality import build_generated_locality
             application, _generation_receipts = build_generated_locality(
@@ -1943,7 +1982,10 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"Unable to restore checkpoint: {exc}\n")
         return 2
 
-    if args.locality == "generated-worksite" and args.load is None:
+    if (args.locality == "generated-worksite" and args.load is None
+            and args.generated_case in {"community", "annex"}):
+        sys.stdout.write("Generated noncanonical community. Inspect local work and resources.\n")
+    elif args.locality == "generated-worksite" and args.load is None:
         if generated_recipe.case in SITUATED_CASES:
             sys.stdout.write("Generated noncanonical worksite. Inspect worksite for local methods.\n")
         else:
