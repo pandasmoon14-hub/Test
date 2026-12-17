@@ -109,3 +109,25 @@ The exact source package remains controlling within the selected scope. Preserve
 Do not treat the proposed environmental contention examples, ECO-P1 calibration or persistent expansion findings as new approved laws. Use common prior state and an actually admitted contention/due-event policy, stop on a missing policy. Existing one selected nonterminal execution does not preclude distinct enduring undertakings; preserve P02-1A/2A. No new ecological writer, mobile topology, PHYS-01 or powered Veyran admission.
 
 First unmet condition: applicable review, certification and separate explicit merge of this control record. Then verify exact source and owner bindings, implement the opt-in duration profile and atomic composed source/competency/fitting transitions, then DEC599 installed execution and parity/transfer. Existing #589–591 bounded candidates are not modified or authorized for merge by this record.
+
+## NCD-DEC-641 — Intrinsic B0 verification constitution • 17 December 2026
+
+Owner selection “1A, 2A, 3A and 4A” for the #586 practitioner proposal.
+
+1A. Authorize a separate noncanonical, generatable verification constitution with a viable responsive formative region, bodily support, a connected control path and an independently assayed outlet. Verify compatibility and actual material through the existing owners. Preserve Ilen and Senn unchanged.
+
+2A. Begin with no formed extraordinary well, zero reserve and no acquired Shared Sense competency. Formative potential permits examination and development only. Count the precursor at the first retained boundary and enforce the three-pool limit.
+
+3A. Apply DEC593 F1 and DEC511 within this Will-governed example only. Capacity 100 B0. Incorporate 3 g, 6 g and 3 g over 12, 24 and 12 qualified hours respectively. Retain actual partial progress and costs. Activate empty. Supported ordinary production earns 2 B0/hour. Eligible quiet recovery replaces it at 25 B0/hour, subject to headroom. Spend 1 earned B0 on controlled release and stop qualification. Retain paid failures. Ordinary expenditure requires qualified access. Learning requires separate evidence under DEC636.
+
+4A. Vary actual material availability, support, knowledge, instruction opportunities and interruptions across generated individuals. Preserve earned prior progress through histories consistent with 2A. No scripted success or free resources.
+
+Preserve DEC530, DEC635–640, PHYS-01 and phase restrictions. No universal cultivation rule, powered LB, canon expansion, automatic competency or merge permission. Record and verify repository controls before dependent implementation. Independent acceptance, applicable blind and human checks and merge gates remain.
+
+References — DEC593 §12.2, DEC638 and https://github.com/pandasmoon14-hub/Test/pull/609 under milestone #586.
+
+[Owner ledger](https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit) · [F1 reference §12.2](https://chatgpt.com/library?file_id=libfile_fc8e84ef8df88191b01633d01d35f338&account_id=personal)
+
+Formation and ordinary access are distinct. Formation needs no charged seed. An actual response examination supplies no stock. Recheck the available pool place at 12 hours. AFQR16 must bind the actor, region, connected path, source version, support and retained pool. RT010 accounts for real material. AFQR04 qualifies shared duration. AFQR01 commits their effects together at the earliest relevant boundary. Refuse unavailable work and preserve previously committed progress. The initial funded test is the sole prequalification release exception here. A failed release spends its cost and requires correction and a newly funded test. No conversion from AQ oxygen, N1 joules or LB resources.
+
+This additive record must merge and the exact existing owner bindings must be verified before dependent implementation. Preserve R4–R6 blocked, RT-002G unauthorized, retention of evidence, and all existing acceptance and release gates. The verification family grants no general runtime expansion.
