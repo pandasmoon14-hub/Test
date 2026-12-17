@@ -60,7 +60,7 @@ that a source-bearing inhabitant has been generated.
 ## Verification and remaining work
 
 Run `PYTHONPATH=src python -m pytest -q tests/test_generated_physiological_handoff.py tests/test_generated_requirements.py tests/test_generated_annex.py tests/test_qualified_world1_time.py tests/test_runtime_profile_owner_manifest.py`.
-The focused output is retained in
+The combined focused run passed 79 tests with one warning. The focused output is retained in
 `docs/development/evidence/generated_physiological_handoff_focused.txt`.
 Tests exercise exact accounting, earlier boundary refusal, mismatched
 qualification, historical recomputation and distinct N1 expenditure.
