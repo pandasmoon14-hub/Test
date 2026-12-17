@@ -1,16 +1,20 @@
-"""Read-only DEC599 visual-link qualification over owner projections.
+"""DEC599 visual-link qualification and grouped domain candidates over owner projections.
 
 The adapter must resolve each view from its actual owner at one committed root.
-Returned proposals require grouped owner commitment. This module cannot debit,
-advance time, sense, interpret, or change consent.
+Returned candidates require grouped owner commitment. This module cannot install
+a world root, advance time, sense, interpret, or change consent.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
-from typing import Protocol
+from typing import Callable, Protocol
 
 from .native_shared_sense_acquisition import PaymentView
+from .persistent_world_native_b0 import (
+    B0Request, NativeB0State, _id, commit_native_b0,
+)
+from .persistent_world_native_conditioning import _time_boundary
 
 ROUND = Fraction(4)  # Initial noncanonical DEC599 profile only.
 PRICE = 2
@@ -149,6 +153,8 @@ def _permission(c: Consent | None, identity: str, actor: str, peer: str,
 
 
 def _paid(owners: LinkOwners, v: Coverage) -> None:
+    _need(_time(v.start) and _time(v.end) and v.end - v.start == ROUND,
+          "coverage must span one exact paid round")
     payment = owners.payment(v.payment)
     _need(payment is not None and type(payment.amount) is int and
           (payment.receipt, payment.campaign, payment.payer, payment.source, payment.unit,
@@ -221,7 +227,8 @@ def qualify_capture(owners: LinkOwners, coverage_id: str, capture_id: str, *,
     _need(endpoint is not None and (endpoint.receipt, endpoint.actor, endpoint.stream) ==
           (inputs.source_endpoint, v.source, "visual") and p.endpoint == inputs.source_endpoint and
           receiver is not None and (receiver.receipt, receiver.actor, receiver.stream) ==
-          (inputs.receiver_endpoint, v.receiver, "visual") and endpoint.fitting and receiver.fitting,
+          (inputs.receiver_endpoint, v.receiver, "visual") and
+          endpoint.port != receiver.port and endpoint.fitting and receiver.fitting,
           "fitted endpoint unavailable")
     contact, metric, control = (owners.contact(inputs.contact), owners.metric(inputs.metric),
                                owners.control(inputs.control))
@@ -239,3 +246,347 @@ def qualify_capture(owners: LinkOwners, coverage_id: str, capture_id: str, *,
     _permission(owners.consent(inputs.receiver_consent), inputs.receiver_consent, v.receiver, v.source, v.start, p.at)
     _need(not v.delivered_boundaries, "coverage already delivered its observation")
     return p.receipt
+
+
+# Grouped domain candidates. WORLD-1 installs the returned owner states together.
+
+
+@dataclass(frozen=True)
+class OpenLink:
+    command: str
+    coverage: str
+    attempt: str
+    boundary: str
+    inputs: LinkInputs
+    contact_start: Fraction
+    renewal_of: str | None = None
+
+
+@dataclass(frozen=True)
+class ReceiveLink:
+    command: str
+    boundary: str
+    coverage: str
+    capture: str
+    inputs: LinkInputs
+
+
+@dataclass(frozen=True)
+class CloseLink:
+    command: str
+    boundary: str
+    coverage: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class ControlClaim:
+    actor: str
+    link: str
+    control_receipt: str
+    boundary: str
+    renewal: bool
+    release: bool = False
+
+
+@dataclass(frozen=True)
+class LinkRecord:
+    event: OpenLink | ReceiveLink | CloseLink
+    coverage: Coverage | None
+    claim: ControlClaim | None
+    reception: str | None
+
+
+@dataclass(frozen=True)
+class SenseHistory:
+    records: tuple[LinkRecord, ...] = ()
+
+
+class _Owners:
+    """Resolve domain coverage and actual B0 receipts over the external owners."""
+    def __init__(self, external: LinkOwners, stock: NativeB0State, history: SenseHistory):
+        self.external, self.stock, self.history = external, stock, history
+
+    def __getattr__(self, name):
+        return getattr(self.external, name)
+
+    def coverage(self, identity):
+        for record in reversed(self.history.records):
+            if record.coverage and record.coverage.receipt == identity:
+                delivered = tuple(
+                    self.external.capture(r.event.capture).at
+                    for r in self.history.records
+                    if isinstance(r.event, ReceiveLink) and r.event.coverage == identity
+                )
+                return replace(record.coverage, delivered_boundaries=delivered)
+        return None
+
+    def coverage_starting(self, link, boundary):
+        return next((r.coverage.receipt for r in self.history.records if r.coverage
+                     and (r.coverage.link, r.coverage.start) == (link, boundary)), None)
+
+    def payment(self, identity):
+        for transition in self.stock.transitions:
+            r, q = transition.receipt, transition.request
+            if r.receipt_id == identity and q.operation == "settle" and q.stage_id == "astra:stage:shared-sense-coverage":
+                amount = Fraction(*q.amount)
+                if amount.denominator != 1:
+                    return None
+                return PaymentView(identity, q.binding.campaign_id, q.binding.actor_id,
+                    q.binding.source_id, "B0", amount.numerator, "shared-sense-coverage",
+                    q.obligation_id, q.attempt_id, q.command_id)
+        return None
+
+
+def _boundary(clock, receipt, campaign, historical):
+    t = _time_boundary(clock, receipt, campaign)
+    if not historical and t.receipt.post_position != clock.logical_position:
+        raise ValueError("link requires the current qualified boundary")
+    return Fraction(*t.state_delta.payload["to_si"])
+
+
+def _position(clock, receipt, campaign):
+    return _time_boundary(clock, receipt, campaign).receipt.post_position
+
+
+def _retry(history, event):
+    _id(event.command)
+    for record in history.records:
+        if record.event.command == event.command:
+            if record.event != event:
+                raise ValueError("conflicting link command")
+            return record
+    return None
+
+
+def stage_open(*, history, stock, event, clock, owners, stock_authority):
+    return _stage_open(history=history, stock=stock, event=event, clock=clock, owners=owners,
+                       stock_authority=stock_authority, historical=False)
+
+
+def _stage_open(*, history, stock, event, clock, owners, stock_authority, historical):
+    """Return a grouped candidate and control claim. Caller commits them together."""
+    if not isinstance(event, OpenLink):
+        raise ValueError("opening event required")
+    retry = _retry(history, event)
+    if retry:
+        return history, stock, retry, True
+    for value in (event.coverage, event.attempt, event.boundary):
+        _id(value)
+    binding = stock.admission.binding
+    if (binding.campaign_id, binding.actor_id) != (event.inputs.campaign, event.inputs.receiver):
+        raise ValueError("receiver does not own this stock")
+    view = _Owners(owners, stock, history)
+    if view.coverage(event.coverage):
+        raise ValueError("coverage identity already used")
+    if any(isinstance(r.event, OpenLink) and r.event.attempt == event.attempt
+           for r in history.records):
+        raise ValueError("link attempt already used")
+    boundary = _boundary(clock, event.boundary, binding.campaign_id, historical)
+    if history.records:
+        prior = history.records[-1].event.boundary
+        if _position(clock, prior, binding.campaign_id) > _position(clock, event.boundary, binding.campaign_id):
+            raise ValueError("link chronology reversed")
+    if event.renewal_of is not None:
+        prior = next((r.event for r in history.records if r.coverage
+                      and r.coverage.receipt == event.renewal_of), None)
+        stable = ("campaign", "link", "source", "receiver", "source_endpoint",
+                  "receiver_endpoint", "source_consent", "receiver_consent")
+        if any(isinstance(r.event, CloseLink) and r.event.coverage == event.renewal_of
+               for r in history.records):
+            raise ValueError("closed coverage cannot renew")
+        if prior is None or any(getattr(prior.inputs, k) != getattr(event.inputs, k) for k in stable):
+            raise ValueError("renewal changed the paired endpoints or consent")
+    closed = {r.event.coverage for r in history.records if isinstance(r.event, CloseLink)}
+    if any(r.coverage and r.coverage.receipt not in closed and r.coverage.link == event.inputs.link
+           and r.coverage.start <= boundary < r.coverage.end for r in history.records):
+        raise ValueError("link already has paid coverage")
+    if event.renewal_of is None:
+        for r in history.records:
+            if r.coverage and r.coverage.link == event.inputs.link:
+                closures = [c for c in history.records if isinstance(c.event, CloseLink)
+                            and c.event.coverage == r.coverage.receipt]
+                end = (_boundary(clock, closures[0].event.boundary, binding.campaign_id, True)
+                       if closures else r.coverage.end)
+                if event.contact_start < end:
+                    raise ValueError("fresh pairing requires new continuous contact")
+    proposal = propose_coverage(view, event.inputs, contact_start=event.contact_start,
+        boundary=boundary, payer_source=binding.source_id, renewal=event.renewal_of is not None,
+        prior_coverage=event.renewal_of)
+    request = B0Request(event.command, binding, event.attempt, event.coverage,
+        "astra:stage:shared-sense-coverage", event.boundary, "settle", (proposal.amount_b0, 1))
+    paid_stock, payment, repeated = commit_native_b0(state=stock, request=request,
+        expected_digest=stock.digest(), authority=stock_authority)
+    if repeated:
+        raise ValueError("payment committed outside link group")
+    coverage = Coverage(event.coverage, binding.campaign_id, event.inputs.link,
+        event.inputs.source, binding.actor_id, proposal.start, proposal.end, payment.receipt_id,
+        binding.source_id, event.attempt, event.command, ())
+    claim = ControlClaim(binding.actor_id, event.inputs.link, event.inputs.control,
+                         event.boundary, event.renewal_of is not None)
+    record = LinkRecord(event, coverage, claim, None)
+    return SenseHistory((*history.records, record)), paid_stock, record, False
+
+
+def stage_receive(*, history, stock, event, clock, owners):
+    return _stage_receive(history=history, stock=stock, event=event, clock=clock,
+                          owners=owners, historical=False)
+
+
+def _stage_receive(*, history, stock, event, clock, owners, historical):
+    """Stage one actual source observation for the separate interpretation owner."""
+    if not isinstance(event, ReceiveLink):
+        raise ValueError("reception event required")
+    retry = _retry(history, event)
+    if retry:
+        return history, retry, True
+    view = _Owners(owners, stock, history)
+    coverage = view.coverage(event.coverage)
+    opening = next((r.event for r in history.records if r.coverage
+                    and r.coverage.receipt == event.coverage), None)
+    if coverage is None or opening is None:
+        raise ValueError("unknown coverage")
+    if any(isinstance(r.event, CloseLink) and r.event.coverage == event.coverage
+           for r in history.records):
+        raise ValueError("coverage closed")
+    # Current metric and control receipts can change. The paired endpoints and
+    # consent grants remain bound to the opening.
+    stable = ("campaign", "link", "source", "receiver", "source_endpoint",
+              "receiver_endpoint", "source_consent", "receiver_consent")
+    if any(getattr(event.inputs, k) != getattr(opening.inputs, k) for k in stable):
+        raise ValueError("reception changed the paired endpoints or consent")
+    boundary = _boundary(clock, event.boundary, coverage.campaign, historical)
+    if history.records and _position(clock, history.records[-1].event.boundary, coverage.campaign) > _position(clock, event.boundary, coverage.campaign):
+        raise ValueError("link chronology reversed")
+    capture = owners.capture(event.capture)
+    if capture is None or capture.at != boundary:
+        raise ValueError("capture does not belong to the qualified boundary")
+    reception = qualify_capture(view, event.coverage, event.capture, inputs=event.inputs)
+    record = LinkRecord(event, None, None, reception)
+    return SenseHistory((*history.records, record)), record, False
+
+
+
+def stage_close(*, history, stock, event, clock, owners):
+    """Release control at expiry or an actual bilateral consent withdrawal."""
+    return _stage_close(history=history, stock=stock, event=event, clock=clock,
+                        owners=owners, historical=False)
+
+
+def _stage_close(*, history, stock, event, clock, owners, historical):
+    if not isinstance(event, CloseLink):
+        raise ValueError("closing event required")
+    retry = _retry(history, event)
+    if retry:
+        return history, retry, True
+    view = _Owners(owners, stock, history)
+    coverage = view.coverage(event.coverage)
+    opening = next((r.event for r in history.records if r.coverage
+                    and r.coverage.receipt == event.coverage), None)
+    if coverage is None or opening is None:
+        raise ValueError("unknown coverage")
+    if any(isinstance(r.event, CloseLink) and r.event.coverage == event.coverage
+           or isinstance(r.event, OpenLink) and r.event.renewal_of == event.coverage
+           for r in history.records):
+        raise ValueError("coverage already closed or renewed")
+    boundary = _boundary(clock, event.boundary, coverage.campaign, historical)
+    if history.records and _position(clock, history.records[-1].event.boundary,
+                                     coverage.campaign) > _position(clock, event.boundary, coverage.campaign):
+        raise ValueError("link chronology reversed")
+    if not coverage.start <= boundary <= coverage.end:
+        raise ValueError("closure outside coverage")
+    if event.reason == "expiry":
+        if boundary != coverage.end:
+            raise ValueError("coverage has not expired")
+    elif event.reason == "withdrawal":
+        grants = (owners.consent(opening.inputs.source_consent),
+                  owners.consent(opening.inputs.receiver_consent))
+        expected = ((opening.inputs.source_consent, coverage.source, coverage.receiver),
+                    (opening.inputs.receiver_consent, coverage.receiver, coverage.source))
+        if not any(g is not None and (g.receipt, g.actor, g.peer) == identity
+                   and g.stream == "visual" and _time(g.withdrawn)
+                   and g.withdrawn == boundary for g, identity in zip(grants, expected)):
+            raise ValueError("actual consent withdrawal required")
+    else:
+        raise ValueError("unsupported closure reason")
+    claim = ControlClaim(coverage.receiver, coverage.link, opening.inputs.control,
+                         event.boundary, False, True)
+    record = LinkRecord(event, None, claim, None)
+    return SenseHistory((*history.records, record)), record, False
+
+def replay_links(events, *, initial_stock, clock, owners_at: Callable, stock_authority):
+    """Reexecute against historical owner roots supplied by WORLD-1 restoration.
+
+    The caller compares the returned records and B0 state with its checkpoint.
+    Historical owner snapshots must be independently requalified by that owner.
+    """
+    history, stock = SenseHistory(), initial_stock
+    for event in events:
+        owners = owners_at(event.boundary)
+        if isinstance(event, OpenLink):
+            history, stock, _, retry = _stage_open(history=history, stock=stock, event=event,
+                clock=clock, owners=owners, stock_authority=stock_authority, historical=True)
+        elif isinstance(event, ReceiveLink):
+            history, _, retry = _stage_receive(history=history, stock=stock, event=event,
+                clock=clock, owners=owners, historical=True)
+        elif isinstance(event, CloseLink):
+            history, _, retry = _stage_close(history=history, stock=stock, event=event,
+                clock=clock, owners=owners, historical=True)
+        else:
+            raise ValueError("unknown link event")
+        if retry:
+            raise ValueError("duplicate link event in history")
+    return history, stock
+
+
+def _material(value):
+    from dataclasses import fields, is_dataclass
+    if isinstance(value, Fraction):
+        return [value.numerator, value.denominator]
+    if is_dataclass(value):
+        return {f.name: _material(getattr(value, f.name)) for f in fields(value)}
+    if isinstance(value, tuple):
+        return [_material(item) for item in value]
+    return value
+
+
+def serialize_links(history):
+    """Domain checkpoint component. WORLD-1 must persist the shared stock separately."""
+    from .persistent_world_native_b0 import _hash
+    records = []
+    for record in history.records:
+        kind = ("open" if isinstance(record.event, OpenLink) else
+                "receive" if isinstance(record.event, ReceiveLink) else "close")
+        records.append({"kind": kind, **_material(record)})
+    payload = {"profile": "dec599-visual-links-v1", "records": records}
+    return {**payload, "digest": _hash(payload)}
+
+
+def restore_links(material, *, initial_stock, clock, owners_at, stock_authority):
+    """Reexecute domain effects and compare all derived receipts and claims."""
+    import json
+    try:
+        if material["profile"] != "dec599-visual-links-v1":
+            raise ValueError("incompatible link profile")
+        events = []
+        for record in material["records"]:
+            data = dict(record["event"])
+            if record["kind"] != "close":
+                data["inputs"] = LinkInputs(**data["inputs"])
+            if record["kind"] == "open":
+                data["contact_start"] = Fraction(*data["contact_start"])
+                events.append(OpenLink(**data))
+            elif record["kind"] == "receive":
+                events.append(ReceiveLink(**data))
+            elif record["kind"] == "close":
+                events.append(CloseLink(**data))
+            else:
+                raise ValueError("unknown link record")
+        history, stock = replay_links(events, initial_stock=initial_stock, clock=clock,
+            owners_at=owners_at, stock_authority=stock_authority)
+        if json.dumps(serialize_links(history), sort_keys=True, allow_nan=False) != json.dumps(
+                material, sort_keys=True, allow_nan=False):
+            raise ValueError("link checkpoint does not reproduce")
+        return history, stock
+    except (KeyError, TypeError, AttributeError, ZeroDivisionError) as exc:
+        raise ValueError("invalid link checkpoint") from exc
