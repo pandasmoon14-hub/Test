@@ -1,4 +1,7 @@
-.............................................................            [100%]
+Local verification against reconstructed PR #609 fef1acd plus additional conservation tests.
+Command: PYTHONPATH=src python -m pytest -q tests/test_generated_physiological_handoff.py tests/test_generated_requirements.py tests/test_generated_annex.py tests/test_qualified_world1_time.py tests/test_runtime_profile_owner_manifest.py tests/test_native_competency_commitment.py tests/test_world1_native_competency_checkpoint.py tests/test_embodied_visual_fit.py tests/test_embodied_visual_consent.py tests/test_embodied_shared_visual.py
+........................................................................ [ 91%]
+.......                                                                  [100%]
 =============================== warnings summary ===============================
 ../../../../opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14
   /opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/anyio/pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
@@ -8,4 +11,4 @@
     from _pytest.python import CallSpec2
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-61 passed, 1 warning in 13.27s
+79 passed, 1 warning in 18.43s
