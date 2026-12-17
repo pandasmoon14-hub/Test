@@ -18,6 +18,10 @@ AUTHORIZED_RUNTIME_DOMAIN_FILES = frozenset(
         "persistent_world_component_checkpoint.py",
         "persistent_world_follow_intent.py",
         "persistent_world_logical_time.py",
+        "persistent_world_native_b0.py",  # DEC638 bounded stock writer
+        "persistent_world_native_conditioning.py",  # DEC636 grouped conditioning
+        "native_shared_sense.py",  # DEC599 read-only domain qualification
+        "native_shared_sense_acquisition.py",  # DEC636 read-only evidence joins
         "persistent_world_runtime_composition.py",
         "persistent_world_vsm14_checkpoint.py",
         "persistent_world_world_advancement.py",
