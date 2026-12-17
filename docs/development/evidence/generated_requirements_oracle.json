@@ -1,0 +1,703 @@
+{
+  "source_sha256": "6559dd586101896cd3e7d3021bf0f95222c59804ab05d4b8f32173bda1d5f7da",
+  "profiles_sha256": "35f5f8cf2b53e2639b25efd1e8358a8e52b25acb08025cb3724ed8c314d5f3e4",
+  "aquatic": [
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "heavy",
+        "route": true,
+        "fit": true,
+        "trained": true
+      },
+      "seconds": 60,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 720,
+          "dry": 0,
+          "humid": 0,
+          "t": 60,
+          "m": 12,
+          "exchangeImpaired": false
+        },
+        "elapsed": 60,
+        "status": "complete",
+        "class": "clear",
+        "net": -8
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "moderate",
+        "route": true,
+        "escape": true
+      },
+      "seconds": 30,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 15,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 1080,
+          "dry": 0,
+          "humid": 0,
+          "t": 30,
+          "m": 6,
+          "exchangeImpaired": false
+        },
+        "elapsed": 30,
+        "status": "complete",
+        "class": "impaired",
+        "net": -4
+      }
+    },
+    {
+      "initial": {
+        "O": 600,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "air",
+        "effort": "rest"
+      },
+      "seconds": 60,
+      "habitat": {
+        "breathable": true,
+        "humidRest": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 60,
+          "t": 60,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 60,
+        "status": "complete",
+        "class": "clear",
+        "net": 16
+      }
+    },
+    {
+      "initial": {
+        "O": 500,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "heavy",
+        "route": true,
+        "fit": true,
+        "trained": true
+      },
+      "seconds": 60,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 400,
+          "dry": 0,
+          "humid": 0,
+          "t": 12.5,
+          "m": 2.5,
+          "exchangeImpaired": false
+        },
+        "elapsed": 12.5,
+        "status": "protected_stop",
+        "class": "clear",
+        "net": -8
+      }
+    },
+    {
+      "initial": {
+        "O": 8,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "heavy",
+        "route": true,
+        "escape": true
+      },
+      "seconds": 10,
+      "habitat": {
+        "DO": 0,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 0,
+          "dry": 0,
+          "humid": 0,
+          "t": 0.5,
+          "m": 0.1,
+          "exchangeImpaired": false
+        },
+        "elapsed": 0.5,
+        "status": "unresolved_harm_boundary",
+        "class": "blocked",
+        "net": -16
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "moderate",
+        "route": true
+      },
+      "seconds": 10,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 0,
+          "t": 0,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 0,
+        "status": "route_unqualified"
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "rest"
+      },
+      "seconds": 10,
+      "habitat": {
+        "DO": null,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 0,
+          "t": 0,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 0,
+        "status": "conditional"
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "rest"
+      },
+      "seconds": 10,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 27,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 0,
+          "t": 0,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 0,
+        "status": "out_of_envelope"
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "rest"
+      },
+      "seconds": 10,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 21,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 0,
+          "t": 0,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 0,
+        "status": "blocked"
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 0,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "air",
+        "effort": "rest"
+      },
+      "seconds": 600,
+      "habitat": {
+        "breathable": true,
+        "humidRest": true,
+        "dry": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 600,
+          "humid": 0,
+          "t": 600,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 600,
+        "status": "complete",
+        "class": "clear",
+        "net": 16
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 600,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "air",
+        "effort": "rest"
+      },
+      "seconds": 180,
+      "habitat": {
+        "breathable": true,
+        "humidRest": true
+      },
+      "result": {
+        "state": {
+          "O": 1200,
+          "dry": 0,
+          "humid": 180,
+          "t": 180,
+          "m": 0,
+          "exchangeImpaired": false
+        },
+        "elapsed": 180,
+        "status": "complete",
+        "class": "clear",
+        "net": 16
+      }
+    },
+    {
+      "initial": {
+        "O": 1200,
+        "dry": 600,
+        "humid": 0,
+        "t": 0,
+        "m": 0,
+        "exchangeImpaired": false
+      },
+      "method": {
+        "medium": "water",
+        "effort": "moderate",
+        "escape": true,
+        "route": true
+      },
+      "seconds": 10,
+      "habitat": {
+        "DO": 7,
+        "turbidity": 5,
+        "compression": 0.05,
+        "temp": 20,
+        "salinity": 10,
+        "depth": 1,
+        "clean": true
+      },
+      "result": {
+        "state": {
+          "O": 1160,
+          "dry": 600,
+          "humid": 0,
+          "t": 10,
+          "m": 2,
+          "exchangeImpaired": false
+        },
+        "elapsed": 10,
+        "status": "complete",
+        "class": "impaired",
+        "net": -4
+      }
+    }
+  ],
+  "electric": [
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "idle",
+      "seconds": 10,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 115,
+          "t": 10,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 10,
+        "completed": true
+      }
+    },
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "sense",
+      "seconds": 1,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 119.2,
+          "t": 1,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 1,
+        "completed": true
+      }
+    },
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "tap",
+      "seconds": 1,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 118.2,
+          "t": 1,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "complete",
+        "elapsed": 1,
+        "completed": true
+      }
+    },
+    {
+      "initial": {
+        "J": 1,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "idle",
+      "seconds": 100,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 0,
+          "t": 2,
+          "m": 0,
+          "dormant": true,
+          "locked": true
+        },
+        "status": "interrupted",
+        "elapsed": 2,
+        "completed": false
+      }
+    },
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "sense",
+      "seconds": 2,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 120,
+          "t": 0,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "unresolved_duration",
+        "elapsed": 0
+      }
+    },
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "tap",
+      "seconds": 1,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": false
+      },
+      "result": {
+        "state": {
+          "J": 120,
+          "t": 0,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "unavailable",
+        "elapsed": 0
+      }
+    },
+    {
+      "initial": {
+        "J": 0,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "idle",
+      "seconds": 1,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 0,
+          "t": 0,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "unavailable",
+        "elapsed": 0
+      }
+    },
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "idle",
+      "seconds": 1,
+      "conditions": {
+        "V": 4,
+        "thermal": true,
+        "dry": true,
+        "locked": true,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 120,
+          "t": 0,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "unavailable",
+        "elapsed": 0
+      }
+    },
+    {
+      "initial": {
+        "J": 120,
+        "t": 0,
+        "m": 0,
+        "dormant": false
+      },
+      "method": "sense",
+      "seconds": 1,
+      "conditions": {
+        "V": 5,
+        "thermal": true,
+        "dry": true,
+        "locked": false,
+        "coupled": true
+      },
+      "result": {
+        "state": {
+          "J": 120,
+          "t": 0,
+          "m": 0,
+          "dormant": false
+        },
+        "status": "unavailable",
+        "elapsed": 0
+      }
+    }
+  ]
+}
