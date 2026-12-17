@@ -20,6 +20,7 @@ AUTHORIZED_RUNTIME_DOMAIN_FILES = frozenset(
         "persistent_world_logical_time.py",
         "persistent_world_native_competency.py",  # DEC638 scoped acquisition commitment.
         "persistent_world_native_b0.py",  # DEC638 bounded stock writer
+        "persistent_world_native_source_development.py",  # DEC593 F1 bounded AFQR16 procedure.
         "persistent_world_native_conditioning.py",  # DEC636 grouped conditioning
         "native_shared_sense.py",  # DEC599 read-only domain qualification
         "native_shared_sense_acquisition.py",  # DEC636 read-only evidence joins
