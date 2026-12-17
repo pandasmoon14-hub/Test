@@ -50,6 +50,9 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_e2_actor_service_goal.py",
     "myravant_fixture_brace.py",
     "myravant_generated_locality.py",
+    "myravant_generated_community.py",  # generated fixture and existing-owner composition
+    "myravant_generated_annex.py",  # generated fixture composition; existing owners retain writes
+    "myravant_generated_requirements.py",  # read-only source projections and worksite join
     "myravant_goal_method_lantern.py",
     "myravant_experienced_references.py",
     "myravant_condition_language.py",
@@ -64,6 +67,8 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_investigation_neutral.py",
     "myravant_live_play_evidence.py",
     "myravant_material_application.py",
+    "myravant_native.py",  # fixture binding and read-only calibration projections
+    "myravant_native_selection.py",  # static development profile inputs
     "myravant_orchard_supply_goal.py",
     "myravant_physical_placement_goal.py",
     "myravant_play_application.py",

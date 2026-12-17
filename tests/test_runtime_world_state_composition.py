@@ -64,6 +64,7 @@ def test_runtime_composition_has_only_flat_current_state_fields():
         "committed_storage_transitions",
         "committed_object_displacement_transitions",
         "committed_actor_object_handoff_transitions",
+        "native_conditioning",
         "logical_time_state",
     }
     assert "custody_state" not in names
