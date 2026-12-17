@@ -903,6 +903,7 @@ class TestGuardrailAllowlists:
             "action_legality.py",
             "persistent_world_component_checkpoint.py",
             "persistent_world_logical_time.py",
+            "persistent_world_native_competency.py",  # DEC638 scoped acquisition commitment.
             "persistent_world_native_b0.py",  # DEC638 bounded stock writer.
             "persistent_world_native_conditioning.py",  # DEC636 grouped commitment.
             "native_shared_sense.py",  # DEC599 read-only qualification.
