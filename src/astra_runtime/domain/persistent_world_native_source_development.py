@@ -110,6 +110,17 @@ class SourceProduction:
 
 
 @dataclass(frozen=True)
+class ReleaseRound:
+    """Actual method-qualified duration from the shared time owner."""
+    receipt: str
+    binding: B0SourceBinding
+    payment: str
+    start_boundary: str
+    end_boundary: str
+    rounds: int
+
+
+@dataclass(frozen=True)
 class ReleaseEvidence:
     receipt: str
     binding: B0SourceBinding
@@ -139,6 +150,7 @@ class SourceDevelopmentAuthority(Protocol):
     def qualify_access(self, state, stock, boundary) -> SourceAccess: ...
     def qualify_release_start(self, state, request, correction, clock) -> str: ...
     def release_evidence(self, receipt: str) -> ReleaseEvidence: ...
+    def release_round(self, receipt: str) -> ReleaseRound: ...
 
 
 @dataclass(frozen=True)
@@ -161,6 +173,7 @@ class SourceDevelopment:
     examination: str | None = None
     activation: B0Admission | None = None
     production_seconds: tuple[int, int] = (0, 1)
+    production_receipts: tuple[str, ...] = ()
     damage: str | None = None
     repair_seconds: tuple[int, int] = (0, 1)
     release_payment: str | None = None
@@ -216,12 +229,12 @@ def _ordered(state, clock, boundary, *, interval=False):
 
 
 def _step(state, command, kind, args, evidence, boundary, proof):
-    from dataclasses import asdict
+    from dataclasses import asdict, is_dataclass
     _id(command)
     _id(evidence)
     if any(s.command == command or s.evidence == evidence for s in state.steps):
         raise SourceDevelopmentError("command or evidence already used")
-    proof_digest = _hash(asdict(proof))
+    proof_digest = _hash(asdict(proof) if is_dataclass(proof) else proof)
     receipt = build_record_id("source_development", _hash(
         [state.digest(), command, kind, args, evidence, boundary, proof_digest])[:28])
     return SourceStep(command, kind, args, receipt, evidence, boundary, proof_digest)
@@ -336,8 +349,11 @@ def produce_source(*, state, command, boundary, clock, authority, mode="ordinary
             proof.boundary != boundary or proof.mode != mode or _q(proof.amount) > amount):
         raise SourceDevelopmentError("actual supported production claim required")
     _id(proof.stock_owner_receipt)
+    if proof.stock_owner_receipt in state.production_receipts:
+        raise SourceDevelopmentError("stock production receipt already used")
     step = _step(state, command, "produce", args, proof.receipt, boundary, proof)
     return replace(state, production_seconds=_pair(_q(state.production_seconds) + seconds),
+                   production_receipts=(*state.production_receipts, proof.stock_owner_receipt),
                    steps=(*state.steps, step)), step, False
 
 
@@ -389,9 +405,14 @@ def repair_source(*, state, command, work_id, boundary, clock, authority):
     return replace(state, repair_seconds=_pair(after), steps=(*state.steps, step)), step, False
 
 def start_release_test(*, state, command, request, stock, stock_authority, clock, authority, correction=None):
-    args = (request.command_id, _hash(request.material()), correction or "")
+    args = (request.command_id, _hash(request.material()), correction or "",
+            request.attempt_id, request.obligation_id)
     prior = _retry(state, command, "test-start", args)
     if prior:
+        if (not isinstance(stock, NativeB0State) or stock.admission != state.activation or
+                not any(t.receipt.receipt_id == prior.evidence and t.request == request
+                        for t in stock.transitions)):
+            raise SourceDevelopmentError("partial source test payment group")
         return state, stock, prior, True
     if (state.damage and _q(state.repair_seconds) < 8 * 3600):
         raise SourceDevelopmentError("repair incomplete")
@@ -402,6 +423,12 @@ def start_release_test(*, state, command, request, stock, stock_authority, clock
             state.release_status == "testing" or state.release_status == "qualified"):
         raise SourceDevelopmentError("funded release test required")
     _ordered(state, clock, request.boundary_receipt_id)
+    if any(s.kind == "test-start" and (s.args[3] == request.attempt_id or
+           s.args[4] == request.obligation_id) for s in state.steps):
+        raise SourceDevelopmentError("distinct release attempt and obligation required")
+    if any(t.request.attempt_id == request.attempt_id or
+           t.request.obligation_id == request.obligation_id for t in stock.transitions):
+        raise SourceDevelopmentError("distinct release attempt and obligation required")
     if state.release_status == "failed" and not correction:
         raise SourceDevelopmentError("actual correction required before retesting")
     _id(authority.qualify_release_start(state, request, correction, clock))
@@ -427,11 +454,25 @@ def finish_release_test(*, state, command, evidence, clock, authority):
         raise SourceDevelopmentError("actual bound release evidence required")
     _id(e.matched_receiver)
     t = _ordered(state, clock, e.boundary, interval=True)
-    # The source-specific owner confirms the actual one-round test and receiver.
+    start = next(s for s in reversed(state.steps) if s.kind == "test-start")
+    round_proof = authority.release_round(e.round_receipt)
+    if (e.start_boundary != start.boundary or not isinstance(round_proof, ReleaseRound)
+            or (round_proof.receipt, round_proof.binding, round_proof.payment,
+                round_proof.start_boundary, round_proof.end_boundary) !=
+               (e.round_receipt, state.binding, state.release_payment, start.boundary, e.boundary)
+            or type(round_proof.rounds) is not int or round_proof.rounds != 1):
+        raise SourceDevelopmentError("actual bound one-round release interval required")
+    start_time = _boundary(state, clock, start.boundary, current=False)
+    if _q(tuple(t.state_delta.payload["to_si"])) <= _q(tuple(start_time.state_delta.payload["to_si"])):
+        raise SourceDevelopmentError("release interval must advance qualified time")
+    _id(round_proof.receipt)
     if any(type(v) is not bool for v in (e.start_observed, e.stop_observed, e.result_supported)):
         raise SourceDevelopmentError("invalid release observation")
     status = "qualified" if all((e.start_observed, e.stop_observed, e.result_supported)) else "failed"
-    step = _step(state, command, "test-finish", args, e.receipt, e.boundary, e)
+    from dataclasses import asdict
+    proof = {"feedback": asdict(e), "round": asdict(round_proof)}
+    # Bind both actual feedback and qualified duration evidence.
+    step = _step(state, command, "test-finish", args, e.receipt, e.boundary, proof)
     return replace(state, release_status=status, steps=(*state.steps, step)), step, False
 
 
