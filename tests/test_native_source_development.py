@@ -212,6 +212,8 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
     stock = NativeB0State(h.state.activation, (1, 1))
     request = B0Request("astra:command:pay", h.binding, "astra:attempt:test",
         "astra:obligation:test", "astra:stage:source-release-test", produced, "settle", (1, 1))
+    h.contexts["astra:command:start"] = dict(clock=h.root.logical_time_state,
+        authority=copy(h.authority), stock=stock, request=request, stock_authority=StockOwner())
     h.state, stock, _, retry = sd.start_release_test(state=h.state, command="astra:command:start",
         request=request, stock=stock, stock_authority=StockOwner(),
         clock=h.root.logical_time_state, authority=h.authority)
@@ -261,6 +263,8 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
     corrected = replace(request, command_id="astra:command:pay-corrected",
         attempt_id="astra:attempt:corrected", obligation_id="astra:obligation:corrected",
         boundary_receipt_id=produced)
+    h.contexts["astra:command:corrected"] = dict(clock=h.root.logical_time_state,
+        authority=copy(h.authority), stock=stock, request=corrected, stock_authority=StockOwner())
     h.state, stock, _, _ = sd.start_release_test(state=h.state, command="astra:command:corrected",
         request=corrected, stock=stock, stock_authority=StockOwner(),
         clock=h.root.logical_time_state, authority=h.authority, correction="astra:receipt:corrected")
@@ -272,6 +276,20 @@ def test_funded_release_failure_retains_formation_and_requires_correction():
         "astra:receipt:round-corrected", h.binding, h.state.release_payment, produced, final, 1)
     h.apply(sd.finish_release_test, "astra:command:finish-corrected", evidence="astra:assay:corrected")
     assert h.state.release_status == "qualified" and stock.reserve == (0, 1)
+    material = sd.serialize_source_development(h.state)
+    restored = sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+        path=h.state.path, context_at=h.contexts.__getitem__)
+    assert restored == h.state
+    ctx = h.contexts["astra:command:finish-corrected"]
+    forged = copy(ctx["authority"])
+    forged.rounds = dict(forged.rounds)
+    rid = "astra:receipt:round-corrected"
+    forged.rounds[rid] = replace(forged.rounds[rid], rounds=2)
+    def historical(command):
+        return {**ctx, "authority": forged} if command == "astra:command:finish-corrected" else h.contexts[command]
+    with pytest.raises(sd.SourceDevelopmentError, match="one-round"):
+        sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+            path=h.state.path, context_at=historical)
     access = sd.qualify_source_access(state=h.state, stock=stock, boundary=final,
         clock=h.root.logical_time_state, authority=h.authority)
     assert access.release_receipt == "astra:assay:corrected"
