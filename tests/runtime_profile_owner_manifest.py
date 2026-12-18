@@ -50,6 +50,7 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_e2_actor_service_goal.py",
     "myravant_fixture_brace.py",
     "myravant_generated_locality.py",
+    "myravant_generated_scene.py",  # player evidence rendering; no state ownership
     "myravant_generated_community.py",  # generated fixture and existing-owner composition
     "myravant_generated_annex.py",  # generated fixture composition; existing owners retain writes
     "myravant_generated_requirements.py",  # read-only source projections and worksite join
