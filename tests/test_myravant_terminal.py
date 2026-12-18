@@ -707,3 +707,31 @@ def test_int3_parser_routes_explicit_storage_without_reclassifying_plain_take():
     assert parse_terminal_command("take lantern from chest").action == "retrieve"
     assert parse_terminal_command("take lantern from chest").argument == "lantern -> chest"
     assert parse_terminal_command("take lantern").action == "pickup"
+
+
+def test_first_person_actions_route_without_executing_questions_or_negation():
+    assert parse_terminal_command('I want to move south').action == 'move'
+    assert parse_terminal_command("I'd like to inspect the lantern").argument == 'lantern'
+    for phrase in ('I want to not move south', 'I want to move south?',
+                   'I want to move south and open the chest', 'I want to exit'):
+        assert parse_terminal_command(phrase).action not in {'move', 'open', 'exit'}
+
+
+def test_first_person_installed_terminal_action_and_restore(tmp_path):
+    path = tmp_path / 'scene.json'
+    app = MyravantPlayApplication.new(checkpoint_path=path)
+    out = StringIO()
+    run_terminal(app, input_stream=StringIO('I want to move south\nsave\nexit\n'), output_stream=out)
+    assert 'You move to the Yard.' in out.getvalue()
+    restored = MyravantPlayApplication.restore(fixture=app.fixture, checkpoint_path=path)
+    assert restored.current_place_id() == app.current_place_id()
+    assert restored.authoritative_digest() == app.authoritative_digest()
+
+
+def test_first_person_two_step_retains_order_and_stops_on_refusal(tmp_path):
+    app = MyravantPlayApplication.new(checkpoint_path=tmp_path / 'ordered.json')
+    out = StringIO()
+    run_terminal(app, input_stream=StringIO('I want to move south then move north\nexit\n'), output_stream=out)
+    assert 'Sequence step 1/2:' in out.getvalue()
+    assert 'Sequence step 2/2:' in out.getvalue()
+    assert app.current_place_id() == MyravantPlayApplication.new(fixture=app.fixture).current_place_id()

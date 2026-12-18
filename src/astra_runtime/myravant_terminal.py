@@ -290,6 +290,20 @@ def parse_terminal_command(raw_text: str, *, fixture=None) -> ParsedTerminalComm
     if not stripped:
         return ParsedTerminalCommand(action="empty", raw_text=raw_text)
 
+    # A narrow first-person request may use an already supported action.
+    # Questions, quotation, negation and unsupported verbs keep their original
+    # interpretation. This is routing only and grants no world facts.
+    if not any(mark in stripped for mark in ('?', '"', '“', '”', ';')):
+        match = re.match(r"^(?:i want to|i would like to|i'd like to)\s+(.+)$", stripped, re.IGNORECASE)
+        if match:
+            requested = match.group(1)
+            if (not re.search(r"\b(?:not|never|don't|do not|without)\b", requested, re.IGNORECASE)
+                    and not re.match(r"^(?:i want to|i would like to|i'd like to)\s+", requested, re.IGNORECASE)):
+                candidate = parse_terminal_command(requested, fixture=fixture)
+                if candidate.action in {"look", "look_direction", "focused_observation", "inspect", "inspect_self", "move", "move_crawl", "move_to", "pickup", "drop", "open", "close", "light", "extinguish", "wait"}:
+                    return ParsedTerminalCommand(action=candidate.action, argument=candidate.argument,
+                        raw_text=raw_text, failure_class=candidate.failure_class)
+
     parts = _action_tokens(stripped.split())
     if not parts:
         return ParsedTerminalCommand(
