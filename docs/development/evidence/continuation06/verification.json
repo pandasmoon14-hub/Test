@@ -1,0 +1,17 @@
+{
+  "source_commit": "1799d03f38011746ab18aabcf044470f83681784",
+  "source_tree": "6b994aab80918ad51ccf50e0208c40f298b70825",
+  "tracked_source_clean": true,
+  "untracked_evidence_present": true,
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "command": "MIN_FREE_DISK_GB=1 python -m pytest -q -n 2 --dist loadfile --max-worker-restart=0 --durations=50 --durations-min=0.5 --junitxml=../runs/ci/suite.xml",
+  "exit_code": 0,
+  "passed": 11666,
+  "skipped": 6,
+  "xfailed": 2,
+  "warnings": 4,
+  "junit_sha256": "dd53400d0e2733a5a3afa26ce7f6dc1a77d0ff93023831332390c8a78c622f9b",
+  "environment_note": "CI report-directory variables set to temporary workspace paths. Disk threshold lowered for this test environment only.",
+  "classification": "engineering verification; platform CI and independent acceptance pending"
+}

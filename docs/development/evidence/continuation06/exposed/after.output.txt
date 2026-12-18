@@ -1,0 +1,55 @@
+Myravant
+
+Workshop
+
+Neutral declared studio.
+Supported objects: Plate on Bench.
+Exposure: sheltered.
+Visible conditions: Panel A is dry. Panel A has visible residue. Panel B is dry. Workshop Rag is wet.
+Observed changes: Panel B: residue was present at step 3; now clear.
+Nearby conversation: Ask Jun about activity. Ask Sol about activity.
+
+Exits: west, north, east
+
+Objects: Signal [unlit], Brush [carried by Sol], Panel A, Panel B, Workshop Rag [carried by Jun], Peg [carried by Sol], Cord, Bench, Plate
+
+Actors: Jun, Sol
+Signs here point to Entrance, Covered Yard, Work Annex 1.
+Recorded sightings, exchanges and traveled routes can still be used. Earlier input clarifications have expired. Restate an unfinished goal and its limits to continue from recorded progress.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Workshop
+
+Neutral declared studio.
+Supported objects: Plate on Bench, Peg on Bench.
+Exposure: sheltered.
+Visible conditions: Brush is dry. Brush has visible residue. Panel A is dry. Panel B is dry. Workshop Rag is dry. Workshop Rag has visible residue.
+Observed changes: Brush: residue was clear at step 2; now present. Panel A: residue was present at step 8; now clear. Panel B: residue was present at step 3; now clear. Workshop Rag: moisture was wet at step 11; now dry. Workshop Rag: residue was clear at step 6; now present.
+Nearby conversation: Ask Jun about activity. Ask Sol about activity.
+
+Exits: west, north, east
+
+Objects: Signal [unlit], Brush, Panel A, Panel B, Workshop Rag, Bench, Plate, Peg, Cord
+
+Actors: Jun, Sol
+
+> Checkpoint written.
+
+>

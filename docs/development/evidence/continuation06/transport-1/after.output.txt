@@ -1,0 +1,29 @@
+Myravant
+
+Work Annex 1
+
+The west exit returns to the shed.
+Exposure: exposed.
+Visible conditions: Wing 1 Panel is dry. Wing 1 Panel has visible residue. Annex Rag 1 is dry.
+
+Exits: west
+
+Objects: Wing 1 Panel, Annex Rag 1
+
+Carrying: Brush, Cloth, Basin
+Signs here point to Cloth Shed.
+Recorded sightings, exchanges and traveled routes can still be used. Earlier input clarifications have expired. Restate an unfinished goal and its limits to continue from recorded progress.
+
+> That object is not currently accessible.
+
+> You move to the Cloth Shed.
+
+> You move to the Rain Gate.
+
+> You move to the Supply Recess.
+
+> Collect: Brush to Tray. Residue transferred; inspect the participants for current condition.
+
+> Checkpoint written.
+
+>

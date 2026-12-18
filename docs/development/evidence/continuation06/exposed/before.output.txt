@@ -1,0 +1,54 @@
+Generated noncanonical community. Inspect local work and resources.
+Myravant
+
+Entrance
+
+Neutral declared entry.
+Exposure: exposed.
+
+Exits: east, north, west, south
+Signs here point to Workshop, Covered Yard, Store, Work Annex 2.
+
+> You move to the Workshop.
+
+> Workshop
+
+Neutral declared studio.
+Exposure: sheltered.
+Visible conditions: Brush is dry. Panel A is dry. Panel A has visible residue. Panel B is dry. Panel B has visible residue. Workshop Rag is wet.
+Nearby conversation: Ask Jun about activity. Ask Sol about activity.
+
+Exits: west, north, east
+
+Objects: Signal [unlit], Brush, Panel A, Panel B, Workshop Rag, Plate, Peg, Cord, Bench
+
+Actors: Jun, Sol
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Time passes.
+
+> Workshop
+
+Neutral declared studio.
+Supported objects: Plate on Bench.
+Exposure: sheltered.
+Visible conditions: Panel A is dry. Panel A has visible residue. Panel B is dry. Workshop Rag is wet.
+Observed changes: Panel B: residue was present at step 3; now clear.
+Nearby conversation: Ask Jun about activity. Ask Sol about activity.
+
+Exits: west, north, east
+
+Objects: Signal [unlit], Brush [carried by Sol], Panel A, Panel B, Workshop Rag [carried by Jun], Peg [carried by Sol], Cord, Bench, Plate
+
+Actors: Jun, Sol
+
+> Checkpoint written.
+
+>

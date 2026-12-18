@@ -1,0 +1,7 @@
+collect residue from brush into tray
+go west
+go west
+go west
+collect residue from brush into tray
+save
+exit

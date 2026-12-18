@@ -1,0 +1,10 @@
+go east
+look
+wait
+wait
+wait
+wait
+wait
+look
+save
+exit

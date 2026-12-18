@@ -1,0 +1,28 @@
+Generated noncanonical worksite. Inspect worksite for local methods.
+Myravant
+
+Rain Gate
+
+The workroom lies east. A supply recess opens west.
+Exposure: exposed.
+
+Exits: east, north, west, south
+Signs here point to Cloth Shed, Open Walk, Supply Recess, Work Annex 2.
+
+> You move to the Cloth Shed.
+
+> You pick up the Basin.
+
+> You pick up the Cloth.
+
+> You pick up the Brush.
+
+> You move to the Work Annex 1.
+
+> Soak: Basin to Cloth. Transferred 1 water unit(s).
+
+> Scrub: Wing 1 Panel to Brush. Residue transferred; inspect the participants for current condition.
+
+> Checkpoint written.
+
+>

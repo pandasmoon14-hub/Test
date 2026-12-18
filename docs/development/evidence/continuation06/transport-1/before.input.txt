@@ -1,0 +1,9 @@
+go east
+take basin
+take cloth
+take brush
+go east
+soak cloth from basin
+scrub wing 1 panel using brush
+save
+exit
