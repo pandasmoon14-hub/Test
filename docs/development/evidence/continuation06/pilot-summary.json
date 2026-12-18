@@ -1,0 +1,85 @@
+{
+  "source_commit": "1799d03f38011746ab18aabcf044470f83681784",
+  "baseline_commit": "f6c179ea27dde9fe7e0065c3020dc38282a16932",
+  "causal_pilot_exit": 0,
+  "instrumented_profile_exit": 0,
+  "semantic_comparison": {
+    "authoritative_equal": true,
+    "baseline_runtime_sha": "f6c179ea27dde9fe7e0065c3020dc38282a16932",
+    "candidate_runtime_sha": "1799d03f38011746ab18aabcf044470f83681784",
+    "differences": [],
+    "limits": [
+      "Pilot tests existing fixed three-scenario local worksite only",
+      "No growth in independent connected sites or active actor population",
+      "Instrumentation overhead included in wall timings",
+      "No production benchmark, three-level workload, optimization or human acceptance"
+    ],
+    "schema": "myravant.causal-scale-comparison.v1",
+    "timings": {
+      "checkpoint_restore_and_replay": {
+        "baseline_ms_median": 732.32735,
+        "baseline_ms_range": [
+          603.368794,
+          4415.730108
+        ],
+        "candidate_ms_median": 627.5860600000001,
+        "candidate_ms_range": [
+          546.340042,
+          4419.177494
+        ]
+      },
+      "checkpoint_save": {
+        "baseline_ms_median": 31.171181500000003,
+        "baseline_ms_range": [
+          18.61723,
+          94.602682
+        ],
+        "candidate_ms_median": 28.9390975,
+        "candidate_ms_range": [
+          18.789229,
+          91.310039
+        ]
+      },
+      "construction_and_prehistory": {
+        "baseline_ms_median": 225.7998525,
+        "baseline_ms_range": [
+          88.289765,
+          2444.059406
+        ],
+        "candidate_ms_median": 190.7979015,
+        "candidate_ms_range": [
+          95.794385,
+          3022.146137
+        ]
+      },
+      "history_comparison": {
+        "baseline_ms_median": 29.856465,
+        "baseline_ms_range": [
+          15.652214,
+          89.205113
+        ],
+        "candidate_ms_median": 26.096651,
+        "candidate_ms_range": [
+          18.145535,
+          66.788348
+        ]
+      },
+      "history_recall": {
+        "baseline_ms_median": 29.610424000000002,
+        "baseline_ms_range": [
+          17.229213,
+          87.324241
+        ],
+        "candidate_ms_median": 26.08251,
+        "candidate_ms_range": [
+          16.462285,
+          87.363054
+        ]
+      }
+    },
+    "trial_count": 12
+  },
+  "archive_sha256": "2db553bbb4a5eef1823004ccb2a1952fb70ff259fbdb14409aa16655fb542264",
+  "archive_contents": "Raw baseline/candidate and connected-level benchmarks, installed reports, instrumented cost and profile outputs, and command logs.",
+  "limits": "Linux engineering execution only. No speedup or independent acceptance claim."
+}
