@@ -735,3 +735,13 @@ def test_first_person_two_step_retains_order_and_stops_on_refusal(tmp_path):
     assert 'Sequence step 1/2:' in out.getvalue()
     assert 'Sequence step 2/2:' in out.getvalue()
     assert app.current_place_id() == MyravantPlayApplication.new(fixture=app.fixture).current_place_id()
+
+
+def test_first_person_sequence_stops_after_first_refusal(tmp_path):
+    app = MyravantPlayApplication.new(checkpoint_path=tmp_path / 'refused.json')
+    before = app.current_place_id()
+    out = StringIO()
+    run_terminal(app, input_stream=StringIO('I want to move west then move south\nexit\n'), output_stream=out)
+    assert 'Sequence halted after this refusal' in out.getvalue()
+    assert 'Sequence step 2/2:' not in out.getvalue()
+    assert app.current_place_id() == before
