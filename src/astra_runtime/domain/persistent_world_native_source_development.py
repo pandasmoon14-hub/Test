@@ -67,6 +67,8 @@ class DevelopmentWork:
     material_receipt: str
     material_g: tuple[int, int]
     slot_receipt: str | None
+    available_material_g: tuple[int, int]
+    material_availability_receipt: str
 
 
 @dataclass(frozen=True)
@@ -320,6 +322,10 @@ def develop_source(*, state, command, work_id, boundary, clock, authority):
             _q(work.material_g) != grams):
         raise SourceDevelopmentError("actual bound material and work claim required")
     _site(state, work.site)
+    _id(work.material_availability_receipt)
+    available = _q(work.available_material_g)
+    if available < (12 if before == 0 else grams):
+        raise SourceDevelopmentError("compatible entry material or current work material unavailable")
     if not state.retained and len(work.site.retained_pools) >= 3:
         raise SourceDevelopmentError("no personal pool place for formation")
     _id(work.material_receipt)

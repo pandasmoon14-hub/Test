@@ -86,7 +86,8 @@ class SourceOwner:
             raise ValueError("actual material unavailable")
         return sd.DevelopmentWork(work_id, self.site(), state.examination, boundary,
             "astra:material:" + work_id.split(":")[-1], grams,
-            "astra:slot:precursor" if completes_precursor else None)
+            "astra:slot:precursor" if completes_precursor else None,
+            self.material, "astra:receipt:compatible-material-inventory")
 
     def damage(self, receipt):
         return self.damages.get(receipt)
@@ -507,3 +508,32 @@ def test_formation_cannot_skip_a_stage_boundary(completed, overshoot):
             work_id="astra:work:overshoot", boundary=boundary,
             clock=h.root.logical_time_state, authority=h.authority)
     assert h.state == prior
+
+
+def test_formation_entry_requires_full_compatible_material_availability():
+    h = Harness()
+    begin(h)
+    h.authority.material = (3, 1)  # enough for the precursor alone
+    boundary = h.tick(12 * 3600)
+    with pytest.raises(sd.SourceDevelopmentError, match="entry material"):
+        sd.develop_source(state=h.state, command="astra:command:insufficient-entry",
+            work_id="astra:work:precursor", boundary=boundary,
+            clock=h.root.logical_time_state, authority=h.authority)
+    assert h.state.seconds == (0, 1)
+
+
+def test_material_loss_after_entry_pauses_without_erasing_paid_work():
+    h = Harness()
+    begin(h)
+    develop(h, 6, "partial")
+    prior = h.state
+    h.authority.material = (0, 1)
+    boundary = h.tick(6 * 3600)
+    with pytest.raises(ValueError, match="material unavailable"):
+        sd.develop_source(state=prior, command="astra:command:blocked",
+            work_id="astra:work:blocked", boundary=boundary,
+            clock=h.root.logical_time_state, authority=h.authority)
+    assert h.state == prior and sd._q(prior.seconds) == 6 * 3600
+    h.authority.material = (3, 2)
+    develop(h, 6, "resume")
+    assert h.state.retained and h.authority.material == (0, 1)
