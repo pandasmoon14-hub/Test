@@ -47,7 +47,32 @@ def describe_generated_scene(app, result):
             app, player, fact.entity_id, "status"
         ):
             interactions.append(f"Ask {fact.name} about activity.")
+    # Show only physical work committed in this interval, with the performer,
+    # target and tool all visible to the player. Intentions and private task
+    # states are never rendered. The existing actor owner supplies receipts.
+    visible_names = {fact.entity_id: fact.name for fact in view.observation_facts}
+    actions = []
+    for receipt, operation, actor, intent, at in reversed(app.actor_events):
+        if at < tick:
+            break
+        if (at != tick or operation != "physical_contribution" or actor not in visible_names
+                or not isinstance(intent, tuple) or len(intent) != 3):
+            continue
+        owner, method, participants = intent
+        if owner != "water" or method not in ("wipe", "scrub") or len(participants) != 2:
+            continue
+        target, tool = participants
+        if (target not in visible_names or tool not in visible_names
+                or not app._visible_for_actor(player, actor)):
+            continue
+        witness = evidence.latest(app.evidence_state, player, target, "residue", kind="witnessed")
+        if witness is None or witness.tick != tick:
+            continue
+        verb = "wiped" if method == "wipe" else "scrubbed"
+        actions.append(f"{visible_names[actor]} {verb} {visible_names[target]} with {visible_names[tool]}.")
     lines = []
+    if actions:
+        lines.append("Just observed: " + " ".join(dict.fromkeys(actions)))
     if cues:
         lines.append("Visible conditions: " + " ".join(dict.fromkeys(cues)))
     if changes:
