@@ -162,6 +162,7 @@ class SourceStep:
     evidence: str
     boundary: str
     proof_digest: str
+    claims: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -220,6 +221,8 @@ def _boundary(state, clock, boundary, *, current=True):
 
 def _ordered(state, clock, boundary, *, interval=False):
     t = _boundary(state, clock, boundary)
+    if interval and t.state_delta.payload["provider_evidence"]["actor_id"] != state.binding.actor_id:
+        raise SourceDevelopmentError("source work requires the bound actor's qualified time")
     if state.steps:
         prior = _boundary(state, clock, state.steps[-1].boundary, current=False)
         earliest = t.receipt.pre_position if interval else t.receipt.post_position
@@ -228,16 +231,22 @@ def _ordered(state, clock, boundary, *, interval=False):
     return t
 
 
-def _step(state, command, kind, args, evidence, boundary, proof):
+def _step(state, command, kind, args, evidence, boundary, proof, claims=()):
     from dataclasses import asdict, is_dataclass
     _id(command)
     _id(evidence)
     if any(s.command == command or s.evidence == evidence for s in state.steps):
         raise SourceDevelopmentError("command or evidence already used")
+    identities = (evidence, *claims)
+    for identity in identities:
+        _id(identity)
+    used = {identity for s in state.steps for identity in (s.evidence, *s.claims)}
+    if len(set(identities)) != len(identities) or used.intersection(identities):
+        raise SourceDevelopmentError("source claim already used")
     proof_digest = _hash(asdict(proof) if is_dataclass(proof) else proof)
     receipt = build_record_id("source_development", _hash(
         [state.digest(), command, kind, args, evidence, boundary, proof_digest])[:28])
-    return SourceStep(command, kind, args, receipt, evidence, boundary, proof_digest)
+    return SourceStep(command, kind, args, receipt, evidence, boundary, proof_digest, claims)
 
 
 def _retry(state, command, kind, args):
@@ -305,7 +314,8 @@ def develop_source(*, state, command, work_id, boundary, clock, authority):
         _id(work.slot_receipt)
     elif work.slot_receipt is not None:
         raise SourceDevelopmentError("unexpected pool place claim")
-    step = _step(state, command, "develop", args, work.receipt, boundary, work)
+    claims = (work.material_receipt,) + ((work.slot_receipt,) if crossing else ())
+    step = _step(state, command, "develop", args, work.receipt, boundary, work, claims)
     return replace(state, seconds=_pair(after), steps=(*state.steps, step)), step, False
 
 
@@ -400,7 +410,8 @@ def repair_source(*, state, command, work_id, boundary, clock, authority):
         _id(work.completion_receipt)
     elif work.completion_receipt is not None:
         raise SourceDevelopmentError("premature repair completion")
-    step = _step(state, command, "repair", args, work.receipt, boundary, work)
+    claims = (work.material_receipt,) + ((work.completion_receipt,) if complete else ())
+    step = _step(state, command, "repair", args, work.receipt, boundary, work, claims)
     # Restored structure has no refund or new stock. Release still needs a test.
     return replace(state, repair_seconds=_pair(after), steps=(*state.steps, step)), step, False
 

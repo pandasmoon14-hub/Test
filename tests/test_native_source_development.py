@@ -44,11 +44,11 @@ class Harness:
         self.contexts = {}
         self.n = 0
 
-    def tick(self, seconds):
+    def tick(self, seconds, actor_id=None):
         self.n += 1
         root = self.root
         cmd = create_command_envelope("astra:command:time-" + str(self.n), "qualified_elapsed",
-            self.binding.actor_id, {"procedure_id": "test-native-source-work", "requested_si": [seconds, 1]})
+            actor_id or self.binding.actor_id, {"procedure_id": "test-native-source-work", "requested_si": [seconds, 1]})
         result = advance_qualified_world1_time(state=root, command=cmd,
             expected_time_digest=digest_persistent_world_logical_time_state(root.logical_time_state),
             provider=TimeOwner())
@@ -435,3 +435,54 @@ def test_actual_site_refusal_preserves_prior_progress(missing):
         sd.develop_source(state=prior, command="astra:command:blocked", work_id="astra:work:blocked",
             boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
     assert h.state == prior and sd._q(prior.seconds) == 21600 and not prior.retained
+
+
+def test_material_claim_cannot_fund_two_development_intervals():
+    h = Harness()
+    begin(h)
+    original = h.authority.prepare_work
+
+    def reused_material(*args):
+        return replace(original(*args), material_receipt="astra:material:reused")
+
+    h.authority.prepare_work = reused_material
+    first = h.tick(3600)
+    h.apply(sd.develop_source, "astra:command:first", work_id="astra:work:first", boundary=first)
+    second = h.tick(3600)
+    with pytest.raises(sd.SourceDevelopmentError, match="claim already used"):
+        sd.develop_source(state=h.state, command="astra:command:second",
+            work_id="astra:work:second", boundary=second,
+            clock=h.root.logical_time_state, authority=h.authority)
+    assert h.state.seconds == (3600, 1)
+    material = sd.serialize_source_development(h.state)
+    restored = sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+        path=h.state.path, context_at=h.contexts.__getitem__)
+    assert restored == h.state
+    material["state"]["steps"][-1]["claims"] = ("astra:material:forged",)
+    with pytest.raises(sd.SourceDevelopmentError, match="does not reproduce"):
+        sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+            path=h.state.path, context_at=h.contexts.__getitem__)
+
+
+def test_foreign_qualified_time_cannot_fund_formation_or_production():
+    h = Harness()
+    foreign = "astra:entity:other"
+    boundary = h.tick(3600, actor_id=foreign)
+    h.authority.exam = sd.ResponseExamination("astra:exam:foreign", h.authority.site(), boundary, True)
+    with pytest.raises(sd.SourceDevelopmentError, match="actor"):
+        sd.examine_source(state=h.state, command="astra:command:foreign-exam",
+            examination=h.authority.exam.receipt, clock=h.root.logical_time_state, authority=h.authority)
+    begin(h)
+    boundary = h.tick(12 * 3600, actor_id=foreign)
+    with pytest.raises(sd.SourceDevelopmentError, match="actor"):
+        sd.develop_source(state=h.state, command="astra:command:foreign-work",
+            work_id="astra:work:foreign", boundary=boundary,
+            clock=h.root.logical_time_state, authority=h.authority)
+    for hours, key in [(12, "precursor"), (24, "path"), (12, "integration")]:
+        develop(h, hours, key)
+    boundary = h.root.logical_time_state.committed_transitions[-1].receipt.receipt_id
+    h.apply(sd.activate_source, "astra:command:activate", boundary=boundary)
+    boundary = h.tick(3600, actor_id=foreign)
+    with pytest.raises(sd.SourceDevelopmentError, match="actor"):
+        sd.produce_source(state=h.state, command="astra:command:foreign-production",
+            boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
