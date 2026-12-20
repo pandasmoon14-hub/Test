@@ -494,6 +494,16 @@ def test_foreign_qualified_time_cannot_fund_formation_or_production():
             boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
 
 
+def test_prior_source_profile_is_rejected_without_migration():
+    h = Harness()
+    begin(h)
+    material = sd.serialize_source_development(h.state)
+    material["profile"] = "DEC593-F1-intrinsic-B0-v1"
+    with pytest.raises(sd.SourceDevelopmentError, match="incompatible source profile"):
+        sd.restore_source_development(material, binding=h.binding, region=h.state.region,
+            path=h.state.path, context_at=h.contexts.__getitem__)
+
+
 @pytest.mark.parametrize("completed,overshoot", [([], 13), ([12], 25), ([12, 24], 13)])
 def test_formation_cannot_skip_a_stage_boundary(completed, overshoot):
     h = Harness()

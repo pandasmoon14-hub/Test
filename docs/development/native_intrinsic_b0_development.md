@@ -73,3 +73,22 @@ material, full pools, zero initial reserve, funded failed tests, surviving
 repair, funded retesting, source access refusal and historical tampering.
 These test authorities do not certify a production organism or a complete
 paid inhabitant journey.
+
+## Claim identity correction
+
+The source-development checkpoint profile is now `DEC593-F1-intrinsic-B0-v2`.
+Its history records the material and pool-slot claims used by each development
+or repair step, and refuses reuse inside that source history. The earlier v1
+standalone development snapshot is explicitly rejected, because it did not
+retain those identities. No migration is asserted. This format is not yet an
+installed WORLD-1 source checkpoint. Legacy WORLD-1 checkpoint formats remain
+separate.
+
+B0 settlement now refuses a second settlement of the same obligation and stage
+within a source history, prevents a second open reservation for that stage, and
+requires settlement to consume the existing hold. An exact technical retry
+returns its prior receipt. Cancellation releases the hold without refunding a
+spent amount. Previously accepted B0 histories containing duplicate settlement
+of one obligation and stage are rejected during replay. Source histories do
+not establish cross-source claim exclusivity. A production material owner must
+atomically authenticate and settle each claim across all source histories.

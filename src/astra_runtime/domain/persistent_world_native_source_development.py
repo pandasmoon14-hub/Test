@@ -15,7 +15,7 @@ from astra_runtime.domain.persistent_world_native_b0 import (
 from astra_runtime.domain.persistent_world_native_conditioning import _time_boundary
 from astra_runtime.kernel.record_identity import build_record_id
 
-PROFILE = "DEC593-F1-intrinsic-B0-v1"
+PROFILE = "DEC593-F1-intrinsic-B0-v2"
 STAGES = (12 * 3600, 24 * 3600, 12 * 3600)
 
 

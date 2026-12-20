@@ -201,6 +201,13 @@ def commit_native_b0(*, state, request, expected_digest, authority):
             if item.receipt.request_digest != fingerprint:
                 raise NativeB0Conflict("command identity already has different meaning")
             return state, item.receipt, True
+    if request.operation in ("reserve", "settle") and any(
+        item.request.operation == "settle"
+        and (item.request.obligation_id, item.request.stage_id)
+        == (request.obligation_id, request.stage_id)
+        for item in state.transitions
+    ):
+        raise NativeB0Conflict("obligation stage already settled")
     pre = state.digest()
     if pre != expected_digest:
         raise NativeB0Conflict("stale B0 stock")
@@ -209,8 +216,11 @@ def commit_native_b0(*, state, request, expected_digest, authority):
     available = _quantity(state.available)
     holds = {h.hold_id: h for h in state.holds}
     used_holds = {t.request.hold_id for t in state.transitions if t.request.hold_id}
+    matching_holds = [h for h in state.holds if
+        (h.obligation_id, h.stage_id) == (request.obligation_id, request.stage_id)]
     if request.operation == "reserve":
-        if not request.hold_id or request.hold_id in used_holds or amount <= 0 or amount > available:
+        if (matching_holds or not request.hold_id or request.hold_id in used_holds
+                or amount <= 0 or amount > available):
             raise NativeB0Error("reservation unavailable or identity reused")
         holds[request.hold_id] = B0Hold(request.hold_id, request.attempt_id,
                                         request.obligation_id, request.stage_id, request.amount)
@@ -228,6 +238,8 @@ def commit_native_b0(*, state, request, expected_digest, authority):
             del holds[request.hold_id]
         elif request.operation == "cancel":
             raise NativeB0Error("cancellation requires a reservation")
+        elif matching_holds:
+            raise NativeB0Error("settlement must use the existing reservation")
         elif amount > available:
             raise NativeB0Error("insufficient unreserved B0")
         if request.operation == "settle":

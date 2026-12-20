@@ -96,7 +96,8 @@ def test_prefix_restore_reexecutes_and_rejects_forgery():
     state = origin()
     for req in (request("reserve", (3, 2), "reserve", "one"),
                 request("settle", (3, 2), "settle", "one"),
-                request("settle", (1, 2), "direct")):
+                replace(request("settle", (1, 2), "direct"),
+                        obligation_id="astra:obligation:direct")):
         state, _, _ = apply(state, req)
         material = json.loads(json.dumps(serialize_native_b0(state)))
         assert restore_native_b0(material, expected_binding=BINDING, authority=TestAuthority()) == state
@@ -129,3 +130,43 @@ def test_no_stock_without_verified_admission_or_operation_authority():
         commit_native_b0(state=state, request=request("settle", (2, 1), "spend"),
                          expected_digest=state.digest(), authority=Refused())
     assert state == origin()
+
+
+@pytest.mark.parametrize("reserved", [False, True])
+def test_one_settlement_per_obligation_stage(reserved):
+    state = origin()
+    if reserved:
+        state, _, _ = apply(state, request("reserve", (2, 1), "hold", "one"))
+    first = request("settle", (2, 1), "first", "one" if reserved else None)
+    paid, receipt, _ = apply(state, first)
+    assert paid.reserve == (22, 1)
+    same, repeated, retry = apply(paid, first)
+    assert retry and same == paid and repeated == receipt
+    duplicate = replace(first, command_id="astra:command:duplicate", hold_id=None)
+    for boundary in (first.boundary_receipt_id, "astra:receipt:later"):
+        with pytest.raises(NativeB0Error, match="already settled"):
+            apply(paid, replace(duplicate, boundary_receipt_id=boundary,
+                                attempt_id="astra:attempt:replacement"))
+    assert paid.reserve == (22, 1)
+    distinct = replace(duplicate, command_id="astra:command:distinct",
+                       obligation_id="astra:obligation:distinct")
+    next_state, _, _ = apply(paid, distinct)
+    assert next_state.reserve == (20, 1)
+    material = json.loads(json.dumps(serialize_native_b0(next_state)))
+    assert restore_native_b0(material, expected_binding=BINDING,
+                             authority=TestAuthority()) == next_state
+
+
+def test_open_reservation_is_exclusive_for_obligation_stage():
+    held, _, _ = apply(origin(), request("reserve", (2, 1), "hold", "one"))
+    with pytest.raises(NativeB0Error, match="reservation unavailable"):
+        apply(held, request("reserve", (2, 1), "other-hold", "two"))
+    with pytest.raises(NativeB0Error, match="existing reservation"):
+        apply(held, request("settle", (2, 1), "bypass"))
+    paid, _, _ = apply(held, request("settle", (2, 1), "pay", "one"))
+    assert paid.reserve == paid.available == (22, 1)
+    with pytest.raises(NativeB0Error, match="already settled"):
+        apply(paid, request("reserve", (2, 1), "late-hold", "three"))
+    cancelled, _, _ = apply(held, request("cancel", (0, 1), "cancel", "one"))
+    renewed, _, _ = apply(cancelled, request("reserve", (2, 1), "new-hold", "two"))
+    assert renewed.reserve == (24, 1) and renewed.available == (22, 1)
