@@ -258,6 +258,17 @@ def _retry(state, command, kind, args):
     return None
 
 
+def next_formation_span(state):
+    """Maximum qualified seconds before the next consequential stage boundary."""
+    elapsed = _q(state.seconds)
+    boundary = 0
+    for stage in STAGES:
+        boundary += stage
+        if elapsed < boundary:
+            return boundary - elapsed
+    return Fraction(0)
+
+
 def examine_source(*, state, command, examination, clock, authority):
     args = (examination,)
     prior = _retry(state, command, "examine", args)
@@ -297,8 +308,10 @@ def develop_source(*, state, command, work_id, boundary, clock, authority):
     seconds = _q(tuple(t.state_delta.payload["span_si"]))
     before = _q(state.seconds)
     after = before + seconds
-    if seconds <= 0 or after > sum(STAGES):
+    if seconds <= 0:
         raise SourceDevelopmentError("positive bounded development interval required")
+    if seconds > next_formation_span(state):
+        raise SourceDevelopmentError("development must stop at the next stage boundary")
     grams = seconds / 14400  # 0.25 g per qualified hour
     crossing = before < STAGES[0] <= after
     work = authority.prepare_work(state, work_id, boundary, _pair(grams), crossing)

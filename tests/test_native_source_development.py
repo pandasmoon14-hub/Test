@@ -148,12 +148,18 @@ def develop(h, hours, key):
 def test_intrinsic_stages_partial_pause_and_actual_production():
     h = Harness()
     begin(h)
-    develop(h, 18, "first")
+    assert sd.next_formation_span(h.state) == 12 * 3600
+    develop(h, 12, "precursor")
+    assert sd.next_formation_span(h.state) == 24 * 3600
+    develop(h, 6, "first")
     assert h.state.retained and not h.state.integrated
     assert sd._q(h.state.seconds) == 18 * 3600
     assert sd._q(h.authority.material) == sd.Fraction(15, 2)
     h.tick(12 * 3600)  # no development command, no progress
-    develop(h, 30, "resume")
+    develop(h, 18, "path")
+    assert sd.next_formation_span(h.state) == 12 * 3600
+    develop(h, 12, "resume")
+    assert sd.next_formation_span(h.state) == 0
     assert h.state.integrated and sd._q(h.authority.material) == 0
     boundary = max(h.root.logical_time_state.committed_transitions,
                    key=lambda t: t.receipt.post_position).receipt.receipt_id
@@ -486,3 +492,18 @@ def test_foreign_qualified_time_cannot_fund_formation_or_production():
     with pytest.raises(sd.SourceDevelopmentError, match="actor"):
         sd.produce_source(state=h.state, command="astra:command:foreign-production",
             boundary=boundary, clock=h.root.logical_time_state, authority=h.authority)
+
+
+@pytest.mark.parametrize("completed,overshoot", [([], 13), ([12], 25), ([12, 24], 13)])
+def test_formation_cannot_skip_a_stage_boundary(completed, overshoot):
+    h = Harness()
+    begin(h)
+    for i, hours in enumerate(completed):
+        develop(h, hours, f"stage-{i}")
+    prior = h.state
+    boundary = h.tick(overshoot * 3600)
+    with pytest.raises(sd.SourceDevelopmentError, match="stage boundary"):
+        sd.develop_source(state=prior, command="astra:command:overshoot",
+            work_id="astra:work:overshoot", boundary=boundary,
+            clock=h.root.logical_time_state, authority=h.authority)
+    assert h.state == prior
