@@ -240,6 +240,10 @@ class SituatedWorksiteApplication(PassageReleaseMixin, InvestigationApplication)
                 "passage_work": asdict(passage) if passage is not None else None,
                 "cleaning_policy": "local-visible-qualified-preparation-for-discussion-and-request-1"}
 
+    def look(self):
+        from astra_runtime.myravant_generated_scene import describe_generated_scene
+        return describe_generated_scene(self, super().look())
+
     def inspect_passage_work(self):
         site = self.fixture.passage_work
         player = self.fixture.player_entity_id

@@ -120,6 +120,10 @@ class GeneratedCommunityApplication(ActivityApplication, InvestigationApplicatio
 
     checkpoint_format = "myravant.generated-community-dec635-1"
 
+    def look(self):
+        from astra_runtime.myravant_generated_scene import describe_generated_scene
+        return describe_generated_scene(self, super().look())
+
     def _checkpoint_profile(self):
         # No cover is declared for this root. Bind the same existing surface
         # and activity policies without requesting a structures cover profile.
