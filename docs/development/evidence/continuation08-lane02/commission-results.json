@@ -1,0 +1,233 @@
+{
+  "classification": "engineering evidence",
+  "source": "1c322bb175a446d9b7a34870bc5aeec2ac3d3bee",
+  "histories": {
+    "absent": {
+      "campaign": "astra:campaign:generated-commission-8c9d3e1311f653f0fe38",
+      "seed": 17,
+      "exposed": true,
+      "transferred_brush": false,
+      "stock_with_environment": [
+        "6",
+        "8"
+      ],
+      "journal_prefix_preserved": true,
+      "final_digest": "83059adb500419f8ba2d2dce860545ad98754053890f7f894a2567350db4e999",
+      "activities": [
+        {
+          "program": "workshop upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-sol",
+          "status": "active",
+          "attempts": []
+        },
+        {
+          "program": "workshop upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-jun",
+          "status": "completed",
+          "attempts": [
+            {
+              "id": "astra:actor_task:5c45c5a6c5a55cbcfd4325ae0ff2",
+              "method": "wipe",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:3cd4571b7815405e3ce03cab005b",
+              "method": "joining frame",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:fef09203f0c7941ff1bbdcf9fb81",
+              "method": "drop",
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "program": "annex upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-wing-1-worker",
+          "status": "completed",
+          "attempts": [
+            {
+              "id": "astra:actor_task:f81f620e271cd3d017cd657786c0",
+              "method": "wipe",
+              "status": "withdrawn"
+            },
+            {
+              "id": "astra:actor_task:020936187e111a0e2f4c56ea4a01",
+              "method": "scrub",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:5e7ecadd0307d1809b51b6b5a47d",
+              "method": "joining frame",
+              "status": "externally_satisfied"
+            },
+            {
+              "id": "astra:actor_task:fac4a30e94603c11d84c2ad76e39",
+              "method": "drop",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:96db92b8e68ea4bd5d4eb33aa8d0",
+              "method": "drop",
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "program": "second annex upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-wing-2-worker",
+          "status": "active",
+          "attempts": []
+        }
+      ]
+    },
+    "transfer": {
+      "campaign": "astra:campaign:generated-commission-8c9d3e1311f653f0fe38",
+      "seed": 17,
+      "exposed": true,
+      "transferred_brush": true,
+      "stock_with_environment": [
+        "6",
+        "8"
+      ],
+      "journal_prefix_preserved": true,
+      "final_digest": "adbde93bc7915de40694493d029e590d1b46d876923e708f48ad111f863b1582",
+      "activities": [
+        {
+          "program": "workshop upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-sol",
+          "status": "active",
+          "attempts": []
+        },
+        {
+          "program": "workshop upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-jun",
+          "status": "completed",
+          "attempts": [
+            {
+              "id": "astra:actor_task:7b938eca1f0aa36d72359f891f6d",
+              "method": "wipe",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:5097d9891fc592a346b664510a58",
+              "method": "joining frame",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:b68d452af65db0990c1b9da395fc",
+              "method": "drop",
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "program": "annex upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-wing-1-worker",
+          "status": "active",
+          "attempts": [
+            {
+              "id": "astra:actor_task:ddc17d374c4c17ec1e382a86dc69",
+              "method": "wipe",
+              "status": "withdrawn"
+            }
+          ]
+        },
+        {
+          "program": "second annex upkeep",
+          "actor": "astra:entity:generated-worksite-0d9bd89763cbab1c9f-wing-2-worker",
+          "status": "withdrawn",
+          "attempts": [
+            {
+              "id": "astra:actor_task:79f5a94af6f7db3f84efea1ee190",
+              "method": "scrub",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:06f6cb1020debbc56a44f0e2c1d4",
+              "method": "joining frame",
+              "status": "withdrawn"
+            }
+          ]
+        }
+      ]
+    },
+    "sheltered": {
+      "campaign": "astra:campaign:generated-commission-33bef89f7a8846bf2e1b",
+      "seed": 6,
+      "exposed": false,
+      "transferred_brush": true,
+      "stock_with_environment": [
+        "6",
+        "7"
+      ],
+      "journal_prefix_preserved": true,
+      "final_digest": "d22130e9687e2eeb2d9e97073ad1ca02c816e7da92aa4def6fcac86d6fc9726a",
+      "activities": [
+        {
+          "program": "workshop upkeep",
+          "actor": "astra:entity:generated-worksite-945a02417f38152455-jun",
+          "status": "completed",
+          "attempts": [
+            {
+              "id": "astra:actor_task:e91cf8e1961fd64f5e3f21a4687d",
+              "method": "wipe",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:cfc7630af0735b04d360ab7c98e0",
+              "method": "joining frame",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:7940a99cd7a95ae425af42656517",
+              "method": "drop",
+              "status": "completed"
+            }
+          ]
+        },
+        {
+          "program": "workshop upkeep",
+          "actor": "astra:entity:generated-worksite-945a02417f38152455-sol",
+          "status": "active",
+          "attempts": []
+        },
+        {
+          "program": "annex upkeep",
+          "actor": "astra:entity:generated-worksite-945a02417f38152455-wing-1-worker",
+          "status": "withdrawn",
+          "attempts": [
+            {
+              "id": "astra:actor_task:49d8b64ff4d105dfbce9201513f1",
+              "method": "wipe",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:1550a892b0bd3d17f220f585ba40",
+              "method": "joining frame",
+              "status": "withdrawn"
+            }
+          ]
+        },
+        {
+          "program": "second annex upkeep",
+          "actor": "astra:entity:generated-worksite-945a02417f38152455-wing-2-worker",
+          "status": "withdrawn",
+          "attempts": [
+            {
+              "id": "astra:actor_task:682a5e79709dca746e9f6a42375a",
+              "method": "scrub",
+              "status": "completed"
+            },
+            {
+              "id": "astra:actor_task:a54338ed6cb88731bf81046963dd",
+              "method": "joining frame",
+              "status": "withdrawn"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

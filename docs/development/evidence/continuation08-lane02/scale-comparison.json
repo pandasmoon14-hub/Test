@@ -1,0 +1,76 @@
+{
+  "authoritative_equal": true,
+  "baseline_runtime_sha": "f6c179ea27dde9fe7e0065c3020dc38282a16932",
+  "candidate_runtime_sha": "1c322bb175a446d9b7a34870bc5aeec2ac3d3bee",
+  "differences": [],
+  "limits": [
+    "Pilot tests existing fixed three-scenario local worksite only",
+    "No growth in independent connected sites or active actor population",
+    "Instrumentation overhead included in wall timings",
+    "No production benchmark, three-level workload, optimization or human acceptance"
+  ],
+  "schema": "myravant.causal-scale-comparison.v1",
+  "timings": {
+    "checkpoint_restore_and_replay": {
+      "baseline_ms_median": 513.916444,
+      "baseline_ms_range": [
+        464.562583,
+        3686.460777
+      ],
+      "candidate_ms_median": 544.3388299999999,
+      "candidate_ms_range": [
+        497.73745,
+        3679.117109
+      ]
+    },
+    "checkpoint_save": {
+      "baseline_ms_median": 24.7936335,
+      "baseline_ms_range": [
+        16.661217,
+        67.341114
+      ],
+      "candidate_ms_median": 24.837199499999997,
+      "candidate_ms_range": [
+        17.881492,
+        70.93268
+      ]
+    },
+    "construction_and_prehistory": {
+      "baseline_ms_median": 154.115084,
+      "baseline_ms_range": [
+        83.987129,
+        2276.977486
+      ],
+      "candidate_ms_median": 163.4797035,
+      "candidate_ms_range": [
+        90.76241,
+        2466.922585
+      ]
+    },
+    "history_comparison": {
+      "baseline_ms_median": 20.1896755,
+      "baseline_ms_range": [
+        16.180997,
+        66.972784
+      ],
+      "candidate_ms_median": 20.7789975,
+      "candidate_ms_range": [
+        15.537888,
+        79.114089
+      ]
+    },
+    "history_recall": {
+      "baseline_ms_median": 19.712429999999998,
+      "baseline_ms_range": [
+        15.430618,
+        277.544979
+      ],
+      "candidate_ms_median": 20.8459325,
+      "candidate_ms_range": [
+        15.924049,
+        68.464703
+      ]
+    }
+  },
+  "trial_count": 12
+}
