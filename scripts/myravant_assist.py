@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import tempfile
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -77,39 +78,111 @@ def changed_paths(repo, base):
     return sha, sorted(set(filter(None, raw.split('\0'))))
 
 
-def import_graph(repo, names):
-    """Resolve static Python imports only, including relative module imports."""
+IMPORT_POLICY = 'imports-v1'
+MAX_SNAPSHOT = 16 * 1024 * 1024
+
+
+def syntax_facts(data):
+    tree = ast.parse(data.decode('utf-8-sig'))
+    return [[node.level, node.module or '', [a.name for a in node.names]]
+            if isinstance(node, ast.ImportFrom)
+            else [0, None, [a.name for a in node.names]]
+            for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))]
+
+
+def load_facts(path, policy):
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_SNAPSHOT:
+            return {}
+        record = read_json(path)
+        rows = record['rows']
+        if (record['policy'] != policy or record['digest'] != digest(encoded([policy, rows]))
+                or type(rows) is not dict):
+            return {}
+        for facts in rows.values():
+            if type(facts) is not list:
+                return {}
+            for level, module, aliases in facts:
+                if (type(level) is not int or level < 0 or
+                        (module is not None and type(module) is not str) or
+                        type(aliases) is not list or not aliases or
+                        any(type(a) is not str for a in aliases)):
+                    return {}
+        return rows
+    except (OSError, ValueError, TypeError, KeyError, RecursionError):
+        return {}
+
+
+def publish_facts(path, policy, rows):
+    # Single bounded snapshot. A racing writer may evict hits, never supply edges.
+    payload = encoded(dict(policy=policy, rows=rows, digest=digest(encoded([policy, rows]))))
+    if len(payload) > MAX_SNAPSHOT:
+        return
+    try:
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temp = Path(stream.name)
+            try:
+                stream.write(payload)
+            except BaseException:
+                stream.close()
+                temp.unlink(missing_ok=True)
+                raise
+        try:
+            os.replace(temp, path)
+        finally:
+            temp.unlink(missing_ok=True)
+    except OSError:
+        pass  # Optional optimization, including read-only or busy directories.
+
+
+def import_graph(repo, names, cache_dir=None):
+    """Resolve syntax against the current inventory, including unchanged importers."""
     modules = {}
     for name in sorted(names):
         if name.endswith('.py') and name.startswith(('src/', 'scripts/', 'tests/')):
             module = name.removeprefix('src/').removesuffix('.py').replace('/', '.')
             modules[module.removesuffix('.__init__')] = name
+    old, rows, inputs = {}, {}, {}
+    if cache_dir is not None:
+        path = outside(cache_dir, repo) / 'myravant-imports-v1.json'
+        if path.is_symlink():
+            raise ValueError('Refusing symbolic cache file')
+        policy = [IMPORT_POLICY, sys.implementation.name, sys.version, str(Path(repo).resolve())]
+        old = load_facts(path, policy)
     edges, unresolved = set(), []
     for module, name in modules.items():
         try:
-            tree = ast.parse(source(repo, name, names).read_text(encoding='utf-8-sig'))
-        except (SyntaxError, UnicodeError, ValueError) as exc:
+            data = source(repo, name, names).read_bytes()
+            key = inputs[name] = digest(data)
+            facts = old[key] if key in old else syntax_facts(data)
+            rows[key] = facts
+        except (SyntaxError, UnicodeError, ValueError, OSError) as exc:
             unresolved.append({'path': name, 'reason': type(exc).__name__})
             continue
         package = module if name.endswith('/__init__.py') else module.rpartition('.')[0]
-        for node in ast.walk(tree):
-            targets = []
-            if isinstance(node, ast.Import):
-                targets = [alias.name for alias in node.names]
-            elif isinstance(node, ast.ImportFrom):
-                prefix = node.module or ''
-                if node.level:
+        for level, prefix, aliases in facts:
+            targets = aliases
+            if prefix is not None:
+                if level:
                     parts = package.split('.') if package else []
-                    prefix = '.'.join(parts[:len(parts) - node.level + 1] + ([prefix] if prefix else []))
-                targets = [prefix, *[prefix + '.' + alias.name for alias in node.names]]
+                    prefix = '.'.join(parts[:len(parts) - level + 1] + ([prefix] if prefix else []))
+                targets = [prefix, *[prefix + '.' + alias for alias in aliases]]
             for target in targets:
                 if target in modules and modules[target] != name:
                     edges.add((name, modules[target]))
+    if cache_dir is not None:
+        if names != tracked(repo) or any(
+                digest(source(repo, name, names).read_bytes()) != key for name, key in inputs.items()):
+            raise ValueError('Import inputs changed during collection')
+        if rows != old:
+            publish_facts(path, policy, rows)
     return sorted(edges), unresolved
 
 
-def packet(task, base, repo=ROOT, max_chars=32000):
+def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
     repo = Path(repo).resolve()
+    initial = dev.context(repo) if cache_dir is not None else None
     names = tracked(repo)
     catalog = read_json(source(repo, CATALOG, names))
     if catalog.get('version') != 1:
@@ -125,7 +198,7 @@ def packet(task, base, repo=ROOT, max_chars=32000):
             ranked.append((score, route['id'], route, matched, overlaps))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     selected_routes = ranked[:3]
-    edges, unresolved = import_graph(repo, names)
+    edges, unresolved = import_graph(repo, names, cache_dir)
     seeds = set(changes)
     for _, _, route, _, _ in selected_routes:
         seeds.update(route['sources'] + route['tests'])
@@ -144,9 +217,9 @@ def packet(task, base, repo=ROOT, max_chars=32000):
             unavailable.append(name)
             continue
         path = source(repo, name, names)
-        data = path.read_bytes()
         if len(extracts) >= 24 or remaining <= 0:
             continue
+        data = path.read_bytes()
         try:
             text = data.decode('utf-8-sig')
         except UnicodeError:
@@ -161,8 +234,11 @@ def packet(task, base, repo=ROOT, max_chars=32000):
         remaining -= len(excerpt)
     routes = [dict(route, selection={'score': score, 'terms': matched, 'changed_paths': overlaps})
               for score, _, route, matched, overlaps in selected_routes]
+    current = dev.context(repo)
+    if initial and any(initial[k] != current[k] for k in ('head', 'tracked_diff_sha256', 'status_porcelain_z')):
+        raise ValueError('Packet inputs changed during collection')
     return {'version': 1, 'kind': 'task_packet', 'task': task,
-            'source': dev.context(repo), 'base': base_sha, 'changed_paths': changes,
+            'source': current, 'base': base_sha, 'changed_paths': changes,
             'catalog_sha256': digest(source(repo, CATALOG, names).read_bytes()),
             'routes': routes, 'extracts': extracts, 'unavailable_sources': unavailable,
             'impact': {'edges': [{'importer': a, 'imported': b} for a, b in impact[:150]],
@@ -397,6 +473,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
     p = sub.add_parser('packet')
+    p.add_argument('--cache-dir', type=Path, help='Dedicated trusted directory outside checkout')
     p.add_argument('--task', required=True)
     p.add_argument('--base', default='origin/main')
     p = sub.add_parser('refresh')
@@ -417,7 +494,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         if args.command == 'packet':
-            result = packet(args.task, args.base)
+            result = packet(args.task, args.base, cache_dir=args.cache_dir)
         elif args.command in ('refresh', 'review'):
             value = read_json(args.packet)
             result = freshness(value) if args.command == 'refresh' else review(value)
