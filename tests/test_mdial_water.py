@@ -182,3 +182,97 @@ def test_unresolved_alternative_does_not_choose_a_recipient(tmp_path):
     assert not app.water(parsed[0], *parsed[1]).authoritative_changed
     assert app.authoritative_digest() == before
     assert app.water('rinse', 'cleaning brush', 'pouring jug').authoritative_changed
+
+
+def minimize(history, classify, limit=100):
+    """Delete one step at a time. Invalid prerequisites return no defect."""
+    original = classify(history)
+    if not original:
+        raise ValueError('No defect to preserve')
+    for _ in range(limit):
+        for i in range(len(history)):
+            candidate = history[:i] + history[i + 1:]
+            if classify(candidate) == original:
+                history = candidate
+                break
+        else:
+            return history
+    raise TimeoutError('Reduction incomplete')
+
+
+def test_seeded_counterexample_keeps_required_pour_and_same_defect():
+    from random import Random
+
+    def classify(history):
+        names = ('a', 'b')
+        profile, state = model(names)
+        for direction, amount in history:
+            if amount > dict(state.water)[names[direction]]:
+                return None
+
+            def faulty(*args):
+                if args[3] == ('b', 'a') and args[4] > 0:
+                    return args[0]
+                return water.execute(*args)
+
+            try:
+                state = check_pour(state, profile, names, direction, amount, faulty)
+            except AssertionError as failure:
+                return (str(failure).splitlines()[0], direction, amount)
+        return None
+
+    rng = Random(544)
+    history = [(rng.randrange(2), 0) for _ in range(12)] + [(0, 1), (1, 1)]
+    # Zero requests are refused in the real owner. The injected fault must
+    # apply only to legal positive return transfers.
+    assert classify(history) == ('recipient water', 1, 1)
+    assert minimize(history, classify) == [(0, 1), (1, 1)]
+    with pytest.raises(TimeoutError):
+        minimize(history, classify, limit=1)
+    with pytest.raises(ValueError):
+        minimize([(1, 1)], classify)
+
+
+def search_transfer(owner, unit, *, depth=3, budget=256):
+    """Two vessels only. Seek one unit each with an even split of suspended residue."""
+    if (owner, unit) != ('RT-010', 'water unit') or not 1 <= depth <= 3:
+        return 'unsupported', None
+    names = ('a', 'b')
+    basic, state = model(names)
+    profile = water.WaterCleaningProfile(basic.assets, basic.allowed_pairs +
+                                         (('fill', 'a', 'b'), ('fill', 'b', 'a')))
+    actions = sorted((op, i, n) for op in ('pour', 'fill') for i in (0, 1)
+                     for n in ((1, 2) if op == 'pour' else (None,)))
+    for length in range(2, depth + 1):
+        for history in product(actions, repeat=length):
+            if budget <= 0:
+                return 'unknown', None
+            budget -= 1
+            if len({step[0] for step in history}) != 2:
+                continue
+            # Candidate generation uses only the finite volume model.
+            units = [2, 0]
+            for op, i, amount in history:
+                n = amount if op == 'pour' else min(units[i], 2 - units[1-i])
+                if n <= 0 or n > units[i] or n + units[1-i] > 2:
+                    break
+                units[i] -= n
+                units[1-i] += n
+            else:
+                if units != [1, 1]:
+                    continue
+                # Replay against the actual bound owner and check both materials.
+                current = state
+                for op, i, amount in history:
+                    current = water.execute(current, profile, op, (names[i], names[1-i]), amount)
+                assert balances(current, names) == ((1, 1), (0, 0), (Fraction(1, 2),) * 2)
+                return 'candidate', history
+    return 'none-within-bound', None
+
+
+def test_bounded_composition_has_no_authority_or_unbounded_fallback():
+    assert search_transfer('RT-010', 'water unit') == ('candidate', (('fill', 0, None), ('pour', 1, 1)))
+    assert search_transfer('RT-010', 'water unit', budget=1)[0] == 'unknown'
+    assert search_transfer('RT-010', 'water unit', depth=1)[0] == 'none-within-bound'
+    assert search_transfer('other', 'water unit')[0] == 'unsupported'
+    assert search_transfer('RT-010', 'seconds')[0] == 'unsupported'
