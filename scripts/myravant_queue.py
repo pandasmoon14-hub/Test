@@ -18,11 +18,14 @@ class Task:
     kind: str
     reads: tuple[str, ...]
     writes: tuple[str, ...]
+    criteria: str
     needs: tuple[str, ...] = ()
     impact: int = 0
     measured_ms: int = 0
 
     def __post_init__(self):
+        if not re.fullmatch('[a-f0-9]{64}', self.criteria):
+            raise ValueError('Missing acceptance criteria digest')
         if self.kind not in {'deterministic', 'generation', 'delegation', 'reasoning',
                              'verification', 'review', 'integration'}:
             raise ValueError('Unknown kind')
@@ -36,8 +39,12 @@ class Task:
         if any(type(n) is not int or n < 0 for n in (self.impact, self.measured_ms)):
             raise ValueError('Invalid priority')
 
+        if len(set(self.needs)) != len(self.needs):
+            raise ValueError('Duplicate prerequisite')
+        object.__setattr__(self, 'needs', tuple(sorted(self.needs)))
+
     def scope(self):
-        return assist.digest(assist.encoded(asdict(self)))
+        return assist.digest(assist.encoded(['task-v2', asdict(self)]))
 
     def conflicts(self, other):
         if 'integration' in (self.kind, other.kind):
@@ -46,25 +53,104 @@ class Task:
                     or set(other.writes).intersection(self.reads))
 
 
-def state(task, current, approved, accepted, resources):
-    # Caller supplies independently verified sets for the live revision.
-    if task.revision != current or task.scope() not in approved:
-        return 'blocked-authority'
-    if (task.key, current) in accepted:
-        return 'accepted'
-    if any((key, current) not in accepted for key in task.needs):
-        return 'blocked-dependency'
-    if resources is not True or task.kind == 'delegation':
-        return 'blocked-resources'
-    return task.kind
+@dataclass(frozen=True)
+class Acceptance:
+    key: str
+    revision: str
+    scope: str
+    criteria: str
+    evidence: str
+    parents: tuple
+    passed: bool
+    version: int = 2
+
+    def fingerprint(self):
+        return assist.digest(assist.encoded(asdict(self)))
+
+
+def unique(items, expected):
+    result = {}
+    for item in items:
+        if type(item) is not expected:
+            raise ValueError('Invalid record or legacy tuple. Reverify original evidence')
+        if item.key in result:
+            raise ValueError('Duplicate or conflicting record')
+        result[item.key] = item
+    return result
+
+
+def resolve(current, approved, accepted, resources, definitions, verified):
+    """Coordinator inputs only. No digest is trusted without independent verification."""
+    from graphlib import TopologicalSorter, CycleError
+    tasks = unique(definitions, Task)
+    records = unique(accepted, Acceptance)
+    approved, verified = frozenset(approved), frozenset(verified)
+    graph = TopologicalSorter({k: tasks[k].needs for k in sorted(tasks)})
+    completed, contexts = {}, {}
+    try:
+        order = tuple(graph.static_order())
+    except CycleError as exc:
+        raise ValueError('Cyclic prerequisites') from exc
+    for key in order:
+        task = tasks.get(key)
+        if task is None:
+            continue
+        parents = tuple((k, completed[k]) for k in task.needs if k in completed)
+        record = records.get(key)
+        status = task.kind
+        if task.revision != current or task.scope() not in approved:
+            status = 'blocked-authority'
+        elif len(parents) != len(task.needs):
+            status = 'blocked-dependency'
+        elif (record and record.passed is True and type(record.version) is int
+              and type(record.evidence) is str and re.fullmatch('[a-f0-9]{64}', record.evidence)
+              and record == Acceptance(key, current, task.scope(), task.criteria,
+                                      record.evidence, parents, True)
+              and record.fingerprint() in verified):
+            completed[key] = record.fingerprint()
+            status = 'accepted'
+        elif resources is not True or task.kind == 'delegation':
+            status = 'blocked-resources'
+        contexts[key] = (task, status, parents)
+    return contexts
+
+
+def context(task, **facts):
+    row = resolve(**facts).get(task.key)
+    if not row or row[0] != task:
+        return 'blocked-authority', ()
+    return row[1:]
+
+
+def state(task, **facts):
+    return context(task, **facts)[0]
+
+
+def from_report(task, spec, path, *, repo=assist.ROOT, **facts):
+    """Validate a retained feedback report before independent coordinator attestation."""
+    status, parents = context(task, **facts)
+    if status != task.kind or task.criteria != assist.digest(assist.encoded(spec)):
+        raise ValueError('Unapproved or unavailable criteria')
+    raw = path.read_bytes()
+    report = json.loads(raw)
+    result = assist.resume(spec, path, repo)
+    if (path.is_symlink() or raw != path.read_bytes() or result['evidence_stale']
+            or result['source']['head'] != task.revision or result['source']['dirty']
+            or report['source'] != report['source_after'] or not result['criteria']
+            or report['all_criteria_passed'] is not True
+            or any(r['status'] != 'passed' for r in result['criteria'])):
+        raise ValueError('Unverified report')
+    return Acceptance(task.key, task.revision, task.scope(), task.criteria,
+                      assist.digest(raw), parents, True)
 
 
 def ready(tasks, **facts):
-    if len({t.key for t in tasks}) != len(tasks):
-        raise ValueError('Duplicate task')
+    candidates = unique(tasks, Task)
+    snapshot = resolve(**facts)
     selected = []
-    for task in sorted(tasks, key=lambda t: (-t.impact, -t.measured_ms, t.key)):
-        if state(task, **facts) == task.kind and not any(task.conflicts(x) for x in selected):
+    for task in sorted(candidates.values(), key=lambda t: (-t.impact, -t.measured_ms, t.key)):
+        row = snapshot.get(task.key)
+        if row and row[:2] == (task, task.kind) and not any(task.conflicts(x) for x in selected):
             selected.append(task)
     return selected
 
@@ -97,28 +183,33 @@ class Leases:
             raise ValueError('TTL must be 1..3600 seconds')
         with self.transaction() as db:
             now = self.clock()
-            if state(task, **facts) != task.kind:
+            status, parents = context(task, **facts)
+            if status != task.kind:
                 raise ValueError('Task unavailable')
             for key, payload in db.execute('SELECT key,payload FROM lease_v1 WHERE expires>?', (now,)):
-                row = json.loads(payload)
+                record = json.loads(payload)
+                if 'task' not in record:
+                    raise ValueError('Drain legacy leases before migration')
+                row = record['task']
                 for name in ('reads', 'writes', 'needs'):
                     row[name] = tuple(row[name])
                 if key == task.key or task.conflicts(Task(**row)):
                     raise ValueError('Active conflict')
             db.execute('INSERT INTO lease_v1 VALUES (?,1,?,?) ON CONFLICT(key) DO UPDATE SET '
                        'generation=generation+1, expires=excluded.expires, payload=excluded.payload',
-                       (task.key, now + ttl, assist.encoded(asdict(task))))
+                       (task.key, now + ttl, assist.encoded(dict(task=asdict(task), parents=parents))))
             return db.execute('SELECT generation FROM lease_v1 WHERE key=?', (task.key,)).fetchone()[0]
 
     def release(self, task, generation, changed, **facts):
         if not set(changed).issubset(task.writes) or type(generation) is not int:
             raise ValueError('Invalid return scope')
         with self.transaction() as db:
-            if state(task, **facts) != task.kind:
+            status, parents = context(task, **facts)
+            if status != task.kind:
                 raise ValueError('Revalidate authority')
             changed = db.execute('UPDATE lease_v1 SET expires=0 WHERE key=? AND generation=? '
                                  'AND expires>? AND payload=?',
-                                 (task.key, generation, self.clock(), assist.encoded(asdict(task))))
+                                 (task.key, generation, self.clock(), assist.encoded(dict(task=asdict(task), parents=parents))))
             if changed.rowcount != 1:
                 raise ValueError('Expired or stale lease')
         return 'review-required'
