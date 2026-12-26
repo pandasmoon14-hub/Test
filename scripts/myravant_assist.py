@@ -181,6 +181,11 @@ def import_graph(repo, names, cache_dir=None):
 
 
 def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
+    return packet_with_graph(task, base, repo, max_chars, cache_dir=cache_dir)[0]
+
+
+def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
+    """Return the full transient graph as well as the existing bounded packet."""
     repo = Path(repo).resolve()
     initial = dev.context(repo) if cache_dir is not None else None
     names = tracked(repo)
@@ -237,7 +242,7 @@ def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
     current = dev.context(repo)
     if initial and any(initial[k] != current[k] for k in ('head', 'tracked_diff_sha256', 'status_porcelain_z')):
         raise ValueError('Packet inputs changed during collection')
-    return {'version': 1, 'kind': 'task_packet', 'task': task,
+    value = {'version': 1, 'kind': 'task_packet', 'task': task,
             'source': current, 'base': base_sha, 'changed_paths': changes,
             'catalog_sha256': digest(source(repo, CATALOG, names).read_bytes()),
             'routes': routes, 'extracts': extracts, 'unavailable_sources': unavailable,
@@ -249,6 +254,7 @@ def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
             'retrieval_limits': ['At most three matching routes; no match requires explicit source discovery.',
                                  'Excerpts are incomplete; read full definitions before dependent edits.'],
             'certified': False, 'limits': LIMITS}
+    return value, (edges, unresolved)
 
 
 def freshness(value, repo=ROOT):

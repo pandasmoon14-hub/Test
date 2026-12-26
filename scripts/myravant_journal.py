@@ -1,6 +1,7 @@
 """Append retained receipts by atomically replacing a checksummed journal snapshot."""
 from contextlib import contextmanager
 import hashlib
+from importlib.machinery import PathFinder
 import importlib.metadata
 import importlib.util
 import json
@@ -73,7 +74,9 @@ def environment(env):
                if k in keys or k.startswith(('LC_', 'PYTHON', 'PYTEST_', 'MYRAVANT_'))}
     modules = {}
     for name in ('astra_runtime', 'fitz', 'pymupdf', 'onnxruntime'):
-        spec = importlib.util.find_spec(name)
+        # Reports start fresh interpreters. Optional modules injected into
+        # the parent test process do not describe the child search path.
+        spec = PathFinder.find_spec(name)
         modules[name] = spec.origin if spec else None
     return dict(packages=digest(encode(packages)), options=digest(encode(options)),
                 modules=modules, executable=digest(Path(sys.executable).read_bytes()))

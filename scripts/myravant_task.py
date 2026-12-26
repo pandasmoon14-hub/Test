@@ -4,7 +4,7 @@ from pathlib import Path
 
 import myravant_assist as a
 from myravant_review import compact
-from myravant_symbols import resolve
+from myravant_symbols import _resolve
 
 
 def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, repo=a.ROOT):
@@ -25,9 +25,9 @@ def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, re
         todo = [c for c, r in zip(todo, result['criteria'], strict=True) if r['status'] != 'passed']
     unmet = todo[0] if todo else None
     condition = unmet['description'] if unmet else 'Check independent and platform gates'
-    packet = a.packet(spec['task'] + ' ' + condition, base, repo, cache_dir=cache)
+    packet, graph = a.packet_with_graph(spec['task'] + ' ' + condition, base, repo, cache_dir=cache)
     nav = compact(packet, condition, repo)
-    facts = resolve(path, symbol, repo, cache)
+    facts = _resolve(path, symbol, repo, cache, graph)
     _, start, end, _ = facts['definition']
     data = a.source(repo, path).read_bytes()
     text = ''.join(data.decode('utf-8-sig').splitlines(keepends=True)[start-1:end])

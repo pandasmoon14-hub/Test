@@ -83,7 +83,11 @@ def analyze(path, tree, target, symbol, gaps):
                     continue
                 scope = (scope + '.' if scope else '') + node.name
             if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load):
-                if ast.unparse(node) == spelling:
+                if isinstance(node, ast.Name):
+                    match = node.id == spelling
+                else:
+                    match = node.attr == symbol and ast.unparse(node) == spelling
+                if match:
                     kind = 'call' if isinstance(parent, ast.Call) and parent.func is node else 'read'
                     if (isinstance(parent, ast.Attribute) and parent.value is node
                             and isinstance(outer, ast.Call) and outer.func is parent):
@@ -118,6 +122,10 @@ def writers(node):
 
 
 def resolve(path, symbol, repo=a.ROOT, cache=None):
+    return _resolve(path, symbol, repo, cache, None)
+
+
+def _resolve(path, symbol, repo, cache, graph):
     before = a.dev.context(repo)
     if (before['dirty'] or not path.startswith(('src/', 'scripts/', 'tests/'))
             or not path.endswith('.py') or not symbol.isidentifier()):
@@ -126,7 +134,7 @@ def resolve(path, symbol, repo=a.ROOT, cache=None):
     target = module_name(path)
     if [n for n in names if n.endswith('.py') and module_name(n) == target] != [path]:
         raise ValueError('Missing or ambiguous module')
-    edges, unavailable = a.import_graph(repo, names, cache)
+    edges, unavailable = a.import_graph(repo, names, cache) if graph is None else graph
     scope = {path} | {caller for caller, dependency in edges if dependency == path}
     gaps, refs, hashes = [], [], {}
     for name in sorted(scope):

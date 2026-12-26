@@ -41,7 +41,7 @@ def local():
     assert symbols.writers(cls) == [[3, 'change', 'amount', 'Store'], [5, 'change', 'old', 'Del']]
 
 
-def test_task_uses_failed_evidence_and_rejects_stale(tmp_path):
+def test_task_uses_failed_evidence_and_rejects_stale(tmp_path, monkeypatch):
     repo = tmp_path/'repo'
     files = {'src/pkg/m.py': 'def apply():\n    return 2\n',
              'tests/test_a.py': 'def test_a(): assert False\n',
@@ -66,7 +66,17 @@ def test_task_uses_failed_evidence_and_rejects_stale(tmp_path):
     args = ('spec.json', 'src/pkg/m.py', 'apply', 'HEAD')
     kwargs = dict(evidence=evidence, cache=tmp_path/'cache', repo=repo)
     dest = tmp_path/'bundle'
-    task.write(dest, *args, **kwargs)
+    original = task.a.import_graph
+    invocations = []
+
+    def measured(*values):
+        invocations.append(1)
+        return original(*values)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(task.a, 'import_graph', measured)
+        task.write(dest, *args, **kwargs)
+    assert invocations == [1]
     view = task.a.read_json(dest/'task.json')
     assert view['condition'] == spec['criteria'][0]
     assert view['tests'] == ['tests/test_b.py::test_b']

@@ -221,3 +221,16 @@ def test_measurement_keeps_failures(case):
     (folder/'first.json').unlink()
     with pytest.raises(ValueError):
         runs.record(repo, folder, history)
+
+
+def test_optional_parent_stubs_do_not_describe_child_dependencies(monkeypatch, tmp_path):
+    import types
+    monkeypatch.syspath_prepend(str(tmp_path))
+    expected = j.environment({})
+    for stub in (types.SimpleNamespace(csRGB=None, Page=object), types.ModuleType('fitz')):
+        monkeypatch.setitem(sys.modules, 'fitz', stub)
+        assert j.environment({}) == expected
+    module = tmp_path/'fitz.py'
+    module.write_text("raise AssertionError('observation must not import dependencies')")
+    assert j.environment({})['modules']['fitz'] == str(module)
+    assert j.environment({}) != expected
