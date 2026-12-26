@@ -14,6 +14,54 @@ VARIANTS = ([{'goal': 'AA01', 'actors': n} for n in (0, 1, 2)]
             + [{'goal': 'AA04'}, {'goal': 'AA01/AA04', 'surface': 'installed launcher'}])
 
 
+# Explicit v1 coverage from report_myravant_actors and assess_myravant_actors.
+# Changes require review, including symmetric omissions before first capture.
+REQUIRED = {'AA01': ('declared_due_actor_count',
+          'one_clock_per_interval',
+          'one_step_per_actor_interval',
+          'restarts_preserve_full_digest',
+          'water_and_residue_conserved'),
+ 'AA01/AA04': ('absent_work_reaches_actual_clean_goal',
+               'hidden_pin_not_leaked',
+               'local_later_report_sourced',
+               'refused_attempt_ticks_nothing',
+               'remote_report_refused',
+               'restart_trace_digest_validated_each_stage'),
+ 'AA03': ('K_minus_one_K_K_plus_one',
+          'acceptance_zero_time_and_no_reservation',
+          'busy_refusal_unchanged',
+          'pause_excludes_due_interval',
+          'restart_exact_boundaries',
+          'withdrawal_no_fake_contribution_or_material_return',
+          'zero_time_status_excluded'),
+ 'AA04': ('actual_dirty_surface_unchanged',
+          'communication_zero_time',
+          'false_claim_is_source_qualified_report',
+          'report_provenance_survives_restart'),
+ 'absent-cleanup': ('agreed_material_return',
+                    'lawful_later_report',
+                    'not_a_live_remote_view',
+                    'real_board_clear',
+                    'return_is_one_physical_interval',
+                    'return_performer_attributed',
+                    'tali_contributions_attributed'),
+ 'cooperative-assembly': ('actor_completed_remaining_steps',
+                          'actual_join',
+                          'contention_did_not_duplicate_board',
+                          'player_support_preserved'),
+ 'stale-evidence': ('actual_board_carried_by_player',
+                    'historical_report_not_refreshed',
+                    'remote_inquiry_refused',
+                    'source_attributed',
+                    'truthful_stale_presentation')}
+
+
+def unique_fields(pairs):
+    result = dict(pairs)
+    require(len(result) == len(pairs), 'duplicate JSON field')
+    return result
+
+
 def require(ok, label):
     if not ok:
         raise ValueError('Invalid handoff evidence: ' + label)
@@ -24,7 +72,9 @@ def repeats(report, field, expected):
     require(isinstance(runs, list) and len(runs) == 2, 'repeat count')
     for run in runs:
         values = run[field]
-        require(isinstance(values, dict) and values and all(v is True for v in values.values()),
+        profile = expected if field == 'objectives' else expected['goal']
+        require(isinstance(values, dict) and tuple(sorted(values)) == REQUIRED[profile]
+                and all(v is True for v in values.values()),
                 field)
         require(isinstance(run['final_digest'], str) and run['final_digest'], 'digest')
         if field == 'objectives':
@@ -44,14 +94,14 @@ def actors(root, head):
     for kind in CAMPAIGNS:
         name = kind + '.json'
         local = {}
-        doc = json.loads(checked(folder, name, local))
+        doc = json.loads(checked(folder, name, local), object_pairs_hook=unique_fields)
         hashes['actor-campaigns/' + name] = local[name]
         require(doc['repository_sha'] == head and doc['profile'] == kind
                 and doc['implementation_authored'] is True
                 and doc['not_blind_or_human_acceptance'] is True
-                and doc['repeat_count'] == 2, name)
+                and type(doc['repeat_count']) is int and doc['repeat_count'] == 2, name)
         repeats(doc, 'objectives', kind)
-    doc = json.loads(checked(root, 'actor-assessor.json', hashes))
+    doc = json.loads(checked(root, 'actor-assessor.json', hashes), object_pairs_hook=unique_fields)
     require(doc['repository_sha'] == head and doc['schema'] == 'myravant.actor-separate-assessment.v1'
             and doc['all_executed_predicates_passed'] is True
             and isinstance(doc['limits'], list) and doc['limits']

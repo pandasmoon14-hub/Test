@@ -16,14 +16,14 @@ def evidence(tmp_path, monkeypatch):
     folder.mkdir(parents=True)
     head = 'a' * 40
     for kind in handoff.CAMPAIGNS:
-        run = dict(kind=kind, stages=[1, 2], final_digest='same', objectives={'ok': True})
+        run = dict(kind=kind, stages=[1, 2], final_digest='same', objectives=dict.fromkeys(handoff.REQUIRED[kind], True))
         doc = dict(repository_sha=head, implementation_authored=True,
                    not_blind_or_human_acceptance=True, profile=kind, repeats=[run, run],
                    repeat_count=2)
         (folder / (kind + '.json')).write_text(json.dumps(doc))
     cases = []
     for variant in handoff.VARIANTS:
-        run = dict(variant=variant, commands=['check'], final_digest='ok', predicates={'p': True})
+        run = dict(variant=variant, commands=['check'], final_digest='ok', predicates=dict.fromkeys(handoff.REQUIRED[variant['goal']], True))
         cases.append(dict(repeats=[run, run]))
     doc = dict(repository_sha=head, schema='myravant.actor-separate-assessment.v1',
                limits=['partial'], execution=cases, all_executed_predicates_passed=True)
@@ -79,4 +79,28 @@ def test_handoff_rejects_invalid(evidence, change, monkeypatch):
                 run['predicates'] = {} if change == 'empty' else {'p': False}
         path.write_text(json.dumps(doc))
     with pytest.raises(ValueError):
+        handoff.compare(*evidence)
+
+
+@pytest.mark.parametrize('group,removed', [('absent-cleanup', 'real_board_clear'),
+                                           ('cooperative-assembly', 'actual_join'),
+                                           ('stale-evidence', 'historical_report_not_refreshed'),
+                                           ('AA01', 'one_clock_per_interval')])
+def test_first_capture_rejects_symmetric_omissions(evidence, group, removed):
+    root = evidence[0]
+    path = (root/'actor-assessor.json' if group == 'AA01'
+            else root/'actor-campaigns'/(group+'.json'))
+    doc = json.loads(path.read_bytes())
+    record = doc['execution'][0] if group == 'AA01' else doc
+    for run in record['repeats']:
+        del run['predicates' if group == 'AA01' else 'objectives'][removed]
+    path.write_text(json.dumps(doc))
+    with pytest.raises(ValueError):
+        handoff.compare(*evidence)
+
+
+def test_duplicate_fields_rejected_before_capture(evidence):
+    path = evidence[0]/'actor-assessor.json'
+    path.write_text('{"schema":"stale",' + path.read_text()[1:])
+    with pytest.raises(ValueError, match='duplicate'):
         handoff.compare(*evidence)

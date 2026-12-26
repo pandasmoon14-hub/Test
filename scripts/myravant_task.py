@@ -7,7 +7,7 @@ from myravant_review import compact
 from myravant_symbols import _resolve
 
 
-def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, repo=a.ROOT):
+def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, repo=a.ROOT, criterion=None):
     before = a.dev.context(repo)
     if before['dirty']:
         raise ValueError('Require a clean checkout')
@@ -23,6 +23,12 @@ def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, re
         if result['evidence_stale']:
             raise ValueError('Stale acceptance evidence')
         todo = [c for c, r in zip(todo, result['criteria'], strict=True) if r['status'] != 'passed']
+    if criterion is not None:
+        if evidence is not None:
+            raise ValueError('Cannot override evidence selection')
+        todo = [item for item in todo if item['id'] == criterion]
+        if len(todo) != 1:
+            raise ValueError('Unknown criterion')
     unmet = todo[0] if todo else None
     condition = unmet['description'] if unmet else 'Check independent and platform gates'
     packet, graph = a.packet_with_graph(spec['task'] + ' ' + condition, base, repo, cache_dir=cache)

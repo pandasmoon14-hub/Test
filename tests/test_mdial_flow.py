@@ -1,0 +1,71 @@
+from pathlib import Path
+import json
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+import myravant_flow as flow
+
+
+@pytest.fixture
+def checkout(tmp_path):
+    repo = tmp_path/'repo'
+    spec = repo/flow.SPEC
+    spec.parent.mkdir(parents=True)
+    shutil.copyfile(flow.a.ROOT/flow.SPEC, spec)
+    (repo/'scripts').mkdir()
+    (repo/'scripts/myravant_assist.py').write_text('def acceptance(): pass\n')
+    (repo/'scripts/myravant_dev.py').write_text('def verify(): pass\n')
+    (repo/flow.a.CATALOG).write_text('{"version":1,"routes":[]}')
+    (repo/'tests').mkdir()
+    for row in flow.a.read_json(spec)['criteria'][:-1]:
+        (repo/row['target'].partition('::')[0]).write_text('def test_example(): assert True\n')
+    (repo/'.gitignore').write_text('__pycache__/\n.pytest_cache/\n')
+    for args in (['init','-q'], ['add','.'], ['-c','user.name=Fixture',
+                 '-c','user.email=fixture@example.invalid','commit','-qm','fixture']):
+        subprocess.run(['git', *args], cwd=repo, check=True)
+    return repo, tmp_path/'state', flow.a.dev.context(repo)['head']
+
+
+def test_live_restart_receipts(checkout):
+    repo, folder, head = checkout
+    def run(**kwargs):
+        return flow.run(folder, 'HEAD', repo=repo, **kwargs)
+    assert run()['executed'] == 0
+    assert run(head=head, reserve=2**62)['status'] == 'insufficient-space'
+    one = run(head=head)
+    assert one['completed'] == ['tooling']
+    two = run(head=head, expected_tip=one['tip'])
+    assert two['completed'] == ['tooling','existing-portability']
+    assert run()['executed'] == 0 and not two['accepted']
+    with pytest.raises(ValueError, match='tip'):
+        run(expected_tip=one['tip'])
+    entry = json.loads((folder/'00.json').read_text())
+    (folder/entry['attempt']/'context/task.json').write_text('{}')
+    with pytest.raises(ValueError, match='changed'):
+        run()
+
+
+def test_stale_scope_and_environment(checkout, monkeypatch):
+    repo, folder, head = checkout
+    with pytest.raises(ValueError, match='revision'):
+        flow.run(folder, 'HEAD', '0'*40, repo=repo)
+    flow.run(folder, 'HEAD', head, reserve=2**62, repo=repo)
+    with monkeypatch.context() as patch:
+        patch.setenv('MYRAVANT_FIXTURE', 'changed')
+        with pytest.raises(ValueError, match='Stale'):
+            flow.run(folder, 'HEAD', repo=repo)
+    (repo/flow.SPEC).write_text('{}')
+    with pytest.raises(ValueError, match='Clean'):
+        flow.run(folder, 'HEAD', repo=repo)
+
+
+def test_missing_predecessor(checkout):
+    repo, folder, head = checkout
+    flow.run(folder, 'HEAD', head, reserve=2**62, repo=repo)
+    (folder/'01.json').write_text('{}')
+    with pytest.raises(ValueError, match='Missing receipt'):
+        flow.run(folder, 'HEAD', repo=repo)

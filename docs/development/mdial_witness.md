@@ -62,3 +62,9 @@ This does not certify a build, confer independent or human acceptance, re-run
 commands or authorize merging. Older archives without these reports can still
 use the individual comparison commands above. No changes to their format or to
 the delivery gates are required.
+
+For first capture, the v1 actor check also requires the named objective and
+predicate sets from the campaign and assessor code. Both repeats must contain
+every field. Duplicate JSON keys are rejected. Reconcile any change to those
+sets before accepting a new capture. A matching field inventory does not prove
+execution or establish independent provenance.

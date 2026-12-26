@@ -31,6 +31,11 @@ is separately governed and excluded unless expressly requested.
    local check command, and report the actual capability limit. A packet is a
    retrieval aid, not permission or a substitute for reading current authority.
 
+For authorized local checks, [resumable portable verification](mdial_operations.md)
+can recover the first open criterion and execute the existing feedback examples.
+Check live authority first. Continue with the ordinary source-bound procedure
+above if the helper is unavailable.
+
 ## Current retrieval leads, not frozen status
 
 - Runtime participation: [issue #548](https://github.com/pandasmoon14-hub/Test/issues/548)
