@@ -59,10 +59,23 @@ def verify_entry(entry, folder, identity, criterion, repo):
         raise ValueError('Missing positive pytest evidence')
     files = {str(p.relative_to(folder)): a.digest(j.regular(p).read_bytes())
              for p in folder.rglob('*') if p.is_file()}
+    required = {'context/' + name for name in ('task.json', 'symbols.json', 'definition.py.txt',
+                                              'packet.json', 'navigation.json')}
+    if not required.issubset(files):
+        raise ValueError('Incomplete context in receipt')
     value = dict(key=criterion['id'], files=files, input=fingerprint(identity))
     if entry is not None and entry != value:
         raise ValueError('Stored evidence or context changed')
     return value
+
+
+def read_record(path):
+    def unique(items):
+        data = dict(items)
+        if len(data) != len(items):
+            raise ValueError('duplicate receipt or identity field')
+        return data
+    return json.loads(j.regular(path).read_bytes(), object_pairs_hook=unique)
 
 
 def recover(directory, identity, spec, repo):
@@ -72,7 +85,11 @@ def recover(directory, identity, spec, repo):
         path = directory/f'{i:02d}.json'
         if not j.present(path):
             break
-        record = a.read_json(j.regular(path))
+        record = read_record(path)
+        if (not isinstance(record, dict) or set(record) != {'previous', 'key', 'attempt', 'result'}
+                or not isinstance(record['result'], dict)
+                or not isinstance(record['attempt'], str)):
+            raise ValueError('Invalid receipt structure')
         if (record['previous'] != tip or record['key'] != criterion['id']
                 or not re.fullmatch(r'job-[a-zA-Z0-9_-]+', record['attempt'])):
             raise ValueError('Wrong run, task or prerequisite')
@@ -101,8 +118,10 @@ def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT
     with j.lock(folder, j.present(folder/'.lock')):
         marker = folder/'identity.json'
         if j.present(marker):
-            if a.read_json(j.regular(marker)) != identity:
+            if read_record(marker) != identity:
                 raise ValueError('Stale source, base or environment')
+        elif any(folder.glob('[0-9][0-9].json')):
+            raise ValueError('Missing identity for stored receipts')
         elif head:
             j.publish(marker, identity)
         done, tip = recover(folder, identity, spec, repo)

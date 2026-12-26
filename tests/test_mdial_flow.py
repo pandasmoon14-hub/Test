@@ -69,3 +69,31 @@ def test_missing_predecessor(checkout):
     (folder/'01.json').write_text('{}')
     with pytest.raises(ValueError, match='Missing receipt'):
         flow.run(folder, 'HEAD', repo=repo)
+
+
+def test_recovery_requires_complete_unambiguous_receipts(checkout):
+    repo, folder, head = checkout
+    flow.run(folder, 'HEAD', head, repo=repo)
+    receipt = folder/'00.json'
+    raw = receipt.read_text()
+    entry = json.loads(raw)
+    task = folder/entry['attempt']/'context/task.json'
+    original = task.read_bytes()
+    task.unlink()
+    receipt.write_text(json.dumps(dict(entry, result=None)))
+    with pytest.raises(ValueError, match='receipt'):
+        flow.run(folder, 'HEAD', repo=repo)
+    missing = json.loads(raw)
+    del missing['result']['files']['context/task.json']
+    receipt.write_text(json.dumps(missing))
+    with pytest.raises(ValueError, match='Incomplete context'):
+        flow.run(folder, 'HEAD', repo=repo)
+    task.write_bytes(original)
+    receipt.write_text('{"result":null,' + raw[1:])
+    with pytest.raises(ValueError, match='duplicate'):
+        flow.run(folder, 'HEAD', repo=repo)
+    receipt.write_text(raw)
+    (folder/'identity.json').unlink()
+    with pytest.raises(ValueError, match='identity'):
+        flow.run(folder, 'HEAD', head, repo=repo)
+    assert not (folder/'identity.json').exists()
