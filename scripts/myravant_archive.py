@@ -6,7 +6,7 @@ import re
 
 import myravant_assist as assist
 import myravant_dev as dev
-from myravant_witness import checked
+from myravant_witness import checked, check_journal
 
 
 def _compare(folder, expected, repo, profile):
@@ -17,6 +17,7 @@ def _compare(folder, expected, repo, profile):
     current = dev.context(repo)
     hashes = {}
     data = json.loads(checked(root, 'verification.json', hashes))
+    check_journal(root, data, hashes)
     source = data['source']
     jobs = dev.retained_commands(repo) if profile == 'retained' else [(None, None)]
     if (data['kind'] != 'local_verification' or data['report_version'] != 1

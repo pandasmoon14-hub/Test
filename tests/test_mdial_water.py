@@ -184,24 +184,9 @@ def test_unresolved_alternative_does_not_choose_a_recipient(tmp_path):
     assert app.water('rinse', 'cleaning brush', 'pouring jug').authoritative_changed
 
 
-def minimize(history, classify, limit=100):
-    """Delete one step at a time. Invalid prerequisites return no defect."""
-    original = classify(history)
-    if not original:
-        raise ValueError('No defect to preserve')
-    for _ in range(limit):
-        for i in range(len(history)):
-            candidate = history[:i] + history[i + 1:]
-            if classify(candidate) == original:
-                history = candidate
-                break
-        else:
-            return history
-    raise TimeoutError('Reduction incomplete')
-
-
 def test_seeded_counterexample_keeps_required_pour_and_same_defect():
     from random import Random
+    from scripts.myravant_reduce import minimize
 
     def classify(history):
         names = ('a', 'b')

@@ -19,6 +19,13 @@ def checked(folder, name, hashes):
     return raw
 
 
+def check_journal(folder, report, hashes):
+    if 'journal_tip' in report or 'journal_sha256' in report:
+        checked(folder, 'journal.json', hashes)
+        if report.get('journal_sha256') != hashes['journal.json']:
+            raise ValueError('Changed execution journal')
+
+
 def witness(directory, repo=dev.ROOT):
     folder = assist.outside(directory, repo)
     hashes = {}
@@ -28,6 +35,7 @@ def witness(directory, repo=dev.ROOT):
             or report['source_unchanged'] is not True or report['all_commands_passed'] is not True
             or report['kind'] != 'local_verification' or report['report_version'] != 1):
         raise ValueError('Stale or failed verification')
+    check_journal(folder, report, hashes)
     mode = report['profile']
     if mode == 'retained':
         jobs = [(Path(script).stem, [sys.executable, script, '--output', str(folder/name)], name)
