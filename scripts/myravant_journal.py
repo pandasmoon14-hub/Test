@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 
 import myravant_dev as dev
 
@@ -188,9 +189,13 @@ def present(path):
     return path.is_symlink() or path.exists()
 
 
-def run(repo, output, resume=False, stop_after=None):
+def run(repo, output, resume=False, stop_after=None, *, seconds=None, reserve=None):
+    if any(n is not None and (type(n) is not int or n < 1)
+           for n in (seconds, reserve, stop_after)):
+        raise ValueError('Positive integer limits required')
+    deadline = None if seconds is None else time.monotonic() + seconds
     repo, folder = Path(repo).resolve(), Path(output).resolve()
-    if folder.is_relative_to(repo) or (stop_after is not None and stop_after < 1):
+    if folder.is_relative_to(repo):
         raise ValueError('Use external evidence and a positive pause interval')
     folder.mkdir(parents=True, exist_ok=True)
     journal, final = folder/'journal.json', folder/'verification.json'
@@ -207,6 +212,13 @@ def run(repo, output, resume=False, stop_after=None):
                 raise ValueError('Altered final verification')
             return 0
         for i in range(start, count):
+            if deadline is not None and time.monotonic() >= deadline:
+                print('Paused before next command at elapsed time limit', flush=True)
+                return 3
+            if reserve and any(shutil.disk_usage(p).free < reserve
+                               for p in (folder, tempfile.gettempdir())):
+                print('Paused before next command at free space limit', flush=True)
+                return 3
             argv, log, report = command(identity, i)
             if state['pending'] is not None:
                 if os.name != 'posix' and not state.get('worker_exited'):

@@ -38,3 +38,28 @@ An assembled verification.json describes local commands only. Preserve platform,
 installed journeys, independent review, blind and human gates. For rollback omit
 both flags and use an empty directory with the original runner. No CI or runtime
 configuration changes are required.
+
+## Resource checks and execution history
+
+Pass positive integers with --seconds and --reserve-bytes to the retained journal.
+Before starting each new command the runner checks elapsed monotonic time and the
+free bytes on both the evidence volume and Python temporary volume. A failed check
+pauses with exit 3, preserving committed receipts. These are admission checks.
+A running command can exceed the time or space threshold. The checks do not meter
+purchased credits, stop other software, or permit any additional model calls.
+
+After a pause, recorded failure or completion, run
+
+```sh
+python scripts/myravant_runs.py ../records --history ../history
+```
+
+Keep this local database separate from evidence. The reader requires the same
+source and environment and takes the exclusive lock. Repeated imports update one
+row per run identity. The reader rejects a shorter or conflicting prefix, loss of
+a previously recorded final report or regression of the failure count. It does
+not authorize execution or replace independent witness custody. Reports count
+successful output and log bytes, successful command time and known failed attempts
+separately. Setup, lost uncommitted attempts and orchestration costs are excluded.
+Discarding the database loses history only. Existing journal evidence remains
+independently verifiable.

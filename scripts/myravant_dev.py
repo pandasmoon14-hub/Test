@@ -169,6 +169,8 @@ def main(argv=None):
     mode.add_argument('--journal', action='store_true', help='start durable retained verification')
     mode.add_argument('--resume', action='store_true', help='revalidate and resume a retained journal')
     checks.add_argument('--stop-after', type=int, help='pause after N new successful commands')
+    checks.add_argument('--seconds', type=int, help='check elapsed time before each journal command')
+    checks.add_argument('--reserve-bytes', type=int, help='minimum free bytes before each command')
     sub.add_parser('list-retained')
     args = parser.parse_args(argv)
     try:
@@ -189,8 +191,9 @@ def main(argv=None):
             if args.profile != 'retained' or args.test_path:
                 raise ValueError('Only the complete retained workflow supports journaling')
             import myravant_journal
-            return myravant_journal.run(ROOT, args.output, args.resume, args.stop_after)
-        if args.stop_after is not None:
+            return myravant_journal.run(ROOT, args.output, args.resume, args.stop_after,
+                                         seconds=args.seconds, reserve=args.reserve_bytes)
+        if any(v is not None for v in (args.stop_after, args.seconds, args.reserve_bytes)):
             raise ValueError('A pause requires --journal or --resume')
         return verify(args.profile, args.output, args.test_path)
     except (OSError, RuntimeError, ValueError) as exc:
