@@ -26,3 +26,17 @@ failure signature, or None for an invalid or successful history. The budget
 counts every evaluation, including initial and final checks. A timeout yields
 no completed result. Water and material mutations are test-only. A result is
 minimal under single-step deletion, with no claim of global shortest length.
+
+## Bounded duration and installed recovery
+
+Run `python scripts/myravant_intervals.py --output ../interval-plan` with a
+new external directory. Review plan.json and compare test_generated_intervals.py
+to the tracked tests file of that name. The normal pytest suite checks byte
+reproducibility, contract and signature drift, and a deliberate lost interruption.
+The plan lists only recognized #546 requests and restart boundaries. The independent
+oracle in tests/mdial_interval_oracle.py checks exact elapsed intervals, receipt
+continuity, assembly progress, evaporation and interruption without false work.
+The installed launcher test separately checks blocked work, recovery and feedback
+across three processes. These are development fixture checks. No other locality,
+canonical rate, generated runtime, human preference or authority is inferred.
+Roll back this extension by removing the generator and its three test files.

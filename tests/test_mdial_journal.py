@@ -169,3 +169,55 @@ def test_wrong_revision(case, monkeypatch):
     with pytest.raises(ValueError, match='revision'):
         j.run(repo, out)
     assert not (out/'verification.json').exists()
+
+
+def test_resource_stops_and_recovered_history(case, monkeypatch):
+    import sqlite3
+    from contextlib import closing
+    import myravant_runs as runs
+    repo, folder = case
+    history = repo.parent/'stats'
+    with pytest.raises(ValueError):
+        j.run(repo, folder, seconds=-1)
+    assert j.run(repo, folder, reserve=2**62) == 3
+    assert not (folder/'calls').exists()
+    assert runs.record(repo, folder, history)['completed'] == 0
+    with monkeypatch.context() as patch:
+        # Patch the journal clock only. Git and subprocess timeouts retain real time.
+        from types import SimpleNamespace
+        patch.setattr(j, 'time', SimpleNamespace(monotonic=iter([10, 11]).__next__))
+        assert j.run(repo, folder, True, seconds=1) == 3
+    assert not (folder/'calls').exists()
+    assert j.run(repo, folder, True, stop_after=1, seconds=60, reserve=1) == 3
+    first = runs.record(repo, folder, history)
+    assert first['completed'] == 1 and first['successful_seconds'] > 0
+    assert first['next_command'].endswith('second.py') and not first['assembled']
+    previous = (folder/'journal.json').read_bytes()
+    assert j.run(repo, folder, True) == 0
+    final = runs.record(repo, folder, history)
+    assert final['assembled'] and final['output_bytes'] > first['output_bytes']
+    assert final == runs.record(repo, folder, history)
+    with closing(sqlite3.connect(history/'retained.sqlite3')) as db:
+        assert db.execute('SELECT count,tip FROM observations').fetchall() == [(2, final['tip'])]
+    (folder/'verification.json').unlink()
+    (folder/'journal.json').write_bytes(previous)
+    with pytest.raises(ValueError, match='Regression'):
+        runs.record(repo, folder, history)
+
+
+def test_measurement_keeps_failures(case):
+    import myravant_runs as runs
+    repo, folder = case
+    history = repo.parent/'stats'
+    (repo.parent/'fail').touch()
+    assert j.run(repo, folder) == 1
+    failed = runs.record(repo, folder, history)
+    assert failed['pending'] == 0 and failed['failed_seconds'] > 0
+    (repo.parent/'fail').unlink()
+    assert j.run(repo, folder, True) == 0
+    assert runs.record(repo, folder, history)['recorded_failures'] == 1
+    with pytest.raises(ValueError):
+        runs.record(repo, folder, folder)
+    (folder/'first.json').unlink()
+    with pytest.raises(ValueError):
+        runs.record(repo, folder, history)
