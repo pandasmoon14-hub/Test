@@ -37,3 +37,28 @@ The original path is used only to reconstruct expected arguments. A report
 in bound_by_runner_only has no recognized independent revision field.
 Partial runs cannot be recovered this way. Review the underlying semantics
 separately. Omit this flag to retain the default full-suite comparison.
+
+## Pair the local profiles and preserve actor evidence
+
+For a full run that produced all three actor campaigns and the separate assessor
+report, run this optional read-only check from the tools checkout. Supply the
+clean source checkout and both previously recorded witness digests. The original
+profiles can come from different environments. Review that difference explicitly.
+
+```sh
+python scripts/myravant_handoff.py --checkout ../source --full ../full --full-pin "$FULL_PIN" --retained ../retained --retained-pin "$RETAINED_PIN"
+```
+
+Review the four original actor reports at capture time and preserve the returned
+digest independently. Repeat the command after relocation with
+`--expected "$HANDOFF_PIN"`. The initial digest binds the actor bytes from that
+point forward. Neither earlier witness authenticates those extra files. The
+helper compares recorded repeats, variant identities, stated predicates and
+limits. It cannot detect an objective omitted from both runs at capture or
+establish that a report came from a genuine execution. Read from stable, trusted
+copies. Preserve the original logs and investigate skips and expected failures.
+
+This does not certify a build, confer independent or human acceptance, re-run
+commands or authorize merging. Older archives without these reports can still
+use the individual comparison commands above. No changes to their format or to
+the delivery gates are required.
