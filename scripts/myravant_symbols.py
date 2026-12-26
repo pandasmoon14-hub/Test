@@ -1,0 +1,155 @@
+"""Resolve direct Python imports without importing or executing project code."""
+import ast
+from collections import Counter
+from importlib.util import resolve_name
+
+import myravant_assist as a
+
+FUNCTION = (ast.FunctionDef, ast.AsyncFunctionDef)
+DEFINITION = (*FUNCTION, ast.ClassDef)
+SCOPE = (*DEFINITION, ast.Lambda, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+
+
+def module_name(path):
+    return path.removeprefix('src/').removesuffix('.py').replace('/', '.').removesuffix('.__init__')
+
+
+def bindings(scope):
+    """Conservative local names, including rebinding later in the same scope."""
+    pending = list(ast.iter_child_nodes(scope))
+    names = Counter()
+    while pending:
+        node = pending.pop()
+        if isinstance(node, DEFINITION):
+            names[node.name] += 1
+        elif isinstance(node, ast.arg):
+            names[node.arg] += 1
+        elif isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+            names[node.id] += 1
+        elif isinstance(node, ast.alias):
+            names[node.asname or node.name.split('.')[0]] += 1
+        elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)):
+            names[node.name] += 1
+        elif isinstance(node, ast.MatchMapping):
+            names[node.rest] += 1
+        if not isinstance(node, SCOPE):
+            pending.extend(ast.iter_child_nodes(node))
+    return names
+
+
+def imports(tree, path, target, symbol, gaps):
+    module = module_name(path)
+    package = module if path.endswith('/__init__.py') else module.rpartition('.')[0]
+    for node in tree.body:
+        if not isinstance(node, (ast.Import, ast.ImportFrom)):
+            continue
+        prefix = ''
+        if isinstance(node, ast.ImportFrom):
+            try:
+                prefix = resolve_name('.'*node.level + (node.module or ''), package)
+            except ImportError:
+                gaps.append([path, node.lineno, 'invalid relative import'])
+                continue
+        for alias in node.names:
+            name = alias.asname or alias.name
+            if alias.name == '*':
+                gaps.append([path, node.lineno, 'wildcard import'])
+            elif prefix == target and alias.name == symbol:
+                yield name, node.lineno
+            elif (prefix + '.' if prefix else '') + alias.name == target:
+                yield name + '.' + symbol, node.lineno
+
+
+def analyze(path, tree, target, symbol, gaps):
+    candidates = list(imports(tree, path, target, symbol, gaps))
+    if module_name(path) == target:
+        candidates.append((symbol, 0))
+    root = bindings(tree)
+    references = []
+    for spelling, line in candidates:
+        key = spelling.split('.')[0]
+        if root[key] != 1 or '*' in root:
+            gaps.append([path, line, 'ambiguous global binding', spelling])
+            continue
+        if line:
+            references.append([path, line, 'import', spelling, ''])
+        stack = [(tree, None, None, '')]
+        while stack:
+            node, parent, outer, scope = stack.pop()
+            if isinstance(node, SCOPE):
+                if not isinstance(node, DEFINITION) or key in bindings(node):
+                    if any(isinstance(n, ast.Name) and n.id == key for n in ast.walk(node)):
+                        gaps.append([path, node.lineno, 'shadowed or implicit scope', spelling])
+                    continue
+                scope = (scope + '.' if scope else '') + node.name
+            if isinstance(node, (ast.Name, ast.Attribute)) and isinstance(node.ctx, ast.Load):
+                if ast.unparse(node) == spelling:
+                    kind = 'call' if isinstance(parent, ast.Call) and parent.func is node else 'read'
+                    if (isinstance(parent, ast.Attribute) and parent.value is node
+                            and isinstance(outer, ast.Call) and outer.func is parent):
+                        references.append([path, node.lineno, 'member_call',
+                                           spelling + '.' + parent.attr, scope])
+                    else:
+                        references.append([path, node.lineno, kind, spelling, scope])
+            stack.extend((child, node, parent, scope) for child in ast.iter_child_nodes(node))
+    return references
+
+
+def writers(node):
+    if not isinstance(node, ast.ClassDef):
+        return []
+    result = []
+    for method in node.body:
+        if not isinstance(method, FUNCTION):
+            continue
+        args = method.args.posonlyargs + method.args.args
+        if not args or args[0].arg != 'self':
+            continue
+        pending = list(method.body)
+        while pending:
+            item = pending.pop()
+            if isinstance(item, SCOPE):
+                continue
+            if (isinstance(item, ast.Attribute) and isinstance(item.ctx, (ast.Store, ast.Del))
+                    and isinstance(item.value, ast.Name) and item.value.id == 'self'):
+                result.append([item.lineno, method.name, item.attr, type(item.ctx).__name__])
+            pending.extend(ast.iter_child_nodes(item))
+    return sorted(result)
+
+
+def resolve(path, symbol, repo=a.ROOT, cache=None):
+    before = a.dev.context(repo)
+    if (before['dirty'] or not path.startswith(('src/', 'scripts/', 'tests/'))
+            or not path.endswith('.py') or not symbol.isidentifier()):
+        raise ValueError('Require clean source and one top-level Python symbol')
+    names = a.tracked(repo)
+    target = module_name(path)
+    if [n for n in names if n.endswith('.py') and module_name(n) == target] != [path]:
+        raise ValueError('Missing or ambiguous module')
+    edges, unavailable = a.import_graph(repo, names, cache)
+    scope = {path} | {caller for caller, dependency in edges if dependency == path}
+    gaps, refs, hashes = [], [], {}
+    for name in sorted(scope):
+        raw = a.source(repo, name, names).read_bytes()
+        hashes[name] = a.digest(raw)
+        tree = ast.parse(raw, filename=name)
+        if name == path:
+            matches = [n for n in tree.body if isinstance(n, DEFINITION) and n.name == symbol]
+            if len(matches) != 1 or bindings(tree)[symbol] != 1:
+                raise ValueError('Need exactly one unambiguous top-level definition')
+            node = matches[0]
+            first = min([node.lineno] + [d.lineno for d in node.decorator_list])
+            definition = [path, first, node.end_lineno, type(node).__name__]
+            writes = writers(node)
+        refs.extend(analyze(name, tree, target, symbol, gaps))
+    if before != a.dev.context(repo):
+        raise ValueError('Source changed while resolving')
+    tests = sorted({p + '::' + s.replace('.', '::') for p, _, kind, _, s in refs
+                    if p.startswith('tests/') and kind in {'call', 'member_call'}
+                    and s.split('.')[-1].startswith('test_')})
+    return dict(head=before['head'], symbol=symbol, definition=definition, references=sorted(refs),
+                possible_receiver_writes=writes, test_nodes=tests, hashes=hashes,
+                gaps=sorted(gaps), unavailable=unavailable, authorized=False,
+                limits=['Direct module imports and explicit loads only. Conditional and local imports, '
+                        're-exports, dynamic dispatch, implicit scopes and indirect mutation may be missing.',
+                        'Check candidate pytest nodes against collection. No inference of write authority.'])
