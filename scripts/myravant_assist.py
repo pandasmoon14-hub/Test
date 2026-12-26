@@ -136,6 +136,27 @@ def publish_facts(path, policy, rows):
         pass  # Optional optimization, including read-only or busy directories.
 
 
+def _module_reader(repo, names):
+    # Resolve the checkout once per pass. Recheck every descendant link.
+    root = Path(repo).resolve()
+
+    def read(name):
+        if os.name != 'posix':
+            return source(repo, name, names).read_bytes()
+        path = root / name
+        if name not in names or not path.is_relative_to(root) or '..' in path.parts:
+            raise ValueError('Unexpected module path')
+        parent = path.parent
+        while parent != root:
+            if parent.is_symlink():
+                raise ValueError('Aliased module directory')
+            parent = parent.parent
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('Expected regular module')
+        return path.read_bytes()
+    return read
+
+
 def import_graph(repo, names, cache_dir=None):
     """Resolve syntax against the current inventory, including unchanged importers."""
     modules = {}
@@ -151,9 +172,10 @@ def import_graph(repo, names, cache_dir=None):
         policy = [IMPORT_POLICY, sys.implementation.name, sys.version, str(Path(repo).resolve())]
         old = load_facts(path, policy)
     edges, unresolved = set(), []
+    read = _module_reader(repo, names)
     for module, name in modules.items():
         try:
-            data = source(repo, name, names).read_bytes()
+            data = read(name)
             key = inputs[name] = digest(data)
             facts = old[key] if key in old else syntax_facts(data)
             rows[key] = facts
@@ -172,8 +194,9 @@ def import_graph(repo, names, cache_dir=None):
                 if target in modules and modules[target] != name:
                     edges.add((name, modules[target]))
     if cache_dir is not None:
+        read = _module_reader(repo, names)
         if names != tracked(repo) or any(
-                digest(source(repo, name, names).read_bytes()) != key for name, key in inputs.items()):
+                digest(read(name)) != key for name, key in inputs.items()):
             raise ValueError('Import inputs changed during collection')
         if rows != old:
             publish_facts(path, policy, rows)

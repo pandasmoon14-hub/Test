@@ -1,5 +1,7 @@
 """Resolve direct Python imports without importing or executing project code."""
 import ast
+import sys
+from pathlib import Path
 from collections import Counter
 from importlib.util import resolve_name
 
@@ -136,10 +138,31 @@ def _resolve(path, symbol, repo, cache, graph):
         raise ValueError('Missing or ambiguous module')
     edges, unavailable = a.import_graph(repo, names, cache) if graph is None else graph
     scope = {path} | {caller for caller, dependency in edges if dependency == path}
-    gaps, refs, hashes = [], [], {}
-    for name in sorted(scope):
+    hashes = {name: a.digest(a.source(repo, name, names).read_bytes()) for name in sorted(scope)}
+    cache_path = None
+    if cache is not None:
+        folder = a.outside(cache, repo)
+        policy = [sys.version, sys.implementation.name, a.digest(Path(__file__).read_bytes()),
+                  a.digest(Path(a.__file__).read_bytes()), str(Path(repo).resolve()), before['head'],
+                  path, symbol, hashes]
+        cache_path = folder/('calls-' + a.digest(a.encoded([path, symbol])) + '.json')
+        if cache_path.is_symlink():
+            raise ValueError('Unsafe symbol cache')
+        try:
+            if cache_path.stat().st_size <= a.MAX_SNAPSHOT:
+                data = a.read_json(cache_path)
+                if data['policy'] == policy and data['digest'] == a.digest(a.encoded([policy, data['rows']])):
+                    definition, writes, refs, gaps = data['rows']
+                    if before != a.dev.context(repo):
+                        raise RuntimeError('Source changed during cache read')
+                    return _result(before, symbol, definition, writes, refs, gaps, hashes, unavailable)
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            pass
+    gaps, refs = [], []
+    for name in hashes:
         raw = a.source(repo, name, names).read_bytes()
-        hashes[name] = a.digest(raw)
+        if a.digest(raw) != hashes[name]:
+            raise ValueError('Changed symbol inputs')
         tree = ast.parse(raw, filename=name)
         if name == path:
             matches = [n for n in tree.body if isinstance(n, DEFINITION) and n.name == symbol]
@@ -152,6 +175,14 @@ def _resolve(path, symbol, repo, cache, graph):
         refs.extend(analyze(name, tree, target, symbol, gaps))
     if before != a.dev.context(repo):
         raise ValueError('Source changed while resolving')
+    if cache_path is not None:
+        facts = [definition, writes, refs, gaps]
+        # The existing publisher uses the key "rows" for its atomic envelope.
+        a.publish_facts(cache_path, policy, facts)
+    return _result(before, symbol, definition, writes, refs, gaps, hashes, unavailable)
+
+
+def _result(before, symbol, definition, writes, refs, gaps, hashes, unavailable):
     tests = sorted({p + '::' + s.replace('.', '::') for p, _, kind, _, s in refs
                     if p.startswith('tests/') and kind in {'call', 'member_call'}
                     and s.split('.')[-1].startswith('test_')})

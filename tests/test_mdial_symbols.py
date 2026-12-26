@@ -111,3 +111,41 @@ def test_repository_bindings(module, symbol, expected):
                and kind in ('call', 'member_call') for _, _, kind, _, name in refs)
     if symbol == 'WaterApplication':
         assert any(row[2:4] == ['member_call', 'WaterApplication.restore'] for row in refs)
+
+
+def test_symbol_cache_recomputes_after_corruption_and_movement(tmp_path, monkeypatch):
+    repo = tmp_path/'fixture'
+    folder = tmp_path/'cache'
+    (repo/'src/pkg').mkdir(parents=True)
+    (repo/'src/pkg/model.py').write_text('def make(): return 1\n')
+    client = repo/'src/pkg/client.py'
+    client.write_text('from .model import make\nmake()\n')
+
+    def commit():
+        for args in (['init', '-q'], ['add', '.'], ['-c','user.name=Test',
+                     '-c','user.email=t@example.invalid','commit','-qm','source']):
+            subprocess.run(['git', *args], cwd=repo, check=True)
+
+    def compute(cache):
+        return symbols.resolve('src/pkg/model.py', 'make', repo, cache)
+
+    commit()
+    first = compute(None)
+    assert compute(folder) == first
+    with monkeypatch.context() as patch:
+        def miss(*args):
+            raise AssertionError('unexpected recalculation')
+        patch.setattr(symbols, 'analyze', miss)
+        assert compute(folder) == first
+    record = next(folder.glob('calls-*.json'))
+    record.write_text('{')
+    assert compute(folder) == first
+    unchanged = record.read_bytes()
+    client.rename(client.with_name('moved.py'))
+    commit()
+    assert compute(folder) == compute(None) != first
+    record.write_bytes(unchanged)
+    client.with_name('moved.py').unlink()
+    commit()
+    assert compute(folder) == compute(None)
+    assert not compute(folder)['references']
