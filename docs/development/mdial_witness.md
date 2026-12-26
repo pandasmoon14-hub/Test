@@ -28,3 +28,12 @@ differ. The comparison covers only verification.json and 00-pytest.log.
 Review campaign artifacts separately. This cannot establish trust in a new
 digest, replace retained checks, authorize another head or certify a run.
 Use the original strict witness command for live verification.
+
+For a complete retained run use the same command with `--profile retained`
+and its own independently preserved digest. The clean checkout supplies the
+ordered retained command list. All logs, JSON reports and verification.json
+must be present under the relocated folder and match the original witness.
+The original path is used only to reconstruct expected arguments. A report
+in bound_by_runner_only has no recognized independent revision field.
+Partial runs cannot be recovered this way. Review the underlying semantics
+separately. Omit this flag to retain the default full-suite comparison.
