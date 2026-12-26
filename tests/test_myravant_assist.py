@@ -255,3 +255,119 @@ def test_catalog_references_and_executable_examples_are_real():
         for example in route['examples']:
             name, node = example['test'].split('::')
             assert 'def ' + node + '(' in (ROOT / name).read_text(), example
+
+
+def test_incremental_graph_tracks_inventory_and_bytes(repo, tmp_path, monkeypatch):
+    cache = tmp_path / 'facts'
+    client = repo / 'src/sample/client.py'
+    target = repo / 'src/sample/next.py'
+    client.write_text('from .next import VALUE\n')
+    original = assist.syntax_facts
+    calls = []
+
+    def collect(data):
+        calls.append(data)
+        return original(data)
+
+    def compare():
+        names = assist.tracked(repo)
+        expected = assist.import_graph(repo, names)
+        calls.clear()
+        assert assist.import_graph(repo, names, cache) == expected
+        return expected
+
+    monkeypatch.setattr(assist, 'syntax_facts', collect)
+    compare()
+    assert calls
+    compare()
+    assert not calls
+    target.write_text('VALUE = 5\n')
+    assert compare()[0] == []  # Untracked
+    git(repo, 'add', '.')
+    assert ('src/sample/client.py', 'src/sample/next.py') in compare()[0]
+    assert calls == [target.read_bytes()]
+    git(repo, 'mv', 'src/sample/next.py', 'src/sample/late.py')
+    assert not compare()[0] and not calls
+    client.write_text('from .late import VALUE\n')
+    assert compare()[0] and calls == [client.read_bytes()]
+    git(repo, 'rm', '-f', 'src/sample/late.py')
+    assert not compare()[0]
+    client.write_text('from !')
+    assert compare()[1] == [dict(path='src/sample/client.py', reason='SyntaxError')]
+    client.write_text('import sample.core')
+    compare()
+    monkeypatch.setattr(assist, 'IMPORT_POLICY', 'upgrade')
+    compare()
+    assert calls
+    snapshot = next(cache.iterdir())
+    snapshot.write_text('{')
+    compare()
+    assert calls
+    before = snapshot.read_bytes()
+    client.write_text('import os')
+    with monkeypatch.context() as patch:
+        def fail(*args):
+            raise OSError('interrupted')
+        patch.setattr(assist.os, 'replace', fail)
+        compare()
+    assert list(cache.iterdir()) == [snapshot] and snapshot.read_bytes() == before
+
+
+def test_cache_paths_drift_and_packet_identity(repo, tmp_path, monkeypatch):
+    cache = tmp_path / 'cache'
+    with pytest.raises(ValueError):
+        assist.packet('water', 'HEAD', repo, cache_dir=repo / 'unsafe')
+    with pytest.raises(RuntimeError):
+        assist.packet('water', 'absent-base', repo, cache_dir=cache)
+    for task in ('water', 'unmatched'):
+        a = assist.packet(task, 'HEAD', repo)
+        b = assist.packet(task, 'HEAD', repo, cache_dir=cache)
+        assert assist.freshness(b, repo)['fresh']
+        assert a.pop('source')['head'] == b.pop('source')['head']
+        assert a == b
+    catalog = repo / assist.CATALOG
+    catalog.write_text(catalog.read_text().replace('water', 'rain'))
+    assert not assist.packet('water', 'HEAD', repo, cache_dir=cache)['routes']
+    path = repo / 'src/sample/core.py'
+    path.write_text('import changed')
+    original = assist.syntax_facts
+
+    def race(data):
+        path.write_text('import other')
+        return original(data)
+
+    monkeypatch.setattr(assist, 'syntax_facts', race)
+    with pytest.raises(ValueError, match='changed'):
+        assist.packet('water', 'HEAD', repo, cache_dir=cache)
+
+
+def test_cache_rejects_symlinks(repo, tmp_path):
+    cache = tmp_path / 'cache'
+    names = assist.tracked(repo)
+    assist.import_graph(repo, names, cache)
+    path = repo / 'src/sample/core.py'
+    path.unlink()
+    try:
+        path.symlink_to(repo / 'AGENTS.md')
+    except OSError:
+        pytest.skip('symlink creation unavailable')
+    assert assist.import_graph(repo, names, cache)[1][0]['reason'] == 'ValueError'
+    snapshot = next(cache.iterdir())
+    snapshot.unlink()
+    snapshot.symlink_to(repo / 'AGENTS.md')
+    with pytest.raises(ValueError):
+        assist.import_graph(repo, names, cache)
+
+
+def test_parallel_readers_and_worktree_isolation(repo, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    cache = tmp_path / 'cache'
+    other = tmp_path / 'other'
+    git(repo, 'worktree', 'add', '--detach', str(other), 'HEAD')
+    (other / 'src/sample/client.py').write_text('import external')
+    names = assist.tracked(repo)
+    expected = [assist.import_graph(root, names) for root in (repo, other)]
+    assert expected[0] != expected[1]
+    with ThreadPoolExecutor(2) as workers:
+        results = workers.map(lambda root: assist.import_graph(root, names, cache), [repo, other] * 3)
+        assert list(results) == expected * 3
