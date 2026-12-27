@@ -137,7 +137,9 @@ def execution_binding(task, spec, *, repo=assist.ROOT, **facts):
     if (status != task.kind or task.criteria != assist.digest(assist.encoded(spec))
             or source['dirty'] or source['head'] != task.revision):
         raise ValueError('Unavailable or stale execution scope')
+    assist.validate_spec(spec, repo)
     return dict(version=1, key=task.key, scope=task.scope(), parents=parents,
+                selection_inputs=assist.selection_inputs(spec, repo),
                 criteria=task.criteria, source=source, root=str(repo),
                 environment=journal.environment(os.environ), runtime=journal.runtime(repo, os.environ))
 

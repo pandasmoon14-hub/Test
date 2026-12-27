@@ -20,7 +20,7 @@ def test_recover_with_checked_logs_and_revocation(tmp_path):
     rev = cp.assist.dev.context(repo)['head']
     target = 'tests/test_fixture.py::test_one'
     specs = [dict(version=1, task=k, criteria=[dict(id='probe', kind='test', description=k,
-              target=target)]) for k in ('first', 'second')]
+              expected_nodes=['tests/test_fixture.py::test_one'], target=target)]) for k in ('first', 'second')]
     tasks = [cp.queue.Task(s['task'], rev, 'test-only', 'verification', (target,), (),
              cp.assist.digest(cp.assist.encoded(s)), needs=('first',) if i else ())
              for i, s in enumerate(specs)]

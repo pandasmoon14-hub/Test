@@ -356,6 +356,12 @@ def validate_spec(spec, repo=ROOT):
             if names is None:
                 names = tracked(repo)
             source(repo, name, names)
+            if 'expected_nodes' in item:
+                nodes = item['expected_nodes']
+                if (not isinstance(nodes, list) or not nodes
+                        or not all(isinstance(n, str) and matches_target(n, target) for n in nodes)
+                        or len(set(nodes)) != len(nodes)):
+                    raise ValueError('Invalid or duplicate expected pytest nodes')
             commands.append(dev.pytest_command(['--', target]))
         elif kind == 'retained':
             script = item.get('target')
@@ -373,43 +379,115 @@ def validate_spec(spec, repo=ROOT):
     return commands
 
 
+OBSERVER = Path(__file__).resolve().with_name('myravant_pytest.py')
+
+
+def matches_target(node, target):
+    return (node.startswith(target.partition('::')[0] + '::')
+            and (node == target or node.startswith(target + '::')
+                 or ('[' not in target and node.startswith(target + '[') and node.endswith(']'))))
+
+
+def selection_inputs(spec, repo):
+    """Fingerprint even ignored selection files. Never import tests while reopening evidence."""
+    from importlib.metadata import version
+    targets = [c['target'] for c in spec['criteria'] if c['kind'] == 'test']
+    if not targets:
+        return None
+    paths = set()
+    for target in targets:
+        file = Path(target.partition('::')[0])
+        paths.add(file)
+        for parent in file.parents:
+            for name in ('conftest.py', 'pytest.ini', '.pytest.ini', 'pyproject.toml',
+                         'setup.cfg', 'tox.ini', 'pytest.toml', '.pytest.toml'):
+                paths.add(parent / name)
+    sources = {}
+    for path in sorted(paths):
+        f = repo/path
+        if f.is_symlink() or not f.resolve().is_relative_to(repo):
+            raise ValueError('Invalid pytest selection input')
+        if f.exists():
+            sources[str(f.resolve())] = digest(f.read_bytes())
+    env = {k:v for k,v in os.environ.items()
+           if k.startswith(('PYTHON', 'PYTEST_', 'MYRAVANT_')) or k in ('PATH', 'VIRTUAL_ENV', 'LANG', 'TZ')}
+    return dict(version=1, root=str(repo), sources=sources, pytest=version('pytest'),
+                environment=digest(encoded(env)), observer=digest(OBSERVER.read_bytes()))
+
+
 def criterion_command(item, command, folder):
     argv = list(command)
     if item['kind'] == 'retained':
         argv[-1] = str(folder / (item['id'] + '.json'))
-    else:
-        argv.insert(argv.index('--'), '--junitxml=' + str(folder / (item['id'] + '.xml')))
-    return argv
+        return argv
+    # Never reuse bytecode from a different checkout or same-size edit.
+    name = item['id']
+    return [sys.executable, '-B', '-X', 'pycache_prefix=' + str(folder/(name+'.cache')),
+            str(OBSERVER), str(folder/(name+'.selection.json')), *argv[3:-2],
+            '--rootdir=.', '--confcutdir=.', '--junitxml=' + str(folder/(name+'.xml')),
+            '--', item['target']]
 
 
-def test_outcome(item, folder):
-    """Positive, complete pytest evidence. An exit code alone also admits all-skipped runs."""
+def artifact(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_nlink != 1:
+        raise ValueError('Missing or aliased pytest evidence')
+    return path.read_bytes()
+
+
+def validated_nodes(item, trace, inputs, bound):
+    """Compare exact identities, including each phase. Counts alone cannot prove coverage."""
+    target = item['target']
+    if not isinstance(trace, dict):
+        raise ValueError('Malformed pytest selection')
+    raw = trace.get('collected')
+    if (not isinstance(raw, list) or not raw
+            or not all(isinstance(n, str) and matches_target(n, target) for n in raw)
+            or len(raw) != len(set(raw))):
+        raise ValueError('Missing, unexpected or duplicate collected nodes')
+    # In a queue proposal only an exact node can stand in for a reviewed inventory.
+    expected = item.get('expected_nodes', [target] if bound else raw)
+    selected = trace.get('selected')
+    if (set(raw) != set(expected) or not isinstance(selected, list)
+            or not all(isinstance(n, str) for n in selected) or sorted(raw) != sorted(selected)):
+        raise ValueError('Approved, collected and selected pytest nodes differ')
+    reports = [[n, phase, 'passed', False] for n in selected for phase in ('setup','call','teardown')]
+    config = trace.get('config')
+    if config is not None and (not isinstance(config, str) or config not in inputs['sources']):
+        raise ValueError('Unbound pytest configuration')
+    required = dict(version=1, pytest=inputs['pytest'], root=inputs['root'], config=config,
+                    targets=[target], collected=raw, selected=selected, deselected=[],
+                    collection_errors=[], started=selected, finished=selected, final=selected,
+                    count=len(selected), failures=0, exit=0, reports=reports)
+    if encoded(trace) != encoded(required):
+        raise ValueError('Incomplete, skipped, deselected or contradictory pytest execution')
+    return selected
+
+
+def test_outcome(item, folder, inputs, bound):
     import xml.etree.ElementTree as ET
     path = folder / (item['id'] + '.xml')
-    if path.is_symlink() or not path.is_file():
-        raise ValueError('Missing pytest report')
-    raw = path.read_bytes()
+    raw = artifact(path)
+    trace = artifact(folder / (item['id'] + '.selection.json'))
+    nodes = validated_nodes(item, dev.strict_json(trace), inputs, bound)
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
         raise ValueError('Invalid pytest report') from exc
     cases = root.findall('./testsuite/testcase')
     suites = root.findall('./testsuite')
-    if (root.tag != 'testsuites' or len(suites) != 1 or not cases
+    if (root.tag != 'testsuites' or len(suites) != 1 or len(cases) != len(nodes)
             or suites[0].get('tests') != str(len(cases))
             or any(suites[0].get(k) != '0' for k in ('errors', 'failures', 'skipped'))
             or any(c.find(k) is not None for c in cases for k in ('skipped','failure','error'))):
-        raise ValueError('Required pytest cases missing, failed, skipped or expected to fail')
-    file, *nodes = item['target'].split('::')
-    expected = '.'.join([file[:-3].replace('/', '.'), *nodes[:-1]])
-    for case in cases:
-        cls, name = case.get('classname', ''), case.get('name', '')
-        if (not name or (cls != expected and not cls.startswith(expected + '.'))
-                or (nodes and name != nodes[-1] and not name.startswith(nodes[-1] + '[')
-                    and cls != expected + '.' + nodes[-1]
-                    and not cls.startswith(expected + '.' + nodes[-1] + '.'))):
-            raise ValueError('Unexpected pytest selection')
-    return dict(file=path.name, sha256=digest(raw), passed=len(cases))
+        raise ValueError('Incomplete pytest XML')
+    for node, case in zip(nodes, cases):
+        base, bracket, parameter = node.partition('[')
+        file, *classes, name = base.split('::')
+        cls = '.'.join([file[:-3].replace('/', '.'), *classes])
+        if case.get('classname') != cls or case.get('name') != name + bracket + parameter:
+            raise ValueError('Unexpected pytest case identity')
+    return dict(file=path.name, sha256=digest(raw), selection_sha256=digest(trace),
+                nodes=nodes, passed=len(cases))
 
 
 def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
@@ -418,6 +496,10 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
     frozen = dev.strict_json(encoded(binding))
     repo = Path(repo).resolve()
     commands = validate_spec(spec, repo)
+    inputs = selection_inputs(spec, repo)
+    if frozen is not None and (frozen.get('selection_inputs') != inputs
+                               or frozen.get('criteria') != digest(encoded(spec))):
+        raise ValueError('Selection changed after authorization')
     output = outside(output, repo)
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
@@ -438,7 +520,11 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
             clock = time.monotonic()
             try:
                 with logfile.open('x', encoding='utf-8') as stream:
-                    proc = subprocess.run(argv, cwd=repo, env=dict(os.environ, PYTHONUTF8='1', PYTEST_ADDOPTS=''),
+                    env = dict(os.environ, PYTHONUTF8='1', PYTEST_ADDOPTS='')
+                    if item['kind'] == 'test':
+                        env.pop('PYTEST_PLUGINS', None)
+                        env['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
+                    proc = subprocess.run(argv, cwd=repo, env=env,
                                           stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
                 code, error = proc.returncode, None
             except subprocess.TimeoutExpired:
@@ -448,7 +534,7 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
             present = item['kind'] != 'retained' or (Path(argv[-1]).is_file() and not Path(argv[-1]).is_symlink())
             if item['kind'] == 'test' and code == 0:
                 try:
-                    result['pytest'] = test_outcome(item, output)
+                    result['pytest'] = test_outcome(item, output, inputs, frozen is not None)
                 except ValueError as exc:
                     error = str(exc)
             if item['kind'] == 'retained' and present and code == 0:
@@ -468,13 +554,15 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
             stopped = result['status'] == 'failed'
         results.append(result)
     after = dev.context(repo)
+    unchanged = before == after and inputs == selection_inputs(spec, repo)
     report = {'version': 1, 'kind': 'task_acceptance', 'task': spec['task'],
               'spec_sha256': digest(encoded(spec)), 'source': before, 'source_after': after,
               'execution_binding': frozen, 'assertions_enabled': True,
-              'source_unchanged': before == after, 'criteria': results,
+              'selection_inputs': inputs, 'source_unchanged': before == after,
+              'selection_unchanged': unchanged, 'criteria': results,
               'all_commands_passed': all(r['status'] == 'passed' for r in results if 'argv' in r)
                                      and any('argv' in r for r in results),
-              'all_criteria_passed': before == after and all(r['status'] == 'passed' for r in results),
+              'all_criteria_passed': unchanged and all(r['status'] == 'passed' for r in results),
               'certified': False, 'limits': LIMITS}
     write_report(output / 'acceptance.json', report, repo)
     return report
@@ -497,9 +585,12 @@ def resume(spec, evidence_path, repo=ROOT):
         raise ValueError('Evidence criteria do not match the specification')
     ran = [r for r in results if 'argv' in r]
     unchanged = encoded(evidence['source']) == encoded(evidence['source_after'])
-    if (evidence.get('source_unchanged') is not unchanged
+    inputs = evidence.get('selection_inputs')
+    stable = evidence.get('selection_unchanged')
+    if (type(stable) is not bool or (stable and not unchanged)
+            or evidence.get('source_unchanged') is not unchanged
             or evidence.get('all_commands_passed') is not (bool(ran) and all(r['status']=='passed' for r in ran))
-            or evidence.get('all_criteria_passed') is not (unchanged and all(r['status']=='passed' for r in results))
+            or evidence.get('all_criteria_passed') is not (stable and all(r['status']=='passed' for r in results))
             or evidence.get('certified') is not False):
         raise ValueError('Contradictory evidence summary')
     for criterion, item, command in zip(spec['criteria'], results, commands):
@@ -524,7 +615,11 @@ def resume(spec, evidence_path, repo=ROOT):
                     or digest(log.read_bytes()) != item['log_sha256']):
                 raise ValueError('Evidence log missing, changed or outside its directory')
             if criterion['kind'] == 'test' and item['status'] == 'passed':
-                if encoded(test_outcome(criterion, evidence_path.parent)) != encoded(item.get('pytest')):
+                if not isinstance(inputs, dict):
+                    raise ValueError('Missing selection inputs')
+                outcome = test_outcome(criterion, evidence_path.parent, inputs,
+                                       evidence.get('execution_binding') is not None)
+                if encoded(outcome) != encoded(item.get('pytest')):
                     raise ValueError('Changed pytest report')
             if criterion['kind'] == 'retained' and item['status'] == 'passed':
                 report = evidence_path.parent / item.get('report', '')
@@ -533,7 +628,7 @@ def resume(spec, evidence_path, repo=ROOT):
                     raise ValueError('Retained report missing or changed')
     current = dev.context(repo)
     fields = ['head', 'tracked_diff_sha256', 'status_porcelain_z']
-    stale = (not evidence['source_unchanged'] or
+    stale = (not stable or inputs != selection_inputs(spec, Path(repo).resolve()) or
              any(evidence['source_after'].get(k) != current.get(k) for k in fields))
     first = next((r for r in results if r['status'] != 'passed'), None)
     return {'version': 1, 'kind': 'task_resume', 'task': spec['task'],

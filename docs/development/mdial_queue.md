@@ -24,3 +24,31 @@ report = assist.acceptance(spec, output, repo=repo, binding=binding)
 After a successful check, refresh the facts and call from_report(task, spec, path, repo=repo, **facts) with the Path to acceptance.json. This calls the existing resume validator. A candidate record alone confers no acceptance.
 
 Only the trusted coordinator may attest a record. Recheck the original spec, retained report and logs, authorized execution provenance, source, parent fingerprints and revocations on every snapshot. Remove invalid fingerprints. A hash cannot establish provenance. Never take approved or verified from a worker. This library has no authenticated service boundary. New evidence for any predecessor invalidates prior downstream receipts and active returns. Reclaim only after expiry or valid release. Roll back by disabling the queue, never by importing v2 evidence into v1.
+
+## Approve the test selection
+
+A queue proposal requires exact pytest node IDs fixed by the reviewed criterion.
+A single exact target such as `tests/test_pair.py::test_pair[left]` is sufficient
+for one parameter. For a file, class or expanded function, include the complete
+reviewed inventory in the spec before computing Task.criteria and approving
+the scope. For example, the following criterion requires both parameters.
+
+```json
+{"id":"pair","kind":"test","description":"Check both cases",
+ "target":"tests/test_pair.py::test_pair",
+ "expected_nodes":["tests/test_pair.py::test_pair[left]","tests/test_pair.py::test_pair[right]"]}
+```
+
+Inspect discovery with `python -m pytest --collect-only -q -o addopts= -- tests/test_pair.py`
+in the trusted checkout. Check the inventory against the contract, parameters,
+fixtures, hooks, configuration and external data. A collector can omit cases
+before it reports any items. Never approve a list just because the worker
+reported it. Use separate exact criteria for multiple focused subsets. A
+shorter list on a broad target does not authorize filtering. Review and
+reapprove changes to the inventory or its inputs.
+
+Keep each .selection.json file with its XML, log and acceptance.json. Recovery
+compares the saved records, original argv, scope and current input hashes
+without running any collected code. Preserve verified historical records
+using the original checkout, tools and pins. Evidence predating these traces
+cannot qualify a new proposal. Do not backfill missing fields.

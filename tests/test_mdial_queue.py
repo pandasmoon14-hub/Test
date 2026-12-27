@@ -187,7 +187,7 @@ def test_real_report_requires_attestation_and_intact_log(tmp_path):
                  'user.email=test@example.invalid', 'commit', '-m', 'fixture')]:
         subprocess.run(['git', *args], cwd=repo, check=True)
     spec = dict(version=1, task='verify', criteria=[dict(id='ok', description='probe',
-                kind='test', target='tests/test_ok.py')])
+                kind='test', expected_nodes=['tests/test_ok.py::test_ok'], target='tests/test_ok.py')])
     output = tmp_path / 'out'
     sha = q.assist.dev.context(repo)['head']
     task = replace(A, revision=sha, criteria=q.assist.digest(q.assist.encoded(spec)))

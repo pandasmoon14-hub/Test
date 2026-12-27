@@ -44,6 +44,8 @@ def job(repo, name='test_pair'):
     test = 'tests/test_check.py::' + name
     spec = dict(version=1, task='review', criteria=[dict(id='node', description='exercise',
                 kind='test', target=test)])
+    if name == 'test_pair':
+        spec['criteria'][0]['expected_nodes'] = [test + '[1]', test + '[2]']
     task = q.Task('child', a.dev.context(repo)['head'], 'review', 'verification',
                   (test,), (), a.digest(a.encoded(spec)))
     return task, spec
