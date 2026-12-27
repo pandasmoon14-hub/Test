@@ -40,6 +40,9 @@ def bindings(scope):
 
 
 def imports(tree, path, target, symbol, gaps):
+    targets = {target}
+    if path.startswith(('scripts/', 'tests/')) and target.startswith('scripts.') and target.count('.') == 1:
+        targets.add(target.partition('.')[2])
     module = module_name(path)
     package = module if path.endswith('/__init__.py') else module.rpartition('.')[0]
     for node in tree.body:
@@ -56,9 +59,9 @@ def imports(tree, path, target, symbol, gaps):
             name = alias.asname or alias.name
             if alias.name == '*':
                 gaps.append([path, node.lineno, 'wildcard import'])
-            elif prefix == target and alias.name == symbol:
+            elif prefix in targets and alias.name == symbol:
                 yield name, node.lineno
-            elif (prefix + '.' if prefix else '') + alias.name == target:
+            elif (prefix + '.' if prefix else '') + alias.name in targets:
                 yield name + '.' + symbol, node.lineno
 
 

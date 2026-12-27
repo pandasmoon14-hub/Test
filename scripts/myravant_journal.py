@@ -137,7 +137,7 @@ def receipt(identity, i, step, previous):
             if os.name == 'posix':
                 os.fsync(stream.fileno())
         hashes[path.name] = digest(raw)
-    data = json.loads(raw)
+    data = dev.strict_json(raw)
     if not isinstance(data, dict) or not data:
         raise ValueError('Invalid retained report')
     for key in ('source_sha', 'repository_sha', 'source'):
@@ -157,9 +157,57 @@ def snapshot(state):
     return dict(state=state, checksum=digest(encode(state)))
 
 
+def failed_files(folder, state):
+    """Verify the archived attempt names and bytes, including after relocation."""
+    hashes = {}
+    for failure in state['failures']:
+        index, archive = failure.get('index'), failure.get('attempt')
+        if (type(index) is not int or not 0 <= index < len(state['identity']['jobs'])
+                or not isinstance(archive, str) or not re.fullmatch(f'attempt-{index:02d}-[a-zA-Z0-9_-]+', archive)):
+            raise ValueError('Unbound failure history')
+        directory = folder/archive
+        if directory.is_symlink() or not directory.is_dir():
+            raise ValueError('Missing failure archive')
+        script, output = state['identity']['jobs'][index]
+        log = f'{index:02d}-{Path(script).stem}.log'
+        expected = {log} | ({output} if failure['output_present'] else set())
+        if (set(failure['hashes']) != expected
+                or failure['log'].replace(chr(92), '/').rsplit('/',2)[-2:] != [archive,log]):
+            raise ValueError('Inconsistent failure archive')
+        for name in expected:
+            if not re.fullmatch(r'[a-zA-Z0-9_.-]+', name) or name in ('.', '..'):
+                raise ValueError('Invalid failure artifact')
+            key = archive + '/' + name
+            actual = digest(regular(directory/name).read_bytes())
+            if actual != failure['hashes'][name] or key in hashes:
+                raise ValueError('Missing or changed failed attempt')
+            hashes[key] = actual
+    return hashes
+
+
+def archive_failure(folder, index, step, log, output):
+    # Remain pending through the moves. A crash leaves an uncommitted attempt,
+    # never a new successful receipt or a reference to the next attempt's log.
+    archive = Path(tempfile.mkdtemp(dir=folder, prefix=f'attempt-{index:02d}-'))
+    hashes = {}
+    for path in [log] + ([output] if step['output_present'] else []):
+        target = regular(path).rename(archive/path.name)
+        with target.open('rb') as stream:
+            hashes[path.name] = digest(stream.read())
+            if os.name == 'posix':
+                os.fsync(stream.fileno())
+    sync_dir(archive)
+    sync_dir(folder)
+    return dict(step, index=index, attempt=archive.name, log=str(archive/log.name), hashes=hashes)
+
+
 def validate(path, identity):
-    wrapper = json.loads(regular(path).read_bytes())
+    raw = regular(path).read_bytes()
+    wrapper = dev.strict_json(raw)
     state = wrapper['state']
+    if raw != encode(snapshot(state)):
+        raise ValueError('Noncanonical or altered journal')
+    failed_files(path.parent, state)
     if wrapper['checksum'] != digest(encode(state)) or state['identity'] != identity:
         raise ValueError('Changed journal, source or environment')
     previous = digest(encode(identity))
@@ -193,6 +241,7 @@ def present(path):
 
 
 def run(repo, output, resume=False, stop_after=None, *, seconds=None, reserve=None):
+    dev.require_assertions()
     if any(n is not None and (type(n) is not int or n < 1)
            for n in (seconds, reserve, stop_after)):
         raise ValueError('Positive integer limits required')
@@ -226,11 +275,12 @@ def run(repo, output, resume=False, stop_after=None, *, seconds=None, reserve=No
             if state['pending'] is not None:
                 if os.name != 'posix' and not state.get('worker_exited'):
                     raise ValueError('Unconfirmed worker exit on Windows. Start fresh.')
-                archive = Path(tempfile.mkdtemp(dir=folder, prefix=f'attempt-{i:02d}-'))
-                for path in (log, report):
-                    if present(path):
+                leftovers = [path for path in (log, report) if present(path)]
+                if leftovers:
+                    archive = Path(tempfile.mkdtemp(dir=folder, prefix=f'attempt-{i:02d}-'))
+                    for path in leftovers:
                         regular(path).rename(archive/path.name)
-                sync_dir(archive)
+                    sync_dir(archive)
             elif present(log) or present(report):
                 raise ValueError('Unexpected pre-existing command evidence')
             state['worker_exited'] = False
@@ -244,7 +294,7 @@ def run(repo, output, resume=False, stop_after=None, *, seconds=None, reserve=No
                 raise ValueError('Changed source or environment during verification')
             if step['exit_code'] or not step['output_present']:
                 state['worker_exited'] = True
-                state['failures'].append(step)
+                state['failures'].append(archive_failure(folder, i, step, log, report))
                 save(journal, state)
                 return 1
             item = receipt(identity, i, step, previous)

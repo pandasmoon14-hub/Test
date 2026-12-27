@@ -54,8 +54,10 @@ digest independently. Repeat the command after relocation with
 `--expected "$HANDOFF_PIN"`. The initial digest binds the actor bytes from that
 point forward. Neither earlier witness authenticates those extra files. The
 helper compares recorded repeats, variant identities, stated predicates and
-limits. It cannot detect an objective omitted from both runs at capture or
-establish that a report came from a genuine execution. Read from stable, trusted
+limits. It checks the required v1 fields, nested revision and completion,
+save and restart continuity, repeated traces and final digests. The initial
+arrival observation can change state before the first command. These checks
+cannot establish that a report came from a genuine execution. Read from stable, trusted
 copies. Preserve the original logs and investigate skips and expected failures.
 
 This does not certify a build, confer independent or human acceptance, re-run

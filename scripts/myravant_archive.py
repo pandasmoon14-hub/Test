@@ -16,7 +16,7 @@ def _compare(folder, expected, repo, profile):
     root = assist.outside(folder, repo)
     current = dev.context(repo)
     hashes = {}
-    data = json.loads(checked(root, 'verification.json', hashes))
+    data = dev.strict_json(checked(root, 'verification.json', hashes))
     check_journal(root, data, hashes)
     source = data['source']
     jobs = dev.retained_commands(repo) if profile == 'retained' else [(None, None)]
@@ -48,7 +48,7 @@ def _compare(folder, expected, repo, profile):
             raise ValueError('Unexpected original command')
         log = checked(root, name, hashes)
         if output is not None:
-            result = json.loads(checked(root, output, hashes))
+            result = dev.strict_json(checked(root, output, hashes))
             if step['output_present'] is not True or not isinstance(result, dict) or not result:
                 raise ValueError('Missing report')
             revisions = [result[k] for k in ('source_sha', 'repository_sha') if k in result]

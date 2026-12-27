@@ -34,7 +34,8 @@ def test_recover_with_checked_logs_and_revocation(tmp_path):
         facts, errors = restore()
         assert not errors and cp.queue.ready(tasks, **facts) == [task]
         directory = tmp_path / task.key
-        cp.assist.acceptance(spec, directory, repo, timeout=30)
+        binding = cp.queue.execution_binding(task, spec, repo=repo, **facts)
+        cp.assist.acceptance(spec, directory, repo, timeout=30, binding=binding)
         path = directory / 'proposal.json'
         stamp = cp.checkpoint(task, spec, directory/'acceptance.json', path, repo=repo, **facts)
         entries.append((task.key, spec, path))

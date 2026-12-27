@@ -7,6 +7,11 @@ from myravant_review import compact
 from myravant_symbols import _resolve
 
 
+def compact_source(repo, path):
+    data = a.source(repo, path).read_bytes()
+    return [a.digest(data), len(data), len(data.splitlines())]
+
+
 def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, repo=a.ROOT, criterion=None):
     before = a.dev.context(repo)
     if before['dirty']:
@@ -31,7 +36,9 @@ def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, re
             raise ValueError('Unknown criterion')
     unmet = todo[0] if todo else None
     condition = unmet['description'] if unmet else 'Check independent and platform gates'
-    packet, graph = a.packet_with_graph(spec['task'] + ' ' + condition, base, repo, cache_dir=cache)
+    target = unmet['target'] if unmet and unmet['kind']=='test' else None
+    packet, graph = a.packet_with_graph(spec['task'] + ' ' + condition, base, repo,
+                                        cache_dir=cache, target=target)
     nav = compact(packet, condition, repo)
     facts = _resolve(path, symbol, repo, cache, graph)
     _, start, end, _ = facts['definition']
@@ -44,6 +51,24 @@ def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, re
     if before != a.dev.context(repo) or a.digest(data) != facts['hashes'][path]:
         raise ValueError('Source drift')
     calls = [row for row in facts['references'] if row[2] in {'call', 'member_call'}]
+    tests = list(facts['test_nodes'])
+    missing = []
+    if target:
+        file = target.partition('::')[0]
+        if file not in nav['sha256_bytes_lines']:
+            nav['sha256_bytes_lines'][file] = compact_source(repo, file)
+        nav['required_test'] = target
+        if target in tests:
+            tests = [target] + [node for node in tests if node != target]
+        if not any(file in r['tests'] or any(x['test']==target for x in r['examples'])
+                   for r in packet['routes']):
+            missing.append('No registered test route for ' + target)
+        if not any(node == target or node.startswith(target + '::') for node in tests):
+            missing.append('Direct call from selected test to subject unconfirmed')
+    missing.extend('Missing source: ' + name for name, value in nav['sha256_bytes_lines'].items()
+                   if value is None)
+    if before != a.dev.context(repo):
+        raise ValueError('Task sources changed')
     view = dict(version=1, head=before['head'], base=nav['base'], task=spec['task'],
                 condition=unmet, next_step=condition, remaining=[c['id'] for c in todo],
                 criteria=spec_path, criteria_sha256=a.digest(a.encoded(spec)),
@@ -51,9 +76,10 @@ def compile_task(spec_path, path, symbol, base, *, evidence=None, cache=None, re
                 authority_reference_unverified=spec.get('authorization_reference'),
                 permitted_writes=None, defined=facts['definition'], symbol=symbol,
                 file_sha256=a.digest(data), definition_sha256=a.digest(text.encode()), calls=calls[:12], call_count=len(calls),
-                tests=facts['test_nodes'][:12], test_count=len(facts['test_nodes']),
+                required_test=target, tests=tests[:12], test_count=len(tests),
                 routes=[r['id'] for r in packet['routes']],
-                gaps=len(facts['gaps']) + len(facts['unavailable']),
+                gaps=len(facts['gaps']) + len(facts['unavailable']) + len(missing),
+                unresolved=missing,
                 expansion=['definition.py.txt', 'symbols.json', 'packet.json', 'navigation.json'],
                 limits=facts['limits'] + nav['missing'], certified=False)
     return view, text, facts, packet, nav

@@ -17,3 +17,7 @@ Gross and net workload divide all recorded work by accepted outputs. Net include
 Only confirmatory phase with sampling set to independent-serial-pairs, the original queue MIX, unique clusters, contiguous serial clocks and all quality and acceptance results passing can produce experimental bounds. 10,000 paired draws within categories use seed 627 and the 250th ordered value for each one-sided lower bound. This conservatively splits 5% between two metric families. Throughput thresholds are nested. Small strata and dependence can invalidate coverage. The screen cannot authenticate references, randomization, blinding, workload completeness or independent review. Submit those and the sampling assumptions to an independent reviewer. No approval or certification follows from the output.
 
 For repeated direct symbol resolution use the existing optional external cache directory. Results are disposable local hints. Omit caching for a fresh parse or after suspected tampering. The digest catches corruption but a writer controlling the cache can replace it. Keep trusted caches private. Revert this draft or omit the analyzer and cache to return to the parent workflow. No runtime migration is needed.
+
+Compare workload reductions only when both arms meet quality requirements and
+accept the same nonempty set of case IDs. Otherwise inspect arm costs and rates
+separately. Partial matches cannot qualify the confirmatory bounds.

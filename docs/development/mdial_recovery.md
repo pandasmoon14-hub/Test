@@ -63,3 +63,9 @@ successful output and log bytes, successful command time and known failed attemp
 separately. Setup, lost uncommitted attempts and orchestration costs are excluded.
 Discarding the database loses history only. Existing journal evidence remains
 independently verifiable.
+
+Run with Python assertions enabled in the coordinator and children. Each recorded
+failure retains its log and any partial output under its own attempt directory.
+Preserve those directories through retries and relocation. Resume and witnessing
+reject missing or altered bytes. Keep legacy journals with unbound failures for
+inspection and start a fresh run if new evidence is required.

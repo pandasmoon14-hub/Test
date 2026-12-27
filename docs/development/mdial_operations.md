@@ -78,3 +78,9 @@ or prerequisite blocks the dependent change. Continue other authorized work.
 
 Without a shell, use the linked feedback procedure to retrieve current sources
 and the open condition. Leave executions and external observations pending.
+
+Run checks with Python assertions enabled. Each required pytest target needs at
+least one passing case, with no skips, expected failures, failures or errors.
+Preserve the generated XML alongside the logs. Reopen earlier feedback using
+its original tooling. For new checks use a fresh directory and the current SHA.
+A coordinator proposal also requires a [pre-execution binding](mdial_queue.md).

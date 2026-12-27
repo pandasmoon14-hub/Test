@@ -1,7 +1,6 @@
 """Verify a full or retained run against the current clean checkout and pinned witness."""
 import argparse
 import hashlib
-import json
 from pathlib import Path
 import re
 import sys
@@ -21,16 +20,19 @@ def checked(folder, name, hashes):
 
 def check_journal(folder, report, hashes):
     if 'journal_tip' in report or 'journal_sha256' in report:
-        checked(folder, 'journal.json', hashes)
+        from myravant_journal import failed_files
+        raw = checked(folder, 'journal.json', hashes)
         if report.get('journal_sha256') != hashes['journal.json']:
             raise ValueError('Changed execution journal')
+        hashes.update(failed_files(folder, dev.strict_json(raw)['state']))
 
 
 def witness(directory, repo=dev.ROOT):
+    dev.require_assertions()
     folder = assist.outside(directory, repo)
     hashes = {}
     source = dev.context(repo)
-    report = json.loads(checked(folder, 'verification.json', hashes))
+    report = dev.strict_json(checked(folder, 'verification.json', hashes))
     if (source['dirty'] or report['source'] != source or report['source_after'] != source
             or report['source_unchanged'] is not True or report['all_commands_passed'] is not True
             or report['kind'] != 'local_verification' or report['report_version'] != 1):
@@ -57,7 +59,7 @@ def witness(directory, repo=dev.ROOT):
             if not re.search(rb'\b[1-9][0-9]* passed\b', raw):
                 raise ValueError('Missing pytest summary')
             continue
-        result = json.loads(checked(folder, name, hashes))
+        result = dev.strict_json(checked(folder, name, hashes))
         if step['output_present'] is not True or not isinstance(result, dict) or not result:
             raise ValueError('Missing report')
         revisions = [result[key] for key in ('source_sha', 'repository_sha') if key in result]

@@ -19,7 +19,7 @@ SUBJECTS = {
     'tooling': ('scripts/myravant_assist.py', 'acceptance'),
     'existing-portability': ('scripts/myravant_dev.py', 'verify'),
     'water-example': ('src/astra_runtime/myravant_water_application.py', 'WaterApplication'),
-    'material-example': ('src/astra_runtime/myravant_material_application.py', 'parse_material'),
+    'material-example': ('src/astra_runtime/myravant_material_application.py', 'MaterialApplication'),
     'time-example': ('src/astra_runtime/myravant_timed_application.py', 'TimedApplication'),
     'interface-example': ('src/astra_runtime/myravant_terminal.py', 'parse_terminal_command'),
 }
@@ -60,7 +60,7 @@ def verify_entry(entry, folder, identity, criterion, repo):
     if (report['evidence_stale'] or saved['source'] != identity['source']
             or saved['source_after'] != saved['source'] or row['status'] != 'passed'
             or row.get('error') is not None or row['log'] != criterion['id']+'.log'
-            or not re.search(rb'\b[1-9]\d* passed\b', (check.parent/row['log']).read_bytes())):
+            or saved.get('all_criteria_passed') is not True or not row.get('pytest')):
         raise ValueError('Missing positive pytest evidence')
     files = {artifact_key(folder, p): a.digest(j.regular(p).read_bytes())
              for p in folder.rglob('*') if p.is_file()}
@@ -110,6 +110,8 @@ def recover(directory, identity, spec, repo):
 
 
 def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT, expected_tip=None):
+    if head is not None:
+        a.dev.require_assertions()
     repo = Path(repo).resolve()
     folder = a.outside(directory, repo)
     if not (1 <= limit <= 6 and 1 <= seconds <= 600 and reserve >= 0):

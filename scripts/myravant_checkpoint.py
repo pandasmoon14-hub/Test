@@ -1,7 +1,6 @@
 """Local, manually invoked review evidence. No dispatch or automatic attestation."""
 from dataclasses import asdict
 from pathlib import Path
-import json
 
 import myravant_assist as assist
 import myravant_queue as queue
@@ -48,7 +47,7 @@ def recover(definitions, approved, reviewed, entries, *, repo=assist.ROOT, resou
             assist.outside(path, repo)
             record = queue.from_report(task, spec, path.parent / 'acceptance.json',
                                        repo=repo, **facts)
-            if assist.encoded(json.loads(path.read_bytes())) != assist.encoded(
+            if assist.encoded(assist.read_json(path)) != assist.encoded(
                     dict(version=1, record=asdict(record))):
                 raise ValueError('Proposal changed')
             fingerprint = record.fingerprint()

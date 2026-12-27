@@ -189,10 +189,11 @@ def test_real_report_requires_attestation_and_intact_log(tmp_path):
     spec = dict(version=1, task='verify', criteria=[dict(id='ok', description='probe',
                 kind='test', target='tests/test_ok.py')])
     output = tmp_path / 'out'
-    report = q.assist.acceptance(spec, output, repo)
-    sha = report['source']['head']
+    sha = q.assist.dev.context(repo)['head']
     task = replace(A, revision=sha, criteria=q.assist.digest(q.assist.encoded(spec)))
     facts = dict(snapshot((task,)), current=sha)
+    binding = q.execution_binding(task, spec, repo=repo, **facts)
+    q.assist.acceptance(spec, output, repo, binding=binding)
     path = output / 'acceptance.json'
     record = q.from_report(task, spec, path, repo=repo, **facts)
     assert q.state(task, **dict(facts, accepted=(record,))) == task.kind

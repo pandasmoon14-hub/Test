@@ -14,6 +14,13 @@ Drain old leases and retire v1 workers before switching. Old (key, SHA) pairs ar
 
 Use a clean pinned checkout. Set the required Task.criteria to assist.digest(assist.encoded(spec)) for the exact reviewed specification. The scope includes that digest, the revision, authority, kind, declarations and sorted prerequisite keys. Include versioned authority inputs and any execution settings in the declarations. Reapprove the new scope independently.
 
-Pass definitions as a tuple of current tasks, current as the pinned SHA, approved as reviewed scope digests, resources as a Boolean, accepted as a tuple of Acceptance records and verified as independently validated record fingerprints. Supply immutable coordinator snapshots to state, ready, claim and release. Reject ambiguous snapshots. After a successful check, call from_report(task, spec, path, **facts) with the Path to acceptance.json. This calls the existing resume validator. A candidate record alone confers no acceptance.
+Pass definitions as a tuple of current tasks, current as the pinned SHA, approved as reviewed scope digests, resources as a Boolean, accepted as a tuple of Acceptance records and verified as independently validated record fingerprints. Supply immutable coordinator snapshots to state, ready, claim and release. Reject ambiguous snapshots. Before launching any job, obtain the binding in the trusted coordinator and pass it to the runner. Keep the checkout, environment, installed runtime and facts stable. For example, with the modules imported as queue and assist, run
+
+```python
+binding = queue.execution_binding(task, spec, repo=repo, **facts)
+report = assist.acceptance(spec, output, repo=repo, binding=binding)
+```
+
+After a successful check, refresh the facts and call from_report(task, spec, path, repo=repo, **facts) with the Path to acceptance.json. This calls the existing resume validator. A candidate record alone confers no acceptance.
 
 Only the trusted coordinator may attest a record. Recheck the original spec, retained report and logs, authorized execution provenance, source, parent fingerprints and revocations on every snapshot. Remove invalid fingerprints. A hash cannot establish provenance. Never take approved or verified from a worker. This library has no authenticated service boundary. New evidence for any predecessor invalidates prior downstream receipts and active returns. Reclaim only after expiry or valid release. Roll back by disabling the queue, never by importing v2 evidence into v1.

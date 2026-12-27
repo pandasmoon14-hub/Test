@@ -1,6 +1,7 @@
 """Compare pinned local profiles and bind the four actor reports for relocation."""
 import argparse
 import json
+import re
 from pathlib import Path
 
 import myravant_archive as archive
@@ -67,7 +68,70 @@ def require(ok, label):
         raise ValueError('Invalid handoff evidence: ' + label)
 
 
-def repeats(report, field, expected):
+def state_digest(value):
+    require(isinstance(value, str) and re.fullmatch('[a-f0-9]{64}', value), 'state digest')
+    return value
+
+
+def installed(stages, head):
+    previous = None
+    for stage in stages:
+        rows = stage['records']
+        require(isinstance(rows, list) and len(rows) >= 3, 'empty session')
+        header, end = rows[0], rows[-1]
+        require(header['record_type']=='session_start' and header['repository_sha']==head
+                and header['restore_performed'] is (previous is not None)
+                and end['record_type']=='session_end' and end['evidence_complete'] is True
+                and header['session_id'] and all(r['session_id']==header['session_id'] for r in rows),
+                'incomplete or mixed session')
+        initial = state_digest(header['initial_state_digest'])
+        require(previous is None or initial == previous, 'restart changed state')
+        # The terminal records an automatic arrival observation AFTER its header.
+        # Compare the restored state to the header, then chain recorded interactions.
+        last = state_digest(rows[1]['pre_state_digest'])
+        commands = []
+        for row in rows[1:-1]:
+            require(row['record_type']=='interaction' and row['pre_state_digest']==last,
+                    'interaction discontinuity')
+            last = state_digest(row['post_state_digest'])
+            commands.append(row['raw_player_input'].strip())
+        declared = stage['commands']
+        require(isinstance(declared, list) and declared, 'missing commands')
+        expanded = []
+        for command in declared:
+            # The v1 campaigns issue two-step waits, each with two trace records.
+            expanded.extend([command] * (2 if command == 'wait 2 steps' else 1))
+        require(commands == expanded + ['save'], 'command mismatch')
+        require(last == end['final_state_digest'] == stage['restored_digest'], 'restore digest')
+        previous = last
+    return previous
+
+
+def assessed(commands):
+    last, tick = None, 0
+    for step in commands:
+        if 'restart_verified_digest' in step:
+            require(last is not None and step == {'restart_verified_digest':last}, 'assessor restart')
+            continue
+        require(isinstance(step.get('method'),str) and step['method']
+                and type(step.get('tick_before')) is int and step['tick_before']==tick
+                and type(step.get('tick_after')) is int and step['tick_after'] in (tick,tick+1),
+                'assessor continuity')
+        tick, last = step['tick_after'], state_digest(step['digest'])
+    require(any('restart_verified_digest' in step for step in commands), 'missing assessor restart')
+    return last
+
+
+def trace(run):
+    stages = run.get('stages', run.get('commands'))
+    if 'records' not in stages[0]:
+        return stages
+    return [(s['commands'], s['restored_digest'],
+             [(r['pre_state_digest'], r['post_state_digest']) for r in s['records'][1:-1]])
+            for s in stages]
+
+
+def repeats(report, field, expected, head):
     runs = report['repeats']
     require(isinstance(runs, list) and len(runs) == 2, 'repeat count')
     for run in runs:
@@ -80,11 +144,16 @@ def repeats(report, field, expected):
         if field == 'objectives':
             require(run['kind'] == expected and isinstance(run['stages'], list)
                     and len(run['stages']) > 1, 'campaign')
+            last = installed(run['stages'],head)
         else:
             require(assist.encoded(run['variant']) == assist.encoded(expected)
                     and isinstance(run['commands'], list) and run['commands'], 'variant')
+            last = (installed(run['commands'],head) if 'surface' in expected
+                    else assessed(run['commands']))
+        require(last == run['final_digest'], 'final digest')
     require(runs[0]['final_digest'] == runs[1]['final_digest']
-            and runs[0][field] == runs[1][field], 'repeat drift')
+            and runs[0][field] == runs[1][field]
+            and assist.encoded(trace(runs[0])) == assist.encoded(trace(runs[1])), 'repeat drift')
 
 
 def actors(root, head):
@@ -100,14 +169,14 @@ def actors(root, head):
                 and doc['implementation_authored'] is True
                 and doc['not_blind_or_human_acceptance'] is True
                 and type(doc['repeat_count']) is int and doc['repeat_count'] == 2, name)
-        repeats(doc, 'objectives', kind)
+        repeats(doc, 'objectives', kind, head)
     doc = json.loads(checked(root, 'actor-assessor.json', hashes), object_pairs_hook=unique_fields)
     require(doc['repository_sha'] == head and doc['schema'] == 'myravant.actor-separate-assessment.v1'
             and doc['all_executed_predicates_passed'] is True
             and isinstance(doc['limits'], list) and doc['limits']
             and len(doc['execution']) == len(VARIANTS), 'assessor')
     for case, variant in zip(doc['execution'], VARIANTS, strict=True):
-        repeats(case, 'predicates', variant)
+        repeats(case, 'predicates', variant, head)
     return hashes, doc['limits']
 
 

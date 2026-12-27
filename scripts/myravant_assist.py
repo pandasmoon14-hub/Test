@@ -38,7 +38,7 @@ def encoded(value):
 
 
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding='utf-8'))
+    return dev.strict_json(Path(path).read_bytes())
 
 
 def tracked(repo):
@@ -204,8 +204,18 @@ def import_graph(repo, names, cache_dir=None):
                     prefix = '.'.join(parts[:len(parts) - level + 1] + ([prefix] if prefix else []))
                 targets = [prefix, *[prefix + '.' + alias for alias in aliases]]
             for target in targets:
-                if target in modules and modules[target] != name:
-                    edges.add((name, modules[target]))
+                candidates = [target]
+                if name.startswith(('scripts/', 'tests/')) and '.' not in target:
+                    # Running a script puts its directory on sys.path. Test bootstrap
+                    # may also expose scripts directly. Include potential siblings.
+                    sibling = 'scripts.' + target
+                    if sibling in modules:
+                        candidates.append(sibling)
+                        if target in modules:
+                            unresolved.append(dict(path=name, reason='ambiguous script import', module=target))
+                for candidate in candidates:
+                    if candidate in modules and modules[candidate] != name:
+                        edges.add((name, modules[candidate]))
     if cache_dir is not None:
         read = _module_reader(repo, names)
         if names != tracked(repo) or any(
@@ -220,7 +230,7 @@ def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
     return packet_with_graph(task, base, repo, max_chars, cache_dir=cache_dir)[0]
 
 
-def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
+def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None, target=None):
     """Return the full transient graph as well as the existing bounded packet."""
     repo = Path(repo).resolve()
     initial = dev.context(repo) if cache_dir is not None else None
@@ -231,16 +241,23 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None)
     base_sha, changes = changed_paths(repo, base)
     words = set(re.findall(r'[a-z0-9_]+', task.lower()))
     ranked = []
+    target_file = target.partition('::')[0] if target else None
     for route in catalog['routes']:
         matched = sorted(words & set(route['terms']))
         overlaps = sorted(set(changes) & set(route['sources'] + route['tests']))
         score = len(matched) + 3 * len(overlaps)
+        if target and any(row['test'] == target for row in route['examples']):
+            score += 10000
+        elif target_file and target_file in route['tests']:
+            score += 1000
         if score:
             ranked.append((score, route['id'], route, matched, overlaps))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     selected_routes = ranked[:3]
     edges, unresolved = import_graph(repo, names, cache_dir)
     seeds = set(changes)
+    if target_file:
+        seeds.add(target_file)
     for _, _, route, _, _ in selected_routes:
         seeds.update(route['sources'] + route['tests'])
     impact = [(a, b) for a, b in edges if a in seeds or b in seeds]
@@ -356,7 +373,49 @@ def validate_spec(spec, repo=ROOT):
     return commands
 
 
-def acceptance(spec, output, repo=ROOT, timeout=180):
+def criterion_command(item, command, folder):
+    argv = list(command)
+    if item['kind'] == 'retained':
+        argv[-1] = str(folder / (item['id'] + '.json'))
+    else:
+        argv.insert(argv.index('--'), '--junitxml=' + str(folder / (item['id'] + '.xml')))
+    return argv
+
+
+def test_outcome(item, folder):
+    """Positive, complete pytest evidence. An exit code alone also admits all-skipped runs."""
+    import xml.etree.ElementTree as ET
+    path = folder / (item['id'] + '.xml')
+    if path.is_symlink() or not path.is_file():
+        raise ValueError('Missing pytest report')
+    raw = path.read_bytes()
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        raise ValueError('Invalid pytest report') from exc
+    cases = root.findall('./testsuite/testcase')
+    suites = root.findall('./testsuite')
+    if (root.tag != 'testsuites' or len(suites) != 1 or not cases
+            or suites[0].get('tests') != str(len(cases))
+            or any(suites[0].get(k) != '0' for k in ('errors', 'failures', 'skipped'))
+            or any(c.find(k) is not None for c in cases for k in ('skipped','failure','error'))):
+        raise ValueError('Required pytest cases missing, failed, skipped or expected to fail')
+    file, *nodes = item['target'].split('::')
+    expected = '.'.join([file[:-3].replace('/', '.'), *nodes[:-1]])
+    for case in cases:
+        cls, name = case.get('classname', ''), case.get('name', '')
+        if (not name or (cls != expected and not cls.startswith(expected + '.'))
+                or (nodes and name != nodes[-1] and not name.startswith(nodes[-1] + '[')
+                    and cls != expected + '.' + nodes[-1]
+                    and not cls.startswith(expected + '.' + nodes[-1] + '.'))):
+            raise ValueError('Unexpected pytest selection')
+    return dict(file=path.name, sha256=digest(raw), passed=len(cases))
+
+
+def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
+    dev.require_assertions()
+    # Freeze the coordinator snapshot before any subprocess starts.
+    frozen = dev.strict_json(encoded(binding))
     repo = Path(repo).resolve()
     commands = validate_spec(spec, repo)
     output = outside(output, repo)
@@ -373,9 +432,7 @@ def acceptance(spec, output, repo=ROOT, timeout=180):
         elif stopped:
             result['reason'] = 'Earlier command failed; resume after resolving it'
         else:
-            argv = list(command)
-            if item['kind'] == 'retained':
-                argv[-1] = str(output / (item['id'] + '.json'))
+            argv = criterion_command(item, command, output)
             logfile = output / (item['id'] + '.log')
             started = datetime.now(timezone.utc).isoformat()
             clock = time.monotonic()
@@ -389,7 +446,19 @@ def acceptance(spec, output, repo=ROOT, timeout=180):
             except OSError as exc:
                 code, error = 127, str(exc)
             present = item['kind'] != 'retained' or (Path(argv[-1]).is_file() and not Path(argv[-1]).is_symlink())
-            result.update(status='passed' if code == 0 and present else 'failed',
+            if item['kind'] == 'test' and code == 0:
+                try:
+                    result['pytest'] = test_outcome(item, output)
+                except ValueError as exc:
+                    error = str(exc)
+            if item['kind'] == 'retained' and present and code == 0:
+                try:
+                    value = read_json(argv[-1])
+                    if not isinstance(value, dict):
+                        error = 'Invalid retained report'
+                except ValueError:
+                    error = 'Invalid retained report'
+            result.update(status='passed' if code == 0 and present and error is None else 'failed',
                           argv=argv, exit_code=code, error=error, output_present=present,
                           started_utc=started, elapsed_seconds=time.monotonic() - clock,
                           log=logfile.name, log_sha256=digest(logfile.read_bytes()))
@@ -401,6 +470,7 @@ def acceptance(spec, output, repo=ROOT, timeout=180):
     after = dev.context(repo)
     report = {'version': 1, 'kind': 'task_acceptance', 'task': spec['task'],
               'spec_sha256': digest(encoded(spec)), 'source': before, 'source_after': after,
+              'execution_binding': frozen, 'assertions_enabled': True,
               'source_unchanged': before == after, 'criteria': results,
               'all_commands_passed': all(r['status'] == 'passed' for r in results if 'argv' in r)
                                      and any('argv' in r for r in results),
@@ -413,34 +483,52 @@ def acceptance(spec, output, repo=ROOT, timeout=180):
 def resume(spec, evidence_path, repo=ROOT):
     commands = validate_spec(spec, repo)
     evidence_path = Path(evidence_path)
+    if evidence_path.is_symlink():
+        raise ValueError('Aliased evidence')
+    evidence_path = evidence_path.resolve()
     evidence = read_json(evidence_path)
-    if (evidence.get('version') != 1 or evidence.get('kind') != 'task_acceptance'
+    if (type(evidence.get('version')) is not int or evidence['version'] != 1
+            or evidence.get('kind') != 'task_acceptance' or evidence.get('task') != spec['task']
+            or evidence.get('assertions_enabled') is not True
             or evidence.get('spec_sha256') != digest(encoded(spec))):
         raise ValueError('Evidence does not match this exact task specification')
     results = evidence['criteria']
     if [r['id'] for r in results] != [r['id'] for r in spec['criteria']]:
         raise ValueError('Evidence criteria do not match the specification')
+    ran = [r for r in results if 'argv' in r]
+    unchanged = encoded(evidence['source']) == encoded(evidence['source_after'])
+    if (evidence.get('source_unchanged') is not unchanged
+            or evidence.get('all_commands_passed') is not (bool(ran) and all(r['status']=='passed' for r in ran))
+            or evidence.get('all_criteria_passed') is not (unchanged and all(r['status']=='passed' for r in results))
+            or evidence.get('certified') is not False):
+        raise ValueError('Contradictory evidence summary')
     for criterion, item, command in zip(spec['criteria'], results, commands):
+        if item.get('description') != criterion['description']:
+            raise ValueError('Criterion changed')
+        if ('argv' in item) != (item['status'] != 'pending'):
+            raise ValueError('Missing or unexpected command')
         if item['status'] not in ('passed', 'failed', 'pending'):
             raise ValueError('Invalid evidence status')
         if command is None and item['status'] != 'pending':
             raise ValueError('Manual acceptance cannot be inferred from this runner')
-        if item['status'] == 'passed' and ('argv' not in item or item.get('exit_code') != 0
-                                          or not item.get('output_present')):
+        if item['status'] == 'passed' and (type(item.get('exit_code')) is not int or item['exit_code'] != 0
+                                          or item.get('output_present') is not True
+                                          or item.get('error', 'missing') is not None):
             raise ValueError('Passed criterion lacks successful command evidence')
         if 'argv' in item:
-            expected = list(command)
-            if criterion['kind'] == 'retained':
-                expected[-1] = str(evidence_path.parent / (criterion['id'] + '.json'))
+            expected = criterion_command(criterion, command, evidence_path.parent)
             if item['argv'] != expected:
                 raise ValueError('Evidence command does not match the specification')
             log = evidence_path.parent / item['log']
-            if (Path(item['log']).name != item['log'] or log.is_symlink()
+            if (item['log'] != criterion['id'] + '.log' or log.is_symlink() or not log.is_file()
                     or digest(log.read_bytes()) != item['log_sha256']):
                 raise ValueError('Evidence log missing, changed or outside its directory')
+            if criterion['kind'] == 'test' and item['status'] == 'passed':
+                if encoded(test_outcome(criterion, evidence_path.parent)) != encoded(item.get('pytest')):
+                    raise ValueError('Changed pytest report')
             if criterion['kind'] == 'retained' and item['status'] == 'passed':
                 report = evidence_path.parent / item.get('report', '')
-                if (report.name != item.get('report') or report.is_symlink()
+                if (item.get('report') != criterion['id']+'.json' or report.is_symlink() or not report.is_file()
                         or digest(report.read_bytes()) != item.get('report_sha256')):
                     raise ValueError('Retained report missing or changed')
     current = dev.context(repo)

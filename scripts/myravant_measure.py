@@ -111,13 +111,16 @@ def summarize(plan, observations):
     matched = [i for i, (x, y) in enumerate(zip(*arms)) if x['accepted'] and y['accepted']]
     changes = [(b['window'][1]-b['window'][0])-(a['window'][1]-a['window'][0])
                for a, b in zip(*arms)]
-    gates = (left['quality'] and right['quality'] and len(matched) == len(keys))
+    equivalent = bool(matched) and all(x['accepted'] == y['accepted'] for x,y in zip(*arms))
+    comparable = equivalent and left['quality'] and right['quality']
+    gates = comparable and len(matched) == len(keys)
     result = dict(baseline=left, candidate=right, matched_pairs=len(matched),
                   matched_ids=[keys[i] for i in matched], quality_gate=gates,
                   active_multiplier=ratio(right['active_rate'], left['active_rate']),
                   throughput_multiplier=ratio(right['end_to_end_rate'], left['end_to_end_rate']),
-                  net_reduction=reduction(right['net'], left['net']),
-                  gross_reduction=reduction(right['gross'], left['gross']),
+                  comparable_scope=comparable,
+                  net_reduction=reduction(right['net'], left['net']) if comparable else None,
+                  gross_reduction=reduction(right['gross'], left['gross']) if comparable else None,
                   median_delta_s=statistics.median(changes), dispersion_s=statistics.pstdev(changes),
                   worst_delta_s=max(changes), bounds=None, certified=False)
     if not (gates and plan['phase']=='confirmatory' and plan['sampling']=='independent-serial-pairs'

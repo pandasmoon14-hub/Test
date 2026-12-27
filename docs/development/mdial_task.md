@@ -9,7 +9,9 @@ python scripts/myravant_task.py docs/development/feedback_acceptance.json src/as
 ```
 
 Start with task.json. It identifies the first open criterion, definition, selected
-references and candidate tests. The selected symbol is supplied by the caller. The
+references and candidate tests. Compare required_test from the open criterion
+with tests derived from direct references. Check unresolved for gaps in the
+route, sources and relationship between the test and subject. The selected symbol is supplied by the caller. The
 tool does not establish that this symbol implements the open criterion. An open
 manual check stays manual. Expand the definition, complete reference list, packet
 and navigation view from the same directory before changes. Verify the recorded

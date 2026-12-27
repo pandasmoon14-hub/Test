@@ -126,13 +126,34 @@ def state(task, **facts):
     return context(task, **facts)[0]
 
 
+def execution_binding(task, spec, *, repo=assist.ROOT, **facts):
+    """Issue before launch. A new scope or parent requires a new execution."""
+    import os
+    from pathlib import Path
+    import myravant_journal as journal
+    status, parents = context(task, **facts)
+    repo = Path(repo).resolve()
+    source = assist.dev.context(repo)
+    if (status != task.kind or task.criteria != assist.digest(assist.encoded(spec))
+            or source['dirty'] or source['head'] != task.revision):
+        raise ValueError('Unavailable or stale execution scope')
+    return dict(version=1, key=task.key, scope=task.scope(), parents=parents,
+                criteria=task.criteria, source=source, root=str(repo),
+                environment=journal.environment(os.environ), runtime=journal.runtime(repo, os.environ))
+
+
 def from_report(task, spec, path, *, repo=assist.ROOT, **facts):
     """Validate a retained feedback report before independent coordinator attestation."""
     status, parents = context(task, **facts)
     if status != task.kind or task.criteria != assist.digest(assist.encoded(spec)):
         raise ValueError('Unapproved or unavailable criteria')
+    assist.outside(path, repo)
     raw = path.read_bytes()
-    report = json.loads(raw)
+    report = assist.dev.strict_json(raw)
+    expected = execution_binding(task, spec, repo=repo, **facts)
+    if (assist.encoded(report.get('execution_binding')) != assist.encoded(expected)
+            or assist.encoded(report['source']) != assist.encoded(expected['source'])):
+        raise ValueError('Missing or changed pre-execution binding')
     result = assist.resume(spec, path, repo)
     if (path.is_symlink() or raw != path.read_bytes() or result['evidence_stale']
             or result['source']['head'] != task.revision or result['source']['dirty']

@@ -21,6 +21,23 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT_VERSION = 1
 
 
+def require_assertions():
+    # Some retained checks place both operations and predicates in assert statements.
+    if sys.flags.optimize or os.environ.get('PYTHONOPTIMIZE', '') not in ('', '0'):
+        raise ValueError('Verification requires Python assertions in parent and children')
+
+
+def strict_json(raw):
+    def unique(pairs):
+        values = dict(pairs)
+        if len(values) != len(pairs):
+            raise ValueError('Duplicate JSON field in evidence')
+        return values
+    def invalid(token):
+        raise ValueError('Invalid JSON number: ' + token)
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid)
+
+
 def git(repo, *args):
     result = subprocess.run(['git', *args], cwd=repo, capture_output=True)
     if result.returncode:
@@ -110,6 +127,7 @@ def pytest_command(paths=()):
 
 
 def verify(profile, output, paths=(), repo=ROOT):
+    require_assertions()
     repo = Path(repo).resolve()
     output = Path(output).resolve()
     # Existing tracked files must never become log destinations.
