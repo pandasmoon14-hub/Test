@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+from collections import deque
 import tempfile
 from datetime import datetime, timezone
 import hashlib
@@ -82,12 +83,24 @@ IMPORT_POLICY = 'imports-v1'
 MAX_SNAPSHOT = 16 * 1024 * 1024
 
 
+def _imports(tree):
+    """Preserve ast.walk order while pruning expression-only subtrees."""
+    pending = deque([tree])
+    while pending:
+        node = pending.popleft()
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            yield node
+        elif not isinstance(node, ast.expr):
+            # Include match_case and ExceptHandler, which are not statements.
+            pending.extend(ast.iter_child_nodes(node))
+
+
 def syntax_facts(data):
     tree = ast.parse(data.decode('utf-8-sig'))
     return [[node.level, node.module or '', [a.name for a in node.names]]
             if isinstance(node, ast.ImportFrom)
             else [0, None, [a.name for a in node.names]]
-            for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))]
+            for node in _imports(tree)]
 
 
 def load_facts(path, policy):
@@ -309,6 +322,7 @@ def validate_spec(spec, repo=ROOT):
         raise ValueError('Supply 1..32 explicit acceptance criteria')
     seen = set()
     commands = []
+    names = None
     for item in criteria:
         identity = item.get('id', '')
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,60}', identity) or identity in seen:
@@ -322,14 +336,18 @@ def validate_spec(spec, repo=ROOT):
             name = target.split('::')[0]
             if not name.startswith('tests/') or not name.endswith('.py'):
                 raise ValueError('Test target must be a tracked tests/*.py node')
-            source(repo, name)
+            if names is None:
+                names = tracked(repo)
+            source(repo, name, names)
             commands.append(dev.pytest_command(['--', target]))
         elif kind == 'retained':
             script = item.get('target')
             known = dict(dev.retained_commands(repo))
             if script not in known:
                 raise ValueError('Retained target must be declared by existing CI')
-            source(repo, script)
+            if names is None:
+                names = tracked(repo)
+            source(repo, script, names)
             commands.append([sys.executable, script, '--output', known[script]])
         elif kind == 'manual':
             commands.append(None)

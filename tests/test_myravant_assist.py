@@ -371,3 +371,53 @@ def test_parallel_readers_and_worktree_isolation(repo, tmp_path):
     with ThreadPoolExecutor(2) as workers:
         results = workers.map(lambda root: assist.import_graph(root, names, cache), [repo, other] * 3)
         assert list(results) == expected * 3
+
+
+def test_import_walk_matches_reference_in_nested_scopes():
+    import ast
+    data = b"""
+import package, another
+async def run():
+    async with context():
+        from .module import value as v
+class C:
+    if enabled:
+        import enabled_module
+    else:
+        import fallback
+try:
+    import optional
+except ImportError:
+    from .. import alternative
+else:
+    import installed
+finally:
+    import cleanup
+match value:
+    case [x] if x:
+        import matched
+for item in items:
+    while item:
+        import repeated
+        break
+    else:
+        import empty
+"""
+    tree = ast.parse(data)
+    assert list(assist._imports(tree)) == [
+        n for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom))]
+
+
+def test_validation_only_reuses_inventory_within_one_call(monkeypatch):
+    original = assist.tracked
+    calls = []
+
+    def count(repo):
+        calls.append(repo)
+        return original(repo)
+
+    monkeypatch.setattr(assist, 'tracked', count)
+    criteria = assist.read_json(ROOT/'docs/development/feedback_acceptance.json')
+    for _ in range(2):
+        assert len(assist.validate_spec(criteria, ROOT)) == 7
+    assert calls == [ROOT, ROOT]
