@@ -45,6 +45,11 @@ def position(repo, base):
     return spec, identity, changes
 
 
+def artifact_key(folder, path):
+    """Keep receipt keys compatible with the fixed context inventory on both platforms."""
+    return path.relative_to(folder).as_posix()
+
+
 def verify_entry(entry, folder, identity, criterion, repo):
     # Never execute an argv supplied by a checkpoint.
     check = folder/'check'/'acceptance.json'
@@ -57,7 +62,7 @@ def verify_entry(entry, folder, identity, criterion, repo):
             or row.get('error') is not None or row['log'] != criterion['id']+'.log'
             or not re.search(rb'\b[1-9]\d* passed\b', (check.parent/row['log']).read_bytes())):
         raise ValueError('Missing positive pytest evidence')
-    files = {str(p.relative_to(folder)): a.digest(j.regular(p).read_bytes())
+    files = {artifact_key(folder, p): a.digest(j.regular(p).read_bytes())
              for p in folder.rglob('*') if p.is_file()}
     required = {'context/' + name for name in ('task.json', 'symbols.json', 'definition.py.txt',
                                               'packet.json', 'navigation.json')}

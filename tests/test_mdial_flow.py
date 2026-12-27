@@ -97,3 +97,13 @@ def test_recovery_requires_complete_unambiguous_receipts(checkout):
     with pytest.raises(ValueError, match='identity'):
         flow.run(folder, 'HEAD', head, repo=repo)
     assert not (folder/'identity.json').exists()
+
+
+@pytest.mark.parametrize('flavour', ['windows', 'posix'])
+def test_context_manifest_keys_are_portable(flavour):
+    from pathlib import PurePosixPath, PureWindowsPath
+
+    folder = PureWindowsPath('C:/evidence/job') if flavour == 'windows' else PurePosixPath('/tmp/job')
+    assert flow.artifact_key(folder, folder/'context'/'task.json') == 'context/task.json'
+    with pytest.raises(ValueError):
+        flow.artifact_key(folder, folder.parent/'other'/'task.json')
