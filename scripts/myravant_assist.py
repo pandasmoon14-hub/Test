@@ -388,12 +388,34 @@ def matches_target(node, target):
                  or ('[' not in target and node.startswith(target + '[') and node.endswith(']'))))
 
 
+def declared_inputs(spec, repo):
+    """Review explicit local file digests, including ignored parameter feeds."""
+    result = {}
+    pins = spec.get('external_inputs', {})
+    if type(pins) is not dict:
+        raise ValueError('Expected external input digest map')
+    root = Path(repo).resolve()
+    for name, pin in pins.items():
+        if (not isinstance(name, str) or not name or not isinstance(pin, str)
+                or not re.fullmatch('[a-f0-9]{64}', pin)
+                or any(part in ('', '.', '..', '.git') or not re.fullmatch(r'[a-zA-Z0-9_.-]+', part)
+                       for part in name.split('/'))):
+            raise ValueError('Invalid external input declaration')
+        path = root / name
+        if (path.resolve() != path or not path.is_file()
+                or digest(path.read_bytes()) != pin):
+            raise ValueError('External input missing, aliased or changed: ' + name)
+        result[str(path)] = pin
+    return result
+
+
 def selection_inputs(spec, repo):
     """Fingerprint even ignored selection files. Never import tests while reopening evidence."""
     from importlib.metadata import version
     targets = [c['target'] for c in spec['criteria'] if c['kind'] == 'test']
+    declared = declared_inputs(spec, repo)
     if not targets:
-        return None
+        return dict(external=declared) if declared else None
     paths = set()
     for target in targets:
         file = Path(target.partition('::')[0])
@@ -402,7 +424,7 @@ def selection_inputs(spec, repo):
             for name in ('conftest.py', 'pytest.ini', '.pytest.ini', 'pyproject.toml',
                          'setup.cfg', 'tox.ini', 'pytest.toml', '.pytest.toml'):
                 paths.add(parent / name)
-    sources = {}
+    sources = declared
     for path in sorted(paths):
         f = repo/path
         if f.is_symlink() or not f.resolve().is_relative_to(repo):
