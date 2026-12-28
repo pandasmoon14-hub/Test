@@ -109,12 +109,15 @@ def recover(directory, identity, spec, repo):
     return completed, tip
 
 
-def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT, expected_tip=None):
+def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT,
+        expected_tip=None, *, grouped=True):
     if head is not None:
         a.dev.require_assertions()
     repo = Path(repo).resolve()
     folder = a.outside(directory, repo)
-    if not (1 <= limit <= 6 and 1 <= seconds <= 600 and reserve >= 0):
+    if (not all(type(v) is int for v in (limit, seconds, reserve))
+            or not (1 <= limit <= 6 and 1 <= seconds <= 600 and reserve >= 0)
+            or type(grouped) is not bool):
         raise ValueError('Invalid command, time or disk budget')
     deadline = time.monotonic() + seconds
     spec, identity, changes = position(repo, base)
@@ -122,7 +125,7 @@ def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT
     if head is not None and head != sha:
         raise ValueError('Changed assignment revision')
     folder.mkdir(parents=True, exist_ok=True)
-    with j.lock(folder, j.present(folder/'.lock')):
+    with j.lock(folder, j.present(folder/'.lock')) as fds:
         marker = folder/'identity.json'
         if j.present(marker):
             if read_record(marker) != identity:
@@ -136,6 +139,7 @@ def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT
             raise ValueError('Checkpoint does not match saved tip')
         initial = len(done)
         status = 'preview'
+        prepared = {}
         while head and len(done)-initial < limit:
             row = spec['criteria'][len(done)]
             key = row['id']
@@ -157,13 +161,29 @@ def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT
             token = leases.claim(task, seconds+60, **facts)
             try:
                 attempt = Path(tempfile.mkdtemp(prefix='job-', dir=folder))
-                compiler.write(attempt/'context', SPEC, path, symbol, base,
-                               cache=folder/'facts', repo=repo, criterion=key)
+                if grouped and limit > 1 and not prepared:
+                    requests = []
+                    for c in spec['criteria'][initial:initial+limit]:
+                        if c['id'] not in SUBJECTS:
+                            break
+                        subject, name = SUBJECTS[c['id']]
+                        requests.append(dict(criterion=c['id'], path=subject, symbol=name))
+                    views = compiler.compile_many(SPEC, requests, base, cache=folder/'facts', repo=repo)
+                    prepared = {r['criterion']: v for r, v in zip(requests, views, strict=True)}
+                if prepared:
+                    if (prepared[key][0]['head'] != sha or prepared[key][0]['base'] != identity['base']
+                            or a.dev.context(repo) != identity['source']):
+                        raise ValueError('Stale prepared context')
+                    compiler.write_view(attempt/'context', prepared[key], repo)
+                else:
+                    compiler.write(attempt/'context', SPEC, path, symbol, base,
+                                   cache=folder/'facts', repo=repo, criterion=key)
                 remaining = int(deadline-time.monotonic())
                 if remaining < 1:
                     status = 'time-limit'
                     break
-                result = a.acceptance(dict(spec, criteria=[row]), attempt/'check', repo, remaining)
+                result = a.acceptance(dict(spec, criteria=[row]), attempt/'check', repo, remaining,
+                                      pass_fds=fds)
                 if not result['all_criteria_passed']:
                     status = 'failed'
                     break

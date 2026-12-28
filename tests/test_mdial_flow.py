@@ -49,6 +49,17 @@ def test_live_restart_receipts(checkout):
         run()
 
 
+def test_batched_context_keeps_separate_locks_and_receipts(checkout):
+    repo, folder, head = checkout
+    result = flow.run(folder, 'HEAD', head, limit=2, repo=repo)
+    assert result['completed'] == ['tooling','existing-portability']
+    assert flow.run(folder, 'HEAD', expected_tip=result['tip'], repo=repo)['executed'] == 0
+    for i, key in enumerate(result['completed'], 1):
+        entry = flow.read_record(folder/f'{i:02d}.json')
+        view = flow.read_record(folder/entry['attempt']/'context'/'task.json')
+        assert view['condition']['id'] == key and view['head'] == head
+
+
 def test_stale_scope_and_environment(checkout, monkeypatch):
     repo, folder, head = checkout
     with pytest.raises(ValueError, match='revision'):
