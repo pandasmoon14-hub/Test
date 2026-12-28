@@ -54,7 +54,7 @@ def test_batched_context_keeps_separate_locks_and_receipts(checkout):
     result = flow.run(folder, 'HEAD', head, limit=2, repo=repo)
     assert result['completed'] == ['tooling','existing-portability']
     assert flow.run(folder, 'HEAD', expected_tip=result['tip'], repo=repo)['executed'] == 0
-    for i, key in enumerate(result['completed'], 1):
+    for i, key in enumerate(result['completed']):
         entry = flow.read_record(folder/f'{i:02d}.json')
         view = flow.read_record(folder/entry['attempt']/'context'/'task.json')
         assert view['condition']['id'] == key and view['head'] == head
