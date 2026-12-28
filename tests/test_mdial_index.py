@@ -1,0 +1,59 @@
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import pytest
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+import myravant_index as idx
+
+
+def test_graph_and_register():
+    r = idx.register()
+    assert len(r['order']) == 28
+    assert sum('IMPLEMENTED' in x['scope'] for x in r['obligations'].values()) == 4
+    assert all(not x['missing'] for x in r['obligations'].values())
+
+
+def test_delta(tmp_path):
+    repo = tmp_path/'repo'
+    repo.mkdir()
+    def git(*args):
+        subprocess.run(['git','-c','user.name=Fixture','-c','user.email=x@example.org',*args],
+                       check=True, cwd=repo, capture_output=True)
+    git('init')
+    catalog = repo/idx.a.CATALOG
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text('{"routes":[]}')
+    f = repo/'scripts/a.py'
+    f.parent.mkdir()
+    f.write_text('class B(A):\n def run(self): self.x = restore()\n')
+    t = repo/'tests/test_b.py'
+    t.parent.mkdir()
+    t.write_text('import scripts.a\n')
+    git('add','.')
+    git('commit','-m','start')
+    cache = tmp_path/'index'
+    def load():
+        return idx.inventory(cache,repo)
+    first = load()
+    assert len(first['parsed']) == 2 and not load()['parsed']
+    def query(op):
+        return idx.query(first,op,'scripts/a.py',repo=repo)
+    assert query('get_task_context')['tests'] == ['tests/test_b.py']
+    assert query('get_state_writers')['matches'][0][-1]=='x'
+    assert query('get_persistence_impact')['total']==1
+    with sqlite3.connect(cache/'syntax.sqlite') as db:
+        db.execute("UPDATE facts SET payload=x'01'")
+    db.close()
+    assert load()['indexed']==first['indexed']
+    f.write_text('x = 4\n')
+    with pytest.raises(ValueError):
+        query('find_symbol')
+    git('commit','-am','edit')
+    assert load()['parsed']==['scripts/a.py']
+    git('mv','scripts/a.py','scripts/c.py')
+    git('commit','-m','move')
+    assert not load()['edges'] and not load()['parsed']
+    git('rm','scripts/c.py')
+    git('commit','-m','delete')
+    assert load()['indexed']==idx.inventory(tmp_path/'fresh',repo)['indexed']

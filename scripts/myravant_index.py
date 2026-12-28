@@ -1,0 +1,163 @@
+"""Incremental local observations for MDIAL. No inference of authority or acceptance."""
+import argparse
+import ast
+from collections import defaultdict
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+import sys
+import zlib
+
+import myravant_assist as a
+from myravant_impact import callers
+
+REGISTER = 'docs/development/mdial_register.json'
+KINDS = {'find_symbol': {'definition'}, 'find_references': {'reference', 'call', 'base'},
+         'get_state_writers': {'store', 'delete'}, 'get_interface_contract': {'definition', 'base'},
+         'get_persistence_impact': {'persistence'}, 'get_registrations': {'registration', 'dynamic'}}
+
+
+def facts(data):
+    rows = []
+    tree = ast.parse(data)
+    for node in ast.walk(tree):
+        def add(kind, name):
+            rows.append([kind, name, node.lineno, node.end_lineno])
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            add('definition', node.name)
+            if isinstance(node, ast.ClassDef):
+                for base in node.bases:
+                    add('base', ast.unparse(base))
+            for decorator in node.decorator_list:
+                add('registration', ast.unparse(decorator).split('(')[0])
+        if isinstance(node, (ast.Attribute, ast.Name)):
+            name = node.attr if isinstance(node, ast.Attribute) else node.id
+            add({ast.Store:'store', ast.Del:'delete'}.get(type(node.ctx), 'reference'), name)
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, 'attr', getattr(node.func, 'id', ''))
+            add('call', name)
+            if name in ('getattr','setattr','__import__','import_module','eval','exec') or not name:
+                add('dynamic', name)
+            if any(word in name.lower() for word in ('register','provide','bind')):
+                add('registration', name)
+            if any(word in name.lower() for word in ('restore','checkpoint','save','replay','commit','settle')):
+                add('persistence', name)
+    return rows
+
+
+def scan(db, key, data):
+    result = db.execute('SELECT payload, checksum FROM facts WHERE key=?', (key,)).fetchone()
+    if result and a.digest(result[0]) == result[1]:
+        return result[0], False
+    payload = zlib.compress(a.encoded(facts(data)))
+    db.execute('INSERT OR REPLACE INTO facts VALUES (?,?,?)', (key, payload, a.digest(payload)))
+    return payload, True
+
+
+def inventory(root, repo=a.ROOT):
+    root = a.outside(root, repo)
+    root.mkdir(exist_ok=True, parents=True, mode=0o700)
+    dbfile = root/'syntax.sqlite'
+    if dbfile.is_symlink():
+        raise ValueError('Aliased cache')
+    before = a.dev.context(repo)
+    if before['dirty']:
+        raise ValueError('Clean tracked snapshot required')
+    names = a.tracked(repo)
+    policy = a.digest(Path(__file__).read_bytes() + sys.version.encode())
+    indexed, hashes, misses, gaps = {}, {}, [], []
+    with closing(sqlite3.connect(dbfile)) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS facts(key TEXT PRIMARY KEY,payload BLOB,checksum TEXT)')
+        for path in sorted(names):
+            if not path.endswith('.py') or not path.startswith(('scripts/', 'tests/', 'src/')):
+                continue
+            data = a.source(repo, path, names).read_bytes()
+            hashes[path] = a.digest(data)
+            try:
+                indexed[path], changed = scan(db, policy + hashes[path], data)
+                if changed:
+                    misses.append(path)
+            except (SyntaxError, UnicodeError, RecursionError):
+                gaps.append(path)
+        edges, unresolved = a.import_graph(repo, names, root)
+        if before != a.dev.context(repo) or any(
+                a.digest(a.source(repo, p, names).read_bytes()) != h for p,h in hashes.items()):
+            raise ValueError('Source changed during indexing')
+    return dict(source=before, hashes=hashes, edges=edges, indexed=indexed,
+                parsed=misses, gaps=gaps + unresolved)
+
+
+def register(repo=a.ROOT):
+    import graphlib
+    raw = a.read_json(repo/REGISTER)
+    rows = raw['obligations']
+    graph = {row['id']:row['depends'] for row in rows}
+    expected = {f'{i:02}' for i in range(14)} | {f'X{i:02}' for i in range(1,15)}
+    if len(rows) != 28 or set(graph) != expected or any(set(d)-expected for d in graph.values()):
+        raise ValueError('Incomplete obligation graph')
+    order = list(graphlib.TopologicalSorter(graph).static_order())
+    status, uses = {}, defaultdict(list)
+    tracked = a.tracked(repo)
+    for key in order:
+        r = next(x for x in rows if x['id']==key)
+        paths = sorted(set(r['implementation'] + r['tests']))
+        for p in paths:
+            uses[p].append(key)
+        status[key] = dict(scope=r['original_scope'], remaining=r['remaining'],
+                           missing=[p for p in paths if p not in tracked or not (repo/p).is_file()],
+                           dependencies=graph[key], acceptance='requires separate evidence')
+    return dict(order=order, obligations=status, shared={p:v for p,v in uses.items() if len(v)>1})
+
+
+def query(index, operation, path='', symbol='', *, repo=a.ROOT, limit=30):
+    if type(limit) is not int or not 1 <= limit <= 200:
+        raise ValueError('Bounded result required')
+    if a.dev.context(repo) != index['source']:
+        raise ValueError('Refresh stale index')
+    if path and path not in index['hashes']:
+        raise ValueError('Unknown subject')
+    result = dict(head=index['source']['head'], operation=operation, path=path,
+                  digest=index['hashes'].get(path), unresolved=index['gaps'][:limit],
+                  authority=False, certified=False)
+    if operation in KINDS:
+        hits = []
+        for p, blob in index['indexed'].items():
+            if path and p != path:
+                continue
+            for kind,name,line,end in json.loads(zlib.decompress(blob)):
+                if kind in KINDS[operation] and (not symbol or name==symbol):
+                    hits.append([p,line,end,kind,name])
+        result.update(matches=hits[:limit], total=len(hits))
+    elif operation == 'get_production_status':
+        result.update(register(repo))
+    elif path and operation in ('get_dependencies','get_affected_tests','get_change_impact',
+                                'get_task_context','get_semantic_owner','get_canon_constraints'):
+        affected = callers(path, index['edges'])
+        dependencies = callers(path, [(b,a_) for a_,b in index['edges']])
+        catalog = a.read_json(repo/a.CATALOG)
+        routes = [r for r in catalog['routes'] if path in r['sources'] + r['tests']]
+        tests = sorted({p for p in affected if p.startswith('tests/test_')} |
+                       {p for r in routes for p in r['tests']})
+        result.update(dependencies=dependencies[:limit], callers=affected[:limit],
+                      counts=[len(dependencies),len(affected),len(tests)], tests=tests[:limit],
+                      contract_leads=sorted({p for r in routes for p in r['sources']
+                                             if p.startswith('docs/')})[:limit],
+                      owner='unresolved until reviewed', dynamic_coverage='manual')
+        if operation == 'get_task_context':
+            result['observations'] = {op:query(index,op,path,repo=repo,limit=limit)['matches']
+                                      for op in ('get_state_writers','get_registrations','get_persistence_impact')}
+    else:
+        raise ValueError('Unsupported operation or missing path')
+    return result
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('cache', type=Path)
+    parser.add_argument('operation')
+    parser.add_argument('--path', default='')
+    parser.add_argument('--symbol', default='')
+    args = parser.parse_args()
+    index = inventory(args.cache)
+    print(json.dumps(dict(parsed=len(index['parsed']), result=query(index,args.operation,args.path,args.symbol))))

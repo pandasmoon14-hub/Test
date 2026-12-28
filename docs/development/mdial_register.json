@@ -1,0 +1,765 @@
+{
+  "head": "76eea2a67bc054bb618944a43179c14ea503713a",
+  "tree": "80bd3b1fdd0a64b184d5f53000c7fb8aed7c35fc",
+  "source": "Myravant_Persistent_6_3_Prompt.txt",
+  "sha256": "219d5ac0062b47bd0a97b3ad317e831fd0b46d2868c8eb45d3b80a3fdb616f52",
+  "integration": "4e49cf6807b76eaf352de1976f58680ac975d298",
+  "register_sha256": "45938543160500edb1ee1a4e73e224c933fb9216c57d147a53b5eabd0a5b1850",
+  "obligations": [
+    {
+      "id": "00",
+      "original": "Authority and isolation",
+      "depends": [],
+      "requirement_lines": [
+        21
+      ],
+      "implementation": [
+        "AGENTS.md",
+        "docs/development/START_HERE.md",
+        "scripts/myravant_assist.py",
+        "scripts/myravant_dev.py",
+        "scripts/myravant_flow.py",
+        "scripts/myravant_pytest.py"
+      ],
+      "tests": [
+        "tests/test_mdial_flow.py",
+        "tests/test_mdial_selection.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "IMPLEMENTED"
+      ],
+      "remaining": "Revalidate heads and later comments before reuse",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "01",
+      "original": "Inventory and baseline",
+      "depends": [
+        "00"
+      ],
+      "requirement_lines": [
+        51
+      ],
+      "implementation": [
+        "scripts/myravant_runs.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_journal.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Continue production cost inventory after the #636 warm-context measurement.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "02",
+      "original": "Incremental import facts",
+      "depends": [
+        "01"
+      ],
+      "requirement_lines": [
+        55,
+        57
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_impact.py",
+        "tests/test_myravant_assist.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "IMPLEMENTED"
+      ],
+      "remaining": "Independent review and broader dependency validation before expanded reuse.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "03",
+      "original": "Derived views",
+      "depends": [
+        "02"
+      ],
+      "requirement_lines": [
+        59,
+        61
+      ],
+      "implementation": [
+        "scripts/myravant_impact.py",
+        "scripts/myravant_symbols.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_impact.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_symbols.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Verify owner and supersession bindings and dynamic misses",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "04",
+      "original": "Compact retrieval",
+      "depends": [
+        "03"
+      ],
+      "requirement_lines": [
+        63
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_flow.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_task.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_flow.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_symbols.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Independent held-out retrieval with actual expansions",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "05",
+      "original": "Executable invariants",
+      "depends": [
+        "00"
+      ],
+      "requirement_lines": [
+        77
+      ],
+      "implementation": [
+        "scripts/myravant_intervals.py"
+      ],
+      "tests": [
+        "tests/test_mdial_water.py",
+        "tests/test_mdial_intervals.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Extend to qualified time, control, parity and contention by owner",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "06",
+      "original": "History and mutations",
+      "depends": [
+        "05"
+      ],
+      "requirement_lines": [
+        79,
+        81
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_reduce.py"
+      ],
+      "tests": [
+        "tests/test_mdial_routes.py",
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_water.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Seeded shrinker, RNG and real guard mutation coverage",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "07",
+      "original": "Task state and scheduling",
+      "depends": [
+        "00"
+      ],
+      "requirement_lines": [
+        89
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_flow.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_queue.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_flow.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_queue.py",
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Connect verified live facts and canonical read sets",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "08",
+      "original": "Leases and isolation",
+      "depends": [
+        "07"
+      ],
+      "requirement_lines": [
+        89
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_checkpoint.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_queue.py"
+      ],
+      "tests": [
+        "tests/test_mdial_checkpoint.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_queue.py",
+        "tests/test_mdial_selection.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Revalidate changed scopes on integration and crash recovery",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "09",
+      "original": "Delegation and cost controls",
+      "depends": [
+        "07"
+      ],
+      "requirement_lines": [
+        25,
+        27,
+        91
+      ],
+      "implementation": [
+        "scripts/myravant_queue.py"
+      ],
+      "tests": [
+        "tests/test_mdial_queue.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT",
+        "EXTERNALLY BLOCKED"
+      ],
+      "remaining": "Independent pricing and account controls absent",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "10",
+      "original": "Evidence and reuse",
+      "depends": [
+        "02",
+        "05"
+      ],
+      "requirement_lines": [
+        55,
+        57,
+        93
+      ],
+      "implementation": [
+        "scripts/myravant_archive.py",
+        "scripts/myravant_assist.py",
+        "scripts/myravant_handoff.py",
+        "scripts/myravant_journal.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_witness.py"
+      ],
+      "tests": [
+        "tests/test_mdial_handoff.py",
+        "tests/test_mdial_journal.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_witness.py",
+        "tests/test_mdial_inputs.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "IMPLEMENTED"
+      ],
+      "remaining": "Preserve live run paths and use a pinned archive comparison for relocated profiles.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "11",
+      "original": "Integration and release checks",
+      "depends": [
+        "05",
+        "10"
+      ],
+      "requirement_lines": [
+        93
+      ],
+      "implementation": [
+        "scripts/myravant_archive.py",
+        "scripts/myravant_assist.py",
+        "scripts/myravant_handoff.py",
+        "scripts/myravant_pytest.py"
+      ],
+      "tests": [
+        "tests/test_mdial_archive.py",
+        "tests/test_mdial_handoff.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_inputs.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "IMPLEMENTED"
+      ],
+      "remaining": "Complete post-merge push CI. Engineering review, owner disposition and landing verified for #635.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "12",
+      "original": "Eight paired tasks",
+      "depends": [
+        "01",
+        "04"
+      ],
+      "requirement_lines": [
+        111,
+        113,
+        115
+      ],
+      "implementation": [
+        "scripts/myravant_queue.py",
+        "scripts/myravant_measure.py"
+      ],
+      "tests": [
+        "tests/test_mdial_queue.py",
+        "tests/test_mdial_measure.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT",
+        "EXTERNALLY BLOCKED"
+      ],
+      "remaining": "Independent pilot with direct meter and equivalent scope. Preserve the slower laboratory results.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "13",
+      "original": "Adoption",
+      "depends": [
+        "11",
+        "12"
+      ],
+      "requirement_lines": [
+        111,
+        113,
+        115,
+        117
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_flow.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_queue.py"
+      ],
+      "tests": [
+        "tests/test_mdial_flow.py",
+        "tests/test_mdial_queue.py",
+        "tests/test_mdial_selection.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT",
+        "EXTERNALLY BLOCKED"
+      ],
+      "remaining": "Capture fresh ordinary Project chat on main. Owner acceptance and landing complete.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X01",
+      "original": "Recurring examples",
+      "depends": [
+        "00"
+      ],
+      "requirement_lines": [
+        51
+      ],
+      "implementation": [
+        "scripts/myravant_review.py"
+      ],
+      "tests": [
+        "tests/test_mdial_review.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Verify recurrence across later work",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X02",
+      "original": "Reuse assessment",
+      "depends": [
+        "X01"
+      ],
+      "requirement_lines": [
+        51,
+        71
+      ],
+      "implementation": [
+        "scripts/myravant_bindings.py"
+      ],
+      "tests": [
+        "tests/test_mdial_bindings.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Compare additional owners against full semantic dimensions",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X03",
+      "original": "Versioned selection",
+      "depends": [
+        "X02"
+      ],
+      "requirement_lines": [
+        67
+      ],
+      "implementation": [
+        "scripts/myravant_bindings.py",
+        "scripts/myravant_intervals.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_bindings.py",
+        "tests/test_mdial_intervals.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Complete per-owner semantics, signatures and supersession",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X04",
+      "original": "Independent expectations",
+      "depends": [
+        "X01"
+      ],
+      "requirement_lines": [
+        69,
+        77
+      ],
+      "implementation": [
+        "scripts/myravant_intervals.py"
+      ],
+      "tests": [
+        "tests/test_mdial_intervals.py",
+        "tests/test_mdial_water.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT",
+        "EXTERNALLY BLOCKED"
+      ],
+      "remaining": "Fresh independent evaluation missing",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X05",
+      "original": "Test planning",
+      "depends": [
+        "X03",
+        "X04"
+      ],
+      "requirement_lines": [
+        69
+      ],
+      "implementation": [
+        "scripts/myravant_review.py",
+        "scripts/myravant_intervals.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_review.py",
+        "tests/test_mdial_intervals.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Reproduction beyond catalog and uncontaminated transfer required",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X06",
+      "original": "Scaffolding and bindings",
+      "depends": [
+        "X05"
+      ],
+      "requirement_lines": [
+        69,
+        71
+      ],
+      "implementation": [
+        "scripts/myravant_bindings.py"
+      ],
+      "tests": [
+        "tests/test_mdial_bindings.py",
+        "tests/test_mdial_routes.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Require reviewed transfer, explicit bindings and old-save policy",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X07",
+      "original": "Integration traces",
+      "depends": [
+        "03"
+      ],
+      "requirement_lines": [
+        73
+      ],
+      "implementation": [
+        "scripts/myravant_impact.py",
+        "scripts/myravant_symbols.py",
+        "scripts/myravant_index.py"
+      ],
+      "tests": [
+        "tests/test_mdial_intervals.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_routes.py",
+        "tests/test_mdial_symbols.py",
+        "tests/test_mdial_index.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Detect stale signatures and missing dynamic edges",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X08",
+      "original": "Failure minimization",
+      "depends": [
+        "06"
+      ],
+      "requirement_lines": [
+        79
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_reduce.py"
+      ],
+      "tests": [
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_routes.py",
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_water.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Seed 544 minimized in #615. Extend to other defect classes",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X09",
+      "original": "Mechanical repair",
+      "depends": [
+        "X08"
+      ],
+      "requirement_lines": [
+        83
+      ],
+      "implementation": [
+        "scripts/myravant_bindings.py"
+      ],
+      "tests": [
+        "tests/test_mdial_bindings.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Generalization beyond the three approved recovery targets is unverified.",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X10",
+      "original": "Bounded reference model",
+      "depends": [
+        "X04"
+      ],
+      "requirement_lines": [
+        85
+      ],
+      "implementation": [
+        "scripts/myravant_reduce.py"
+      ],
+      "tests": [
+        "tests/test_mdial_water.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Extend domains only after owner-specific review",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X11",
+      "original": "Bounded composition",
+      "depends": [
+        "X10"
+      ],
+      "requirement_lines": [
+        85
+      ],
+      "implementation": [
+        "scripts/myravant_bindings.py"
+      ],
+      "tests": [
+        "tests/test_mdial_water.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Fill and pour search in #615. Independent review outstanding",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X12",
+      "original": "Zero-spend orchestration",
+      "depends": [
+        "08",
+        "09"
+      ],
+      "requirement_lines": [
+        89,
+        91
+      ],
+      "implementation": [
+        "scripts/myravant_assist.py",
+        "scripts/myravant_flow.py",
+        "scripts/myravant_journal.py",
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_queue.py"
+      ],
+      "tests": [
+        "tests/test_mdial_flow.py",
+        "tests/test_mdial_journal.py",
+        "tests/test_mdial_queue.py",
+        "tests/test_mdial_selection.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT",
+        "EXTERNALLY BLOCKED"
+      ],
+      "remaining": "No account telemetry or paid route authorization",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X13",
+      "original": "Transfer and stages",
+      "depends": [
+        "X07",
+        "12"
+      ],
+      "requirement_lines": [
+        97,
+        99,
+        101,
+        102,
+        103,
+        104,
+        105,
+        107
+      ],
+      "implementation": [
+        "scripts/myravant_review.py"
+      ],
+      "tests": [
+        "tests/test_mdial_review.py",
+        "tests/test_mdial_intervals.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT"
+      ],
+      "remaining": "Live decision reconciliation, installed contrasts, blind and human evidence required",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    },
+    {
+      "id": "X14",
+      "original": "Evaluation and maintenance",
+      "depends": [
+        "X13",
+        "13"
+      ],
+      "requirement_lines": [
+        111,
+        113,
+        115,
+        117
+      ],
+      "implementation": [
+        "scripts/myravant_queue.py",
+        "scripts/myravant_runs.py",
+        "scripts/myravant_measure.py"
+      ],
+      "tests": [
+        "tests/test_mdial_journal.py",
+        "tests/test_mdial_measure.py",
+        "tests/test_mdial_qualification.py",
+        "tests/test_mdial_queue.py"
+      ],
+      "acceptance_authority": "Owner and applicable independent review gates",
+      "original_scope": [
+        "BOUNDED PILOT",
+        "EXTERNALLY BLOCKED"
+      ],
+      "remaining": "Measure amortization and actual player outcomes",
+      "rollback": "Revert the reviewed developer change or omit the tool. Preserve old evidence."
+    }
+  ]
+}
