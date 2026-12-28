@@ -95,8 +95,9 @@ def _imports(tree):
             pending.extend(ast.iter_child_nodes(node))
 
 
-def syntax_facts(data):
-    tree = ast.parse(data.decode('utf-8-sig'))
+def syntax_facts(data, *, tree=None):
+    if tree is None:
+        tree = ast.parse(data.decode('utf-8-sig'))
     return [[node.level, node.module or '', [a.name for a in node.names]]
             if isinstance(node, ast.ImportFrom)
             else [0, None, [a.name for a in node.names]]
@@ -170,31 +171,19 @@ def _module_reader(repo, names):
     return read
 
 
-def import_graph(repo, names, cache_dir=None):
-    """Resolve syntax against the current inventory, including unchanged importers."""
+def module_paths(names):
     modules = {}
     for name in sorted(names):
         if name.endswith('.py') and name.startswith(('src/', 'scripts/', 'tests/')):
             module = name.removeprefix('src/').removesuffix('.py').replace('/', '.')
             modules[module.removesuffix('.__init__')] = name
-    old, rows, inputs = {}, {}, {}
-    if cache_dir is not None:
-        path = outside(cache_dir, repo) / 'myravant-imports-v1.json'
-        if path.is_symlink():
-            raise ValueError('Refusing symbolic cache file')
-        policy = [IMPORT_POLICY, sys.implementation.name, sys.version, str(Path(repo).resolve())]
-        old = load_facts(path, policy)
+    return modules
+
+
+def link_imports(modules, syntax):
     edges, unresolved = set(), []
-    read = _module_reader(repo, names)
     for module, name in modules.items():
-        try:
-            data = read(name)
-            key = inputs[name] = digest(data)
-            facts = old[key] if key in old else syntax_facts(data)
-            rows[key] = facts
-        except (SyntaxError, UnicodeError, ValueError, OSError) as exc:
-            unresolved.append({'path': name, 'reason': type(exc).__name__})
-            continue
+        facts = syntax.get(name, ())
         package = module if name.endswith('/__init__.py') else module.rpartition('.')[0]
         for level, prefix, aliases in facts:
             targets = aliases
@@ -216,6 +205,30 @@ def import_graph(repo, names, cache_dir=None):
                 for candidate in candidates:
                     if candidate in modules and modules[candidate] != name:
                         edges.add((name, modules[candidate]))
+    return sorted(edges), unresolved
+
+
+def import_graph(repo, names, cache_dir=None):
+    """Resolve syntax against the current inventory, including unchanged importers."""
+    modules = module_paths(names)
+    old, rows, inputs = {}, {}, {}
+    if cache_dir is not None:
+        path = outside(cache_dir, repo) / 'myravant-imports-v1.json'
+        if path.is_symlink():
+            raise ValueError('Refusing symbolic cache file')
+        policy = [IMPORT_POLICY, sys.implementation.name, sys.version, str(Path(repo).resolve())]
+        old = load_facts(path, policy)
+    syntax, unresolved = {}, []
+    read = _module_reader(repo, names)
+    for module, name in modules.items():
+        try:
+            data = read(name)
+            key = inputs[name] = digest(data)
+            facts = old[key] if key in old else syntax_facts(data)
+            syntax[name] = rows[key] = facts
+        except (SyntaxError, UnicodeError, ValueError, OSError) as exc:
+            unresolved.append({'path': name, 'reason': type(exc).__name__})
+            continue
     if cache_dir is not None:
         read = _module_reader(repo, names)
         if names != tracked(repo) or any(
@@ -223,7 +236,8 @@ def import_graph(repo, names, cache_dir=None):
             raise ValueError('Import inputs changed during collection')
         if rows != old:
             publish_facts(path, policy, rows)
-    return sorted(edges), unresolved
+    edges, ambiguous = link_imports(modules, syntax)
+    return edges, unresolved + ambiguous
 
 
 def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):

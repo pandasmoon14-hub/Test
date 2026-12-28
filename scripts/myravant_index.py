@@ -14,13 +14,12 @@ from myravant_impact import callers
 
 REGISTER = 'docs/development/mdial_register.json'
 KINDS = {'find_symbol': {'definition'}, 'find_references': {'reference', 'call', 'base'},
-         'get_state_writers': {'store', 'delete'}, 'get_interface_contract': {'definition', 'base'},
+         'get_state_writers': {'store', 'delete', 'mutator'}, 'get_interface_contract': {'definition', 'base'},
          'get_persistence_impact': {'persistence'}, 'get_registrations': {'registration', 'dynamic'}}
 
 
-def facts(data):
+def facts(tree):
     rows = []
-    tree = ast.parse(data)
     for node in ast.walk(tree):
         def add(kind, name):
             rows.append([kind, name, node.lineno, node.end_lineno])
@@ -37,6 +36,9 @@ def facts(data):
         if isinstance(node, ast.Call):
             name = getattr(node.func, 'attr', getattr(node.func, 'id', ''))
             add('call', name)
+            if name in ('append', 'extend', 'update', 'pop', 'remove', 'clear', 'add', 'discard', 'setdefault'):
+                if isinstance(node.func, ast.Attribute):
+                    add('mutator', ast.unparse(node.func.value))
             if name in ('getattr','setattr','__import__','import_module','eval','exec') or not name:
                 add('dynamic', name)
             if any(word in name.lower() for word in ('register','provide','bind')):
@@ -47,12 +49,16 @@ def facts(data):
 
 
 def scan(db, key, data):
-    result = db.execute('SELECT payload, checksum FROM facts WHERE key=?', (key,)).fetchone()
-    if result and a.digest(result[0]) == result[1]:
-        return result[0], False
-    payload = zlib.compress(a.encoded(facts(data)))
-    db.execute('INSERT OR REPLACE INTO facts VALUES (?,?,?)', (key, payload, a.digest(payload)))
-    return payload, True
+    result = db.execute('SELECT payload, imports, checksum FROM facts WHERE key=?', (key,)).fetchone()
+    if result and all(type(v) is bytes for v in result[:2]) and a.digest(result[0] + result[1]) == result[2]:
+        return result[0], json.loads(result[1]), False
+    tree = ast.parse(data.decode('utf-8-sig'))
+    imports = a.syntax_facts(data, tree=tree)
+    raw = a.encoded(imports)
+    payload = zlib.compress(a.encoded(facts(tree)))
+    db.execute('INSERT OR REPLACE INTO facts(key,payload,imports,checksum) VALUES (?,?,?,?)',
+               (key, payload, raw, a.digest(payload + raw)))
+    return payload, imports, True
 
 
 def inventory(root, repo=a.ROOT):
@@ -65,24 +71,30 @@ def inventory(root, repo=a.ROOT):
     if before['dirty']:
         raise ValueError('Clean tracked snapshot required')
     names = a.tracked(repo)
-    policy = a.digest(Path(__file__).read_bytes() + sys.version.encode())
+    policy = a.digest(Path(__file__).read_bytes() + Path(a.__file__).read_bytes() + sys.version.encode())
+    read = a._module_reader(repo, names)
+    imports = {}
     indexed, hashes, misses, gaps = {}, {}, [], []
     with closing(sqlite3.connect(dbfile)) as db, db:
-        db.execute('CREATE TABLE IF NOT EXISTS facts(key TEXT PRIMARY KEY,payload BLOB,checksum TEXT)')
+        db.execute('CREATE TABLE IF NOT EXISTS facts(key TEXT PRIMARY KEY,payload BLOB,imports BLOB,checksum TEXT)')
+        # Missing import bytes in v1 are always a miss. Never reuse old syntax
+        # as a complete new record or alter the checkout during an upgrade.
+        if 'imports' not in {row[1] for row in db.execute('PRAGMA table_info(facts)')}:
+            db.execute('ALTER TABLE facts ADD COLUMN imports BLOB')
         for path in sorted(names):
             if not path.endswith('.py') or not path.startswith(('scripts/', 'tests/', 'src/')):
                 continue
-            data = a.source(repo, path, names).read_bytes()
+            data = read(path)
             hashes[path] = a.digest(data)
             try:
-                indexed[path], changed = scan(db, policy + hashes[path], data)
+                indexed[path], imports[path], changed = scan(db, policy + hashes[path], data)
                 if changed:
                     misses.append(path)
             except (SyntaxError, UnicodeError, RecursionError):
                 gaps.append(path)
-        edges, unresolved = a.import_graph(repo, names, root)
-        if before != a.dev.context(repo) or any(
-                a.digest(a.source(repo, p, names).read_bytes()) != h for p,h in hashes.items()):
+        edges, unresolved = a.link_imports(a.module_paths(names), imports)
+        if before != a.dev.context(repo) or names != a.tracked(repo) or any(
+                a.digest(read(p)) != h for p, h in hashes.items()):
             raise ValueError('Source changed during indexing')
     return dict(source=before, hashes=hashes, edges=edges, indexed=indexed,
                 parsed=misses, gaps=gaps + unresolved)
