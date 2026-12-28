@@ -43,11 +43,14 @@
       ],
       "implementation": [
         "scripts/myravant_runs.py",
-        "scripts/myravant_index.py"
+        "scripts/myravant_index.py",
+        "scripts/myravant_batch.py",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_journal.py",
-        "tests/test_mdial_index.py"
+        "tests/test_mdial_index.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -95,13 +98,15 @@
       "implementation": [
         "scripts/myravant_impact.py",
         "scripts/myravant_symbols.py",
-        "scripts/myravant_index.py"
+        "scripts/myravant_index.py",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_impact.py",
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_symbols.py",
-        "tests/test_mdial_index.py"
+        "tests/test_mdial_index.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -150,11 +155,13 @@
         77
       ],
       "implementation": [
-        "scripts/myravant_intervals.py"
+        "scripts/myravant_intervals.py",
+        "scripts/myravant_probes.py"
       ],
       "tests": [
         "tests/test_mdial_water.py",
-        "tests/test_mdial_intervals.py"
+        "tests/test_mdial_intervals.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -176,12 +183,14 @@
       "implementation": [
         "scripts/myravant_assist.py",
         "scripts/myravant_pytest.py",
-        "scripts/myravant_reduce.py"
+        "scripts/myravant_reduce.py",
+        "scripts/myravant_probes.py"
       ],
       "tests": [
         "tests/test_mdial_routes.py",
         "tests/test_mdial_selection.py",
-        "tests/test_mdial_water.py"
+        "tests/test_mdial_water.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -204,14 +213,17 @@
         "scripts/myravant_flow.py",
         "scripts/myravant_pytest.py",
         "scripts/myravant_queue.py",
-        "scripts/myravant_index.py"
+        "scripts/myravant_index.py",
+        "scripts/myravant_batch.py",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_queue.py",
         "tests/test_mdial_selection.py",
-        "tests/test_mdial_index.py"
+        "tests/test_mdial_index.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -233,13 +245,16 @@
         "scripts/myravant_assist.py",
         "scripts/myravant_checkpoint.py",
         "scripts/myravant_pytest.py",
-        "scripts/myravant_queue.py"
+        "scripts/myravant_queue.py",
+        "scripts/myravant_batch.py",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_checkpoint.py",
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_queue.py",
-        "tests/test_mdial_selection.py"
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -291,7 +306,8 @@
         "scripts/myravant_handoff.py",
         "scripts/myravant_journal.py",
         "scripts/myravant_pytest.py",
-        "scripts/myravant_witness.py"
+        "scripts/myravant_witness.py",
+        "scripts/myravant_batch.py"
       ],
       "tests": [
         "tests/test_mdial_handoff.py",
@@ -299,7 +315,8 @@
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_selection.py",
         "tests/test_mdial_witness.py",
-        "tests/test_mdial_inputs.py"
+        "tests/test_mdial_inputs.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -322,14 +339,17 @@
         "scripts/myravant_archive.py",
         "scripts/myravant_assist.py",
         "scripts/myravant_handoff.py",
-        "scripts/myravant_pytest.py"
+        "scripts/myravant_pytest.py",
+        "scripts/myravant_batch.py",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_archive.py",
         "tests/test_mdial_handoff.py",
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_selection.py",
-        "tests/test_mdial_inputs.py"
+        "tests/test_mdial_inputs.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -383,12 +403,14 @@
         "scripts/myravant_assist.py",
         "scripts/myravant_flow.py",
         "scripts/myravant_pytest.py",
-        "scripts/myravant_queue.py"
+        "scripts/myravant_queue.py",
+        "scripts/myravant_batch.py"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
         "tests/test_mdial_queue.py",
-        "tests/test_mdial_selection.py"
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -532,11 +554,13 @@
         71
       ],
       "implementation": [
-        "scripts/myravant_bindings.py"
+        "scripts/myravant_bindings.py",
+        "scripts/myravant_probes.py"
       ],
       "tests": [
         "tests/test_mdial_bindings.py",
-        "tests/test_mdial_routes.py"
+        "tests/test_mdial_routes.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -557,14 +581,18 @@
       "implementation": [
         "scripts/myravant_impact.py",
         "scripts/myravant_symbols.py",
-        "scripts/myravant_index.py"
+        "scripts/myravant_index.py",
+        "scripts/myravant_position.py",
+        "scripts/myravant_probes.py"
       ],
       "tests": [
         "tests/test_mdial_intervals.py",
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_routes.py",
         "tests/test_mdial_symbols.py",
-        "tests/test_mdial_index.py"
+        "tests/test_mdial_index.py",
+        "tests/test_mdial_batch.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -591,7 +619,8 @@
         "tests/test_mdial_qualification.py",
         "tests/test_mdial_routes.py",
         "tests/test_mdial_selection.py",
-        "tests/test_mdial_water.py"
+        "tests/test_mdial_water.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -610,10 +639,12 @@
         83
       ],
       "implementation": [
-        "scripts/myravant_bindings.py"
+        "scripts/myravant_bindings.py",
+        "scripts/myravant_probes.py"
       ],
       "tests": [
-        "tests/test_mdial_bindings.py"
+        "tests/test_mdial_bindings.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -682,13 +713,15 @@
         "scripts/myravant_flow.py",
         "scripts/myravant_journal.py",
         "scripts/myravant_pytest.py",
-        "scripts/myravant_queue.py"
+        "scripts/myravant_queue.py",
+        "scripts/myravant_batch.py"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
         "tests/test_mdial_journal.py",
         "tests/test_mdial_queue.py",
-        "tests/test_mdial_selection.py"
+        "tests/test_mdial_selection.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -716,11 +749,13 @@
         107
       ],
       "implementation": [
-        "scripts/myravant_review.py"
+        "scripts/myravant_review.py",
+        "scripts/myravant_probes.py"
       ],
       "tests": [
         "tests/test_mdial_review.py",
-        "tests/test_mdial_intervals.py"
+        "tests/test_mdial_intervals.py",
+        "tests/test_mdial_probes.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -745,13 +780,16 @@
       "implementation": [
         "scripts/myravant_queue.py",
         "scripts/myravant_runs.py",
-        "scripts/myravant_measure.py"
+        "scripts/myravant_measure.py",
+        "scripts/myravant_batch.py",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_journal.py",
         "tests/test_mdial_measure.py",
         "tests/test_mdial_qualification.py",
-        "tests/test_mdial_queue.py"
+        "tests/test_mdial_queue.py",
+        "tests/test_mdial_batch.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [

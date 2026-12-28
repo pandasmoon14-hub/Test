@@ -60,4 +60,3 @@ def test_reduction():
         reduce_record(r['original'],classify,limit=4,**args)
     with pytest.raises(ValueError):
         reduce_record([],lambda x:next(sequence),**args)
-

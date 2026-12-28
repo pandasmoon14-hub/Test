@@ -46,3 +46,16 @@ def test_resume(tmp_path,monkeypatch):
     next(tmp_path.glob('one-*/acceptance.json')).write_text('{}')
     with pytest.raises(ValueError):
         run(second['tip'])
+
+
+def test_live_conflicts():
+    import myravant_position as pos
+    q = pos.queue
+    rev = 'a'*40
+    def task(key,needs=()):
+        return q.Task(key,rev,'reviewed','verification',(),('shared',),'0'*64,needs)
+    jobs = [task('a'),task('b'),task('c',('a',))]
+    r = pos.coordination(jobs,current=rev,approved=[t.scope() for t in jobs],
+                         accepted=[],verified=[],resources=True)
+    assert r['conflicts']==[['a','b']] and r['eligible']==['a']
+    assert r['status']['c']=='blocked-dependency'
