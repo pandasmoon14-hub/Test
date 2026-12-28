@@ -1,4 +1,5 @@
 """Generate, exercise and repair reviewed verification code in external scratch space."""
+import argparse
 import ast
 import difflib
 import json
@@ -10,6 +11,7 @@ from types import SimpleNamespace
 import myravant_assist as a
 import myravant_bindings as bindings
 import myravant_contracts as contracts
+import myravant_expect as oracle
 import myravant_probes as probes
 
 # Immutable literals only. The installed and application forms are both checked.
@@ -93,13 +95,14 @@ REGISTRY = {{{key!r}: (prepare, validate, apply, observe, reload)}}
                     migration='reject foreign identity or version; no rewriting',
                     binding=prior['output_sha256'], output=a.digest(raw), generators={
                         Path(m.__file__).name: a.digest(Path(m.__file__).read_bytes())
-                        for m in (contracts, bindings, probes)} | {'myravant_fixtures.py': a.digest(Path(__file__).read_bytes())})
+                        for m in (contracts, bindings, probes, oracle)} |
+                    {'myravant_fixtures.py': a.digest(Path(__file__).read_bytes())})
     return raw, manifest
 
 
 def load(raw, manifest):
-    # Callers supply only freshly rendered bytes, never execute a damaged file.
-    if a.digest(raw) != manifest['output']:
+    # A caller-supplied checksum would also match a re-sealed, damaged file.
+    if a.digest(raw) != manifest['output'] or (raw, manifest) != build(manifest['profile']):
         raise ValueError('Damaged generated output')
     space = {}
     exec(compile(raw, 'fixture.py', 'exec'), space)
@@ -136,14 +139,20 @@ def diagnose(current, expected):
     matches = []
     for reason, node in found:
         reduced = b''.join(lines[:node.lineno-1] + lines[node.end_lineno:])
-        if current == reduced and signature(current) == signature(reduced):
+        remaining = ast.Module([n for n in module.body if n is not node], type_ignores=[])
+        if current == reduced and signature(current) == ast.dump(remaining, include_attributes=False):
             matches.append(reason)
     if len(matches) != 1:
         raise ValueError('Manual changes, conflicting losses or unsupported transformation')
     return matches[0]
 
 
-def repair(key, directory, expected, *, original=None, apply=False, rollback=False):
+def publication_id(path, pin):
+    stat = path.stat()
+    return a.digest(a.encoded([str(path), pin, stat.st_dev, stat.st_ino, stat.st_mtime_ns]))
+
+
+def repair(key, directory, expected, *, original=None, apply=False, rollback=False, publication=None):
     """Preview by default. Source is read-only, target is a separate generated copy."""
     a.dev.require_assertions()
     raw, manifest = build(key)
@@ -165,12 +174,14 @@ def repair(key, directory, expected, *, original=None, apply=False, rollback=Fal
     if target.exists() and target.read_bytes() != raw:
         raise ValueError('Preserve existing output')
     fault = diagnose(previous, raw) if not target.exists() else 'intact'
-    if rollback and original is not None:
+    if rollback and original is not None or publication is not None and not rollback:
         raise ValueError('Rollback only the generated candidate')
+    if rollback and target.exists() and publication != publication_id(target, pin):
+        raise ValueError('Supply the publication receipt for this candidate')
     evidence = dict(manifest=manifest, pin=pin, classification=fault, applied=False,
                     original_digest=None if previous is None else a.digest(previous),
                     provisional=False, regression=None, rollback=rollback)
-    if rollback and not target.exists() or not rollback and target.exists():
+    if rollback and not target.exists() or not rollback and fault == 'intact':
         return dict(evidence, patch='', idempotent=True)
     left, right = (raw, b'') if rollback else (previous or b'', raw)
     evidence['patch'] = ''.join(difflib.unified_diff(
@@ -178,6 +189,9 @@ def repair(key, directory, expected, *, original=None, apply=False, rollback=Fal
     if not apply:
         return evidence
     if rollback:
+        if (target.is_symlink() or target.read_bytes() != raw
+                or publication != publication_id(target, pin)):
+            raise ValueError('Changed publication')
         target.unlink()
         return dict(evidence, applied=True, idempotent=not target.exists())
     # Validate candidate in isolation. Never import or write an incoming file.
@@ -197,10 +211,12 @@ def repair(key, directory, expected, *, original=None, apply=False, rollback=Fal
             pass
         else:
             raise ValueError('Foreign owner admitted')
+        before = oracle.read(app, key)
         rows = list(module.observe(app))
         if len(rows) != (3 if key == 'time' else 1) or not all(r['changed'] and r['message'] for r in rows):
             raise ValueError('Missing execution evidence')
         restored = module.reload(app)
+        check = oracle.expected(key, before, oracle.read(restored, key))
         if (restored is app or restored.journal != app.journal or
                 restored.authoritative_digest() != app.authoritative_digest()):
             raise ValueError('Replay diverged')
@@ -215,5 +231,31 @@ def repair(key, directory, expected, *, original=None, apply=False, rollback=Fal
             if target.is_file() and not target.is_symlink() and target.samefile(staged):
                 target.unlink()
             raise
-    return dict(evidence, applied=True, idempotent=True, provisional=True,
-                regression=dict(checked_foreign_owner=True, transitions=rows, replay_equal=True))
+    return dict(evidence, applied=True, idempotent=True, provisional=True, publication=publication_id(target, pin),
+                regression=dict(checked_foreign_owner=True, transitions=rows, expected=check, replay_equal=True))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('key', choices=sorted(SETUP))
+    parser.add_argument('--directory', type=Path, help='Existing empty private candidate directory')
+    parser.add_argument('--pin', help='Independently retained manifest digest')
+    parser.add_argument('--original', type=Path)
+    parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--rollback', metavar='PUBLICATION')
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    if args.directory is None:
+        if args.apply or args.rollback or args.original or args.pin:
+            parser.error('Specify a separate candidate directory')
+        _, definition = build(args.key)
+        report = dict(manifest=definition, pin=a.digest(a.encoded(definition)))
+    else:
+        if not args.pin:
+            parser.error('Supply the reviewed manifest digest')
+        report = repair(args.key, args.directory, args.pin, original=args.original, apply=args.apply,
+                        rollback=args.rollback is not None, publication=args.rollback)
+    if args.output:
+        a.write_report(args.output, report, a.ROOT)
+    else:
+        print(json.dumps(report, sort_keys=True, indent=2))

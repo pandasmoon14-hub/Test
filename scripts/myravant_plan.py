@@ -77,7 +77,10 @@ class Planner:
         self.index = idx.inventory(cache, repo)
         self.names = a.tracked(repo)
         self.universe = {f for f in self.names if test_file(f)}
-        self.routes = a.read_json(a.source(repo, a.CATALOG, self.names))['routes']
+        catalog = a.read_json(a.source(repo, a.CATALOG, self.names))
+        if type(catalog['version']) is not int or catalog['version'] != 1:
+            raise ValueError('Unsupported feedback catalog')
+        self.routes = catalog['routes']
         self.rows = a.read_json(a.source(repo, idx.REGISTER, self.names))['obligations']
         self.past = regressions(training, repo=repo) if training else {}
         self.training = training
@@ -109,6 +112,15 @@ class Planner:
                 gaps.add('missing expected test: ' + name)
         for target in required:
             add(target, 'acceptance requirement ' + target)
+            path, sep, node = target.partition('::')
+            if sep:
+                # Static presence is only a lead. The acceptance runner checks
+                # the exact collected parameter IDs and skips on execution.
+                blob = self.index['indexed'].get(path)
+                symbol = node.split('::')[-1]
+                if not blob or not any(k == 'definition' and name == symbol
+                                       for k, name, *_ in json.loads(zlib.decompress(blob))):
+                    gaps.add('unresolved acceptance node: ' + target)
         for name in sorted(paths):
             if name not in self.names:
                 gaps.add('deleted or unknown source: ' + name)
