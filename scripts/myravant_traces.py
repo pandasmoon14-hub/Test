@@ -4,6 +4,7 @@ from collections import Counter
 from contextlib import contextmanager
 import inspect
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -172,7 +173,7 @@ def link_history(header, first, rows, new_entries):
     return new_entries[0]['result']['receipt_id'] if arrival else None
 
 
-def installed(key, root, head, runtime):
+def installed(key, root, head, runtime, *, retained=None):
     p = c.BY_KEY[key]
     cls = c.resolve(c.BINDING_CLASSES[p.locality], a.ROOT)
     checkpoint = root / 'client.json'
@@ -180,6 +181,7 @@ def installed(key, root, head, runtime):
     sessions = []
     ids = set()
     setup = [command for command, _ in fixtures.SETUP[key]]
+    require(retained is None or type(retained) is list and len(retained) == 3, 'Missing session')
     for number, commands in enumerate((setup, [p.command], [p.command])):
         trace = root / f'{number}.jsonl'
         argv = [runtime['launcher'], '--locality', p.locality, '--repository-sha', head,
@@ -187,21 +189,26 @@ def installed(key, root, head, runtime):
         if number:
             argv.extend(['--load', str(checkpoint)])
         start = time.monotonic()
-        process = subprocess.run(argv, input='\n'.join([*commands, 'save', 'exit', '']),
-                                 text=True, capture_output=True, timeout=120)
-        for label, text in [('stdout', process.stdout), ('stderr', process.stderr)]:
-            (root/f'{number}.{label}').write_bytes(text.encode())
-        require(process.returncode == 0, 'Installed client failure')
-        restored = cls.restore(checkpoint_path=checkpoint, fixture=cls.default_fixture())
+        copy = root / f'{number}.checkpoint.json'
+        if retained is None:
+            process = subprocess.run(argv, input='\n'.join([*commands, 'save', 'exit', '']),
+                                     text=True, capture_output=True, timeout=120)
+            for label, text in [('stdout', process.stdout), ('stderr', process.stderr)]:
+                (root/f'{number}.{label}').write_bytes(text.encode())
+            require(process.returncode == 0, 'Installed client failure')
+            copy.write_bytes(journal.regular(checkpoint).read_bytes())
+        output = journal.regular(root/f'{number}.stdout').read_bytes()
+        errors = journal.regular(root/f'{number}.stderr').read_bytes()
+        restored = cls.restore(checkpoint_path=journal.regular(copy), fixture=cls.default_fixture())
         final = restored.authoritative_digest()
-        records = [a.dev.strict_json(s) for s in trace.read_bytes().splitlines()]
+        records = [a.dev.strict_json(s) for s in journal.regular(trace).read_bytes().splitlines()]
         rows = validate_session(records, commands, head=head, previous=previous,
-                                restored=final, output=process.stdout)
+                                restored=final, output=output.decode())
         require(restored.journal[:len(old_history)] == old_history, 'History rewritten')
         receipts = [e['result']['receipt_id'] for e in restored.journal]
         require(len(receipts) == len(set(receipts)) and all(receipts), 'Receipt reused across sessions')
         require(records[0]['session_id'] not in ids and records[0]['campaign_id'] ==
-                a.read_json(checkpoint)['payload']['campaign'], 'Mixed campaigns or reused session')
+                a.read_json(copy)['payload']['campaign'], 'Mixed campaigns or reused session')
         ids.add(records[0]['session_id'])
         arrival = link_history(records[0], records[1], rows, restored.journal[len(old_history):])
         current = oracle.read(restored, key)
@@ -219,13 +226,16 @@ def installed(key, root, head, runtime):
                             for row, e in zip(changed, last, strict=True)), 'Missing replay receipt')
         else:
             require(all(not r['failure_class'] for r in rows), 'Unqualified prelude')
-        (root / f'{number}.checkpoint.json').write_bytes(checkpoint.read_bytes())
+        seconds = time.monotonic()-start if retained is None else retained[number]['seconds']
+        require(type(seconds) in (int,float) and math.isfinite(seconds) and seconds > 0, 'Invalid observation')
         sessions.append(dict(argv=argv, commands=commands, state=current, expected=case, final=final,
                              arrival_receipt=arrival,
-                             seconds=time.monotonic()-start, trace=a.digest(trace.read_bytes()),
-                             checkpoint=a.digest(checkpoint.read_bytes()), output=a.digest(process.stdout.encode()),
+                             seconds=seconds, trace=a.digest(trace.read_bytes()), errors=a.digest(errors),
+                             checkpoint=a.digest(copy.read_bytes()), output=a.digest(output),
                              visible=[r['player_visible_output'] for r in rows]))
         previous, old_history = final, restored.journal
+    require(copy.read_bytes() == journal.regular(checkpoint).read_bytes(), 'Changed final save')
+    require(retained is None or a.encoded(sessions) == a.encoded(retained), 'Changed installed evidence')
     return sessions
 
 
@@ -244,10 +254,60 @@ def exercise(key, root, *, client=False):
     require(before == a.dev.context() and runtime == journal.runtime(a.ROOT, os.environ)
             and raw == (root/'fixture.py').read_bytes(), 'Drift during observation')
     report = dict(head=before['head'], source=before, runtime=runtime, manifest=manifest,
+                  parsed_checkpoint=a.digest((root/'parsed.json').read_bytes()),
                   profile=key, result=result, human=None, independent=None, certified=False,
                   limits='Authored fixture, exact owner callbacks and recorded sessions only.')
     journal.publish(root/'trace.json', report)
     return a.digest((root/'trace.json').read_bytes())
+
+
+def reopen(key, root, pin):
+    """Verify retained bytes and restore owner journals. Do not rerun the original actions."""
+    a.dev.require_assertions()
+    require(not Path(root).is_symlink(), 'Aliased observation')
+    root = a.outside(root, a.ROOT)
+    source = a.dev.context()
+    path = journal.regular(root/'trace.json')
+    raw = path.read_bytes()
+    require(a.digest(raw) == pin and not source['dirty'], 'Check external trace pin or source')
+    claim = a.dev.strict_json(raw)
+    generated, manifest = fixtures.build(key)
+    runtime = journal.runtime(a.ROOT, os.environ)
+    require(claim['profile'] == key and claim['head'] == source['head'] and claim['source'] == source
+            and runtime == claim['runtime'] and a.encoded(claim['manifest']) == a.encoded(manifest)
+            and claim['certified'] is False and claim['human'] is None and claim['independent'] is None,
+            'Foreign source or acceptance claim')
+    require(journal.regular(root/'fixture.py').read_bytes() == generated, 'Changed generated file')
+    p = c.BY_KEY[key]
+    cls = c.resolve(c.BINDING_CLASSES[p.locality], a.ROOT)
+    result = claim['result']
+    require(result['independent_review'] is None and result['same_journal'] is True,
+            'Unobserved review or divergent journal')
+    calls = result['observed_calls']
+    validate_calls(calls['adapter'], ('application', 'adapter', 'owner', 'writer'))
+    validate_calls(calls['parsed'], ('application', 'parser', 'owner', 'writer'))
+    validate_calls(calls['replay'], ('restore', 'owner'))
+    files = [root/'generated'/'state.json', root/'parsed.json']
+    require(not files[0].parent.is_symlink(), 'Aliased checkpoint directory')
+    worlds = []
+    for file, checksum in zip(files, (result['checkpoint'], claim['parsed_checkpoint']), strict=True):
+        require(a.digest(journal.regular(file).read_bytes()) == checksum, 'Changed replay input')
+        world = cls.restore(checkpoint_path=file, fixture=cls.default_fixture())
+        require(world.authoritative_digest() == result['post'] and oracle.read(world, key) == result['after'],
+                'Restored effect mismatch')
+        worlds.append(world)
+    check = oracle.expected(key, result['before'], result['after'])
+    entries = worlds[0].journal[result['before']['history']:]
+    require(check == result['expected'] and len(entries) == check['commits']
+            and worlds[0].journal == worlds[1].journal
+            and [e['result']['receipt_id'] for e in entries] == result['receipts']
+            and entries[0]['result']['pre_state_digest'] == result['pre']
+            and all(e['method'] == p.journal_method for e in entries), 'Application replay mismatch')
+    require(result['installed'] is not None, 'No installed evidence')
+    installed(key, root, source['head'], runtime, retained=result['installed'])
+    require(path.read_bytes() == raw and source == a.dev.context()
+            and runtime == journal.runtime(a.ROOT, os.environ), 'Drift during review')
+    return claim
 
 
 if __name__ == '__main__':
