@@ -526,21 +526,34 @@ def test_outcome(item, folder, inputs, bound):
                 nodes=nodes, passed=len(cases))
 
 
-def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
+def check_binding(binding, spec, repo, inputs, before):
+    """Reject a stale coordinator snapshot before executing any test code."""
+    if binding is None:
+        return
+    import myravant_journal as journal
+    if (binding.get('selection_inputs') != inputs or binding.get('criteria') != digest(encoded(spec))):
+        raise ValueError('Selection changed after authorization')
+    if (type(binding.get('version')) is not int or binding['version'] != 1
+            or binding.get('root') != str(repo) or before['dirty']
+            or encoded(binding.get('source')) != encoded(before)
+            or binding.get('environment') != journal.environment(os.environ)
+            or 'runtime' not in binding or binding['runtime'] != journal.runtime(repo, os.environ)):
+        raise ValueError('Execution context changed after authorization')
+
+
+def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None, pass_fds=()):
     dev.require_assertions()
     # Freeze the coordinator snapshot before any subprocess starts.
     frozen = dev.strict_json(encoded(binding))
     repo = Path(repo).resolve()
     commands = validate_spec(spec, repo)
     inputs = selection_inputs(spec, repo)
-    if frozen is not None and (frozen.get('selection_inputs') != inputs
-                               or frozen.get('criteria') != digest(encoded(spec))):
-        raise ValueError('Selection changed after authorization')
+    before = dev.context(repo)
+    check_binding(frozen, spec, repo, inputs, before)
     output = outside(output, repo)
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError('Use a new empty evidence directory')
-    before = dev.context(repo)
     results = []
     stopped = False
     for item, command in zip(spec['criteria'], commands):
@@ -550,6 +563,8 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
         elif stopped:
             result['reason'] = 'Earlier command failed; resume after resolving it'
         else:
+            if results and frozen is not None:
+                check_binding(frozen, spec, repo, selection_inputs(spec, repo), dev.context(repo))
             argv = criterion_command(item, command, output)
             logfile = output / (item['id'] + '.log')
             started = datetime.now(timezone.utc).isoformat()
@@ -560,7 +575,7 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
                     if item['kind'] == 'test':
                         env.pop('PYTEST_PLUGINS', None)
                         env['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
-                    proc = subprocess.run(argv, cwd=repo, env=env,
+                    proc = subprocess.run(argv, cwd=repo, env=env, pass_fds=pass_fds,
                                           stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
                 code, error = proc.returncode, None
             except subprocess.TimeoutExpired:
@@ -600,7 +615,11 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
                                      and any('argv' in r for r in results),
               'all_criteria_passed': unchanged and all(r['status'] == 'passed' for r in results),
               'certified': False, 'limits': LIMITS}
-    write_report(output / 'acceptance.json', report, repo)
+    if frozen is None:
+        write_report(output / 'acceptance.json', report, repo)
+    else:
+        import myravant_journal as journal
+        journal.publish(output / 'acceptance.json', report)
     return report
 
 

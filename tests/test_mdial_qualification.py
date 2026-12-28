@@ -63,6 +63,20 @@ def execute(task, spec, out, repo, snapshot):
     return a.acceptance(spec, out, repo, binding=q.execution_binding(task, spec, repo=repo, **snapshot))
 
 
+def test_binding_rechecks_source_and_runtime_before_any_launch(workspace, tmp_path):
+    task, spec = job(workspace)
+    binding = q.execution_binding(task, spec, repo=workspace, **facts((task,)))
+    for modified in (dict(binding, root='different'), dict(binding, environment={}),
+                     dict(binding, source=dict(binding['source'], head='e'*40)),
+                     dict(binding, runtime={'code': 'different'})):
+        with pytest.raises(ValueError, match='context changed'):
+            a.acceptance(spec, tmp_path/'unused', workspace, binding=modified)
+    (workspace/'untracked').write_bytes(b'')
+    with pytest.raises(ValueError, match='context changed'):
+        a.acceptance(spec, tmp_path/'unused', workspace, binding=binding)
+    assert not (tmp_path/'unused').exists()
+
+
 @pytest.mark.parametrize('name', ['test_skip', 'test_expected'])
 def test_no_pass_without_executed_node(workspace, tmp_path, name):
     task, spec = job(workspace, name)
