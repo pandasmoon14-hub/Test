@@ -21,3 +21,19 @@ For repeated direct symbol resolution use the existing optional external cache d
 Compare workload reductions only when both arms meet quality requirements and
 accept the same nonempty set of case IDs. Otherwise inspect arm costs and rates
 separately. Partial matches cannot qualify the confirmatory bounds.
+
+## Checking phase records before aggregation
+
+For new phase measurements, retain the observation's events and protocol_digest
+with the derived row. Use unique receipt identifiers across cases and arms,
+including waits. The analyzer rebuilds times and workload from the events and
+checks the parsed plan's canonical digest. Keep the separate external raw plan
+pin for the CLI. Use an isolated directory and supply only approved measurement
+fields, as the output of observation now retains the supplied event records.
+
+Do not mix phase rows with legacy direct observations. Use the original tooling
+for earlier phase summaries without events. Never reconstruct missing events
+from totals. Pure direct observations remain supported. This consistency check
+cannot authenticate raw events, detect removal of every phase marker, validate
+external exposure records or grant production acceptance. Independent review
+and externally retained source evidence remain necessary.

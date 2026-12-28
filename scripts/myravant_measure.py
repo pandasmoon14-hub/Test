@@ -84,7 +84,35 @@ def reduction(b, a):
     return None if value is None else 1-value
 
 
+def validate_phases(plan, observations):
+    """Rebuild derived values before aggregation. Raw evidence still needs review."""
+    def instrumented(row):
+        return any(k in row for k in ('events', 'phase_seconds', 'protocol_digest')) or any(
+            isinstance(t, dict) and 'phase' in t for t in row.get('attempts', ()))
+
+    if not any(instrumented(row) for row in observations):
+        return
+    raw = a.encoded(plan)
+    pin = a.digest(raw)
+    seen = set()
+    for row in observations:
+        events = row.get('events')
+        require(row.get('protocol_digest') == pin and isinstance(events, list) and events,
+                'mixed, incomplete or changed phase protocol')
+        for event in events:
+            receipt = event.get('receipt') if isinstance(event, dict) else None
+            require(reference(receipt) and receipt not in seen, 'missing or reused phase receipt')
+            seen.add(receipt)
+        disposition = {k:row[k] for k in ('accepted', 'quality', 'evidence', 'review')}
+        # Replay arithmetic only. Training exposure is checked at intake and
+        # remains subject to independent review of the external register.
+        rebuilt = _phase_row(plan, row['id'], row['arm'], events, disposition)
+        require(a.encoded(rebuilt) == a.encoded(row), 'phase evidence disagrees with row')
+
+
 def summarize(plan, observations):
+    observations = list(observations)
+    validate_phases(plan, observations)
     definitions = plan['cases']
     keys = [c['id'] for c in definitions]
     require(keys and len(set(keys)) == len(keys), 'duplicate or absent cases')
@@ -166,6 +194,14 @@ def observation(raw, pin, case_id, arm, events, disposition, *, exposed=None):
     if plan['phase']=='confirmatory':
         require(isinstance(exposed, (set, frozenset)), 'missing exposure review')
         require(case_id not in exposed and case['cluster'] not in exposed, 'training leakage')
+    return _phase_row(plan, case_id, arm, events, disposition)
+
+
+def _phase_row(plan, case_id, arm, events, disposition):
+    require(arm in ('A', 'B') and events, 'expected an arm and its events')
+    matches = [c for c in plan['cases'] if c['id'] == case_id]
+    require(len(matches) == 1, 'unknown or ambiguous case')
+    case = matches[0]
     phases = {'discovery','implementation','verification','rework','review','maintenance',
               'intervention','coordination','wait'}
     totals = defaultdict(float)
@@ -192,7 +228,8 @@ def observation(raw, pin, case_id, arm, events, disposition, *, exposed=None):
                              receipt=event['receipt'],phase=phase))
     require(set(disposition)=={'accepted','quality','evidence','review'}, 'review fields required')
     row = dict(case, **disposition, arm=arm, unit=plan['work_unit'], window=[start,end],
-               active=active, attempts=attempts, phase_seconds=dict(totals))
+               active=active, attempts=attempts, phase_seconds=dict(totals),
+               protocol_digest=a.digest(a.encoded(plan)), events=events)
     estimate([row],None)
     return row
 
