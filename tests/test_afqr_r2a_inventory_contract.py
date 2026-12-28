@@ -115,10 +115,7 @@ def test_partition_assignment_precedence_and_totality_and_mutations():
  overlap=copy.deepcopy(rules); overlap["disposition_rules"]["R2A-5"].append("docs/doctrine/control/**"); assert assign("docs/doctrine/control/a.md",overlap)=="R2A-4"
  overlap["disposition_precedence"]=["R2A-5","R2A-4","R2A-6","R2A-7"]; assert assign("docs/doctrine/control/a.md",overlap)=="R2A-5"
  excluded_first=copy.deepcopy(rules); excluded_first["disposition_rules"]["R2A-4"].append("vendor/**"); assert assign("vendor/a.py",excluded_first) is None
- # The pinned manifest was read above. All mutation vectors used deep copies.
- for path in subprocess.check_output(["git","ls-tree","-r","--name-only",ACCEPTED_R2A_1_HEAD],text=True).splitlines():
-  partition = assign(path, rules)
-  assert partition is None or partition in {"R2A-4","R2A-5","R2A-6","R2A-7"}
+ for path in subprocess.check_output(["git","ls-tree","-r","--name-only",ACCEPTED_R2A_1_HEAD],text=True).splitlines(): assert assign(path) is None or assign(path) in {"R2A-4","R2A-5","R2A-6","R2A-7"}
 def test_twelve_partitions_dependencies_shards_and_no_coordination_owner():
  d=histload(PARTITIONS); rows=d["partitions"]; assert d["partition_count"]==len(rows)==12; assert [x["partition_id"] for x in rows]==[f"R2A-{n}" for n in range(1,13)]
  seen={"R2-0"}
@@ -5045,3 +5042,30 @@ def _r2a7_successor_manifest_pair():
         )
     )
     return historical, current
+
+
+# Preserve the entire historical test prefix. Reuse only immutable bytes
+# within this module. histload still decodes a fresh object for every reader.
+from functools import lru_cache as _lru_cache
+
+_uncached_git_blob = git_blob
+_pinned_git_blob = _lru_cache(maxsize=32)(_uncached_git_blob)
+
+
+def git_blob(ref, value):
+    if re.fullmatch(r"[0-9a-f]{40}", ref):
+        return _pinned_git_blob(ref, repo_git_path(value))
+    return _uncached_git_blob(ref, value)
+
+
+def test_pinned_manifest_reads_preserve_isolation(monkeypatch):
+    _pinned_git_blob.cache_clear()
+    first = histload(PARTITIONS)
+    first.clear()
+    assert histload(PARTITIONS)["ownership_rules"]
+    assert _pinned_git_blob.cache_info().hits == 1
+    reads = []
+    monkeypatch.setitem(globals(), "_uncached_git_blob", lambda ref, path: reads.append(ref))
+    git_blob("HEAD", PARTITIONS)
+    git_blob("HEAD", PARTITIONS)
+    assert reads == ["HEAD", "HEAD"]
