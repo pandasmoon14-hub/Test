@@ -85,7 +85,7 @@ class Planner:
         read = a._module_reader(repo, self.names)
         for test in sorted(self.universe):
             text = read(test).decode('utf-8-sig')
-            for name in re.findall(r'\b(?:tarrow-[\w-]+|[\w.-]+\.py|myravant_\w+)\b', text):
+            for name in re.findall(r'\b(?:tarrow-[\w-]+|generated-worksite|[\w.-]+\.py|myravant_\w+)\b', text):
                 self.literal[name].add(test)
         self.guard()
 
@@ -120,6 +120,12 @@ class Planner:
             downstream = set(callers(name, self.index['edges']))
             for test in downstream & self.universe:
                 add(test, 'reverse import: ' + name)
+            # Installed objectives are often assessed by a separate script
+            # with no import edge back to the application under assessment.
+            for locality, provider in contracts.BINDING_CLASSES.items():
+                if contracts.path(provider) == name:
+                    for test in self.literal[locality]:
+                        add(test, 'installed locality ' + locality + ' for ' + name)
             for key in (Path(name).stem, Path(name).name):
                 for test in self.literal[key]:
                     add(test, 'source or launcher reference: ' + name)
