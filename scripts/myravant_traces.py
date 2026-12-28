@@ -1,0 +1,206 @@
+"""Cross-check application routes, actual owner calls, replay and installed feedback."""
+import argparse
+from collections import Counter
+from contextlib import contextmanager
+import inspect
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+import myravant_assist as a
+import myravant_contracts as c
+import myravant_expect as oracle
+import myravant_fixtures as fixtures
+import myravant_journal as journal
+from myravant_expect import require
+from myravant_handoff import state_digest
+
+
+@contextmanager
+def observe(functions):
+    """Count actual calls during a single-threaded probe, without replacing the owner."""
+    require(sys.getprofile() is None, 'Existing profiler in use')
+    codes = {inspect.unwrap(func).__code__: name for name, func in functions.items()}
+    counts = Counter()
+    def track(frame, event, arg):
+        if event == 'call' and frame.f_code in codes:
+            counts[codes[frame.f_code]] += 1
+    try:
+        sys.setprofile(track)
+        yield counts
+    finally:
+        sys.setprofile(None)
+
+
+def validate_calls(counts, required):
+    require(all(counts.get(name, 0) > 0 for name in required), 'Missing execution edge')
+
+
+def parity(key, root, raw, manifest):
+    """Exercise a production parser and a generated call on separate campaign instances."""
+    module = fixtures.load(raw, manifest)
+    p = c.BY_KEY[key]
+    cls = c.resolve(c.BINDING_CLASSES[p.locality], a.ROOT)
+    dispatch = c.resolve('astra_runtime.' + p.router, a.ROOT)
+    hooks = dict(application=getattr(cls, p.method), owner=c.resolve('astra_runtime.' + p.settlement, a.ROOT),
+                 parser=dispatch, adapter=module.apply, writer=cls.save, restore=cls.restore)
+    world = module.prepare(root/'generated')
+    module.validate(world)
+    if not world.checkpoint_path.exists():
+        world.save()
+    require(world.checkpoint_path.is_file(), 'Missing preparation')
+    other = module.reload(world)
+    other.checkpoint_path = root/'parsed.json'
+    pre = world.authoritative_digest()
+    before = oracle.read(world, key)
+    require(other is not world and pre == other.authoritative_digest(), 'Different starting states')
+    with observe(hooks) as generated:
+        res = module.apply(world)
+        results = list(res) if key == 'time' else [res]
+    validate_calls(generated, ('application', 'adapter', 'owner', 'writer'))
+    with observe(hooks) as parsed:
+        dispatched = dispatch(other, p.command)
+        require(dispatched and len(dispatched) == 2, 'Unreachable command')
+        route, public = dispatched
+    validate_calls(parsed, ('application', 'parser', 'owner', 'writer'))
+    require(results and results[-1].message == public.message and public.message.strip(),
+            'No equivalent player feedback')
+    post = state_digest(world.authoritative_digest())
+    require(world.journal == other.journal and other.authoritative_digest() == post != pre,
+            'Different parser and adapter histories')
+    with observe(hooks) as replay:
+        restored = module.reload(world)
+    validate_calls(replay, ('restore', 'owner'))
+    require(restored is not world and restored.authoritative_digest() == post and
+            restored.journal == world.journal, 'Missing restore or replay')
+    after = oracle.read(restored, key)
+    check = oracle.expected(key, before, after)
+    require(len(results) == check['commits'], 'Missing interval observation')
+    receipts = []
+    prior = pre
+    for result, entry in zip(results, world.journal[before['history']:], strict=True):
+        require(result.authoritative_changed and result.receipt_id and not result.failure_class
+                and entry['method'] == p.journal_method and result.checkpoint_digest
+                and result.receipt_id == entry['result']['receipt_id']
+                and result.pre_state_digest == prior and result.post_state_digest != prior,
+                'Unlinked or unpersisted transition')
+        prior = result.post_state_digest
+        receipts.append(result.receipt_id)
+    require(prior == post and len(set(receipts)) == len(receipts), 'Duplicate or incomplete receipt')
+    return dict(before=before, after=after, expected=check, pre=pre, post=post, route=route,
+                observed_calls=dict(adapter=generated, parsed=parsed, replay=replay), receipts=receipts,
+                message=public.message, checkpoint=a.digest(world.checkpoint_path.read_bytes()),
+                same_journal=True, independent_review=None, installed=None)
+
+
+def validate_session(records, commands, *, head, previous, restored, output):
+    require(len(records) >= 3, 'Empty terminal trace')
+    header, *rows, end = records
+    require(header['record_type'] == 'session_start' and header['repository_sha'] == head
+            and header['restore_performed'] is (previous is not None)
+            and end['record_type'] == 'session_end' and end['evidence_complete'] is True
+            and end['trace_write_failures'] == 0 and header['session_id']
+            and all(r['session_id'] == header['session_id'] for r in records), 'Session binding')
+    initial = state_digest(header['initial_state_digest'])
+    require(previous is None or initial == previous, 'Lost acknowledged prefix')
+    expected = [cmd for cmd in commands for _ in range(3 if cmd == 'wait 3 steps' else 1)] + ['save']
+    require([r['raw_player_input'].strip() for r in rows] == expected, 'Missing or extra command')
+    # A terminal may issue an automatic arrival observation after its header.
+    last = state_digest(rows[0]['pre_state_digest'])
+    receipt_ids = set()
+    offset = 0
+    for seq, row in enumerate(rows, 1):
+        require(row['record_type'] == 'interaction' and row['sequence'] == seq
+                and row['pre_state_digest'] == last, 'Broken execution chain')
+        visible = row['player_visible_output'].strip()
+        offset = output.find(visible, offset)
+        require(visible and offset >= 0, 'Unobserved player feedback')
+        offset += len(visible)
+        last = state_digest(row['post_state_digest'])
+        if row['authoritative_changed']:
+            require(row['receipt_id'] and row['receipt_id'] not in receipt_ids, 'Missing or reused receipt')
+            receipt_ids.add(row['receipt_id'])
+    require(last == end['final_state_digest'] == restored and rows[-1]['result_type'] == 'checkpoint_written',
+            'Incomplete terminal restoration')
+    return rows[:-1]
+
+
+def installed(key, root, head, runtime):
+    p = c.BY_KEY[key]
+    cls = c.resolve(c.BINDING_CLASSES[p.locality], a.ROOT)
+    checkpoint = root / 'client.json'
+    previous, old_history = None, ()
+    sessions = []
+    setup = [command for command, _ in fixtures.SETUP[key]]
+    for number, commands in enumerate((setup, [p.command], [p.command])):
+        trace = root / f'{number}.jsonl'
+        argv = [runtime['launcher'], '--locality', p.locality, '--repository-sha', head,
+                '--checkpoint', str(checkpoint), '--trace', str(trace)]
+        if number:
+            argv.extend(['--load', str(checkpoint)])
+        start = time.monotonic()
+        process = subprocess.run(argv, input='\n'.join([*commands, 'save', 'exit', '']),
+                                 text=True, capture_output=True, timeout=120)
+        for label, text in [('stdout', process.stdout), ('stderr', process.stderr)]:
+            (root/f'{number}.{label}').write_bytes(text.encode())
+        require(process.returncode == 0, 'Installed client failure')
+        restored = cls.restore(checkpoint_path=checkpoint, fixture=cls.default_fixture())
+        final = restored.authoritative_digest()
+        records = [a.dev.strict_json(s) for s in trace.read_bytes().splitlines()]
+        rows = validate_session(records, commands, head=head, previous=previous,
+                                restored=final, output=process.stdout)
+        require(restored.journal[:len(old_history)] == old_history, 'History rewritten')
+        current = oracle.read(restored, key)
+        case = None
+        if number:
+            case = oracle.expected(key, sessions[-1]['state'], current, repeat=number == 2)
+            require(all(bool(r['failure_class']) == case['refusal'] for r in rows), 'Contradictory refusal')
+            changed = [r for r in rows if r['authoritative_changed']]
+            require(len(changed) == case['commits'], 'Transition mismatch')
+            if changed:
+                last = restored.journal[-len(changed):]
+                require(all(e['method'] == p.journal_method and row['receipt_id'] == e['result']['receipt_id']
+                            for row, e in zip(changed, last, strict=True)), 'Missing replay receipt')
+        else:
+            require(all(not r['failure_class'] for r in rows), 'Unqualified prelude')
+        (root / f'{number}.checkpoint.json').write_bytes(checkpoint.read_bytes())
+        sessions.append(dict(argv=argv, commands=commands, state=current, expected=case, final=final,
+                             seconds=time.monotonic()-start, trace=a.digest(trace.read_bytes()),
+                             checkpoint=a.digest(checkpoint.read_bytes()), output=a.digest(process.stdout.encode()),
+                             visible=[r['player_visible_output'] for r in rows]))
+        previous, old_history = final, restored.journal
+    return sessions
+
+
+def exercise(key, root, *, client=False):
+    a.dev.require_assertions()
+    before = a.dev.context()
+    require(not before['dirty'], 'Use a clean checkout')
+    runtime = journal.runtime(a.ROOT, os.environ)
+    root = a.outside(root, a.ROOT)
+    root.mkdir(mode=0o700, parents=True)
+    raw, manifest = fixtures.build(key)
+    (root/'fixture.py').write_bytes(raw)
+    result = parity(key, root, raw, manifest)
+    if client:
+        result['installed'] = installed(key, root, before['head'], runtime)
+    require(before == a.dev.context() and runtime == journal.runtime(a.ROOT, os.environ)
+            and raw == (root/'fixture.py').read_bytes(), 'Drift during observation')
+    report = dict(head=before['head'], source=before, runtime=runtime, manifest=manifest,
+                  profile=key, result=result, human=None, independent=None, certified=False,
+                  limits='Authored fixture, exact owner callbacks and recorded sessions only.')
+    journal.publish(root/'trace.json', report)
+    return a.digest((root/'trace.json').read_bytes())
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('folder', type=Path)
+    parser.add_argument('profiles', nargs='+', choices=sorted(fixtures.SETUP))
+    parser.add_argument('--installed', action='store_true')
+    opt = parser.parse_args()
+    for profile in opt.profiles:
+        print(profile, exercise(profile, opt.folder/profile, client=opt.installed), flush=True)

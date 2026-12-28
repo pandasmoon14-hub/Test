@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 import myravant_assist as assist
+import myravant_contracts as contracts
 from myravant_review import plan
 
 
@@ -21,8 +22,18 @@ PROFILES = {
 
 
 def specification(key):
-    if type(key) is not str or key not in PROFILES:
+    if type(key) is not str or key not in contracts.BY_KEY:
         raise ValueError('Unknown fixture')
+    if key not in PROFILES:
+        profile = contracts.BY_KEY[key]
+        checked = contracts.select(key)
+        if not checked['selected']:
+            raise ValueError('Unqualified fixture: ' + str(checked['gaps']))
+        return dict(version=profile.version, key=key, contract=profile.decision,
+                    interface=checked['interface']['provider'].split('.')[-1], method=profile.method,
+                    participants=list(profile.args), preconditions=profile.pre, cost=profile.time,
+                    transition=profile.post, visible=profile.visibility, evidence=checked,
+                    persistence='restore same fixture checkpoint', output='adapter.py')
     decision, owner, method, args, requires, cost, transition, visible = PROFILES[key]
     test = plan(dict(version=1, mode='test-only', output='plan',
                      steps=[dict(id=key, requires=[])]))['steps'][0]
@@ -39,8 +50,11 @@ def render(spec):
     canonical = specification(key)
     if assist.encoded(spec) != assist.encoded(canonical):
         raise ValueError('Unreviewed combination')
-    _, owner, method, args, *_ = PROFILES[key]
-    module = {'time': 'timed'}.get(key, key)
+    owner, method, args = spec['interface'], spec['method'], tuple(spec['participants'])
+    module = {'time': 'timed', 'actors': 'actor'}.get(key, key.replace('-', '_'))
+    # The public routers record explicit defaults in the chronological journal.
+    defaults = {'water': ', amount=None', 'surface-water': ', amount=None',
+                'actors': ', tool_reference=None, method=None'}.get(key, '')
     source = f'''"""Disposable {key} probe. Application retains all qualification and persistence."""
 from astra_runtime.myravant_{module}_application import {owner}
 
@@ -48,7 +62,7 @@ from astra_runtime.myravant_{module}_application import {owner}
 def apply(app):
     if type(app) is not {owner}:
         raise TypeError("Wrong fixture owner")
-    return app.{method}(*{args!r})
+    return app.{method}(*{args!r}{defaults})
 
 
 def reload(app):
@@ -92,7 +106,7 @@ def restore_missing(spec, directory, expected_digest):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('key', choices=sorted(PROFILES))
+    parser.add_argument('key', choices=sorted(contracts.BY_KEY))
     parser.add_argument('directory', type=Path)
     options = parser.parse_args()
     print(generate(specification(options.key), options.directory))

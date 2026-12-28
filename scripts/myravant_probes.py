@@ -12,7 +12,7 @@ import myravant_bindings as bindings
 def compile_probe(key):
     spec = bindings.specification(key)
     source = bindings.render(spec)
-    module = 'timed' if key == 'time' else key
+    module = {'time': 'timed', 'actors': 'actor'}.get(key, key.replace('-', '_'))
     owner = 'src/astra_runtime/myravant_' + module + '_application.py'
     raw = a.source(a.ROOT, owner).read_bytes().replace(b'\r\n', b'\n')
     classes = [n for n in ast.parse(raw).body if isinstance(n, ast.ClassDef)
