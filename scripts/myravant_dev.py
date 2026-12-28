@@ -21,6 +21,23 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT_VERSION = 1
 
 
+def require_assertions():
+    # Some retained checks place both operations and predicates in assert statements.
+    if sys.flags.optimize or os.environ.get('PYTHONOPTIMIZE', '') not in ('', '0'):
+        raise ValueError('Verification requires Python assertions in parent and children')
+
+
+def strict_json(raw):
+    def unique(pairs):
+        values = dict(pairs)
+        if len(values) != len(pairs):
+            raise ValueError('Duplicate JSON field in evidence')
+        return values
+    def invalid(token):
+        raise ValueError('Invalid JSON number: ' + token)
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid)
+
+
 def git(repo, *args):
     result = subprocess.run(['git', *args], cwd=repo, capture_output=True)
     if result.returncode:
@@ -90,12 +107,12 @@ def test_paths(paths, repo=ROOT):
     return resolved
 
 
-def run_step(argv, logfile, repo=ROOT, env=None):
+def run_step(argv, logfile, repo=ROOT, env=None, *, pass_fds=()):
     start = time.monotonic()
     stamp = datetime.now(timezone.utc).isoformat()
     try:
         with Path(logfile).open('w', encoding='utf-8') as stream:
-            result = subprocess.run(argv, cwd=repo, env=env, stdout=stream, stderr=subprocess.STDOUT)
+            result = subprocess.run(argv, cwd=repo, env=env, pass_fds=pass_fds, stdout=stream, stderr=subprocess.STDOUT)
         code, error = result.returncode, None
     except OSError as exc:
         code, error = 127, str(exc)
@@ -110,6 +127,7 @@ def pytest_command(paths=()):
 
 
 def verify(profile, output, paths=(), repo=ROOT):
+    require_assertions()
     repo = Path(repo).resolve()
     output = Path(output).resolve()
     # Existing tracked files must never become log destinations.
@@ -165,6 +183,12 @@ def main(argv=None):
     checks.add_argument('--profile', choices=('focused', 'full', 'retained'), required=True)
     checks.add_argument('--output', type=Path, required=True)
     checks.add_argument('--test-path', action='append', default=[])
+    mode = checks.add_mutually_exclusive_group()
+    mode.add_argument('--journal', action='store_true', help='start durable retained verification')
+    mode.add_argument('--resume', action='store_true', help='revalidate and resume a retained journal')
+    checks.add_argument('--stop-after', type=int, help='pause after N new successful commands')
+    checks.add_argument('--seconds', type=int, help='check elapsed time before each journal command')
+    checks.add_argument('--reserve-bytes', type=int, help='minimum free bytes before each command')
     sub.add_parser('list-retained')
     args = parser.parse_args(argv)
     try:
@@ -181,6 +205,14 @@ def main(argv=None):
         if args.command == 'list-retained':
             print(json.dumps(retained_commands(), indent=2))
             return 0
+        if args.journal or args.resume:
+            if args.profile != 'retained' or args.test_path:
+                raise ValueError('Only the complete retained workflow supports journaling')
+            import myravant_journal
+            return myravant_journal.run(ROOT, args.output, args.resume, args.stop_after,
+                                         seconds=args.seconds, reserve=args.reserve_bytes)
+        if any(v is not None for v in (args.stop_after, args.seconds, args.reserve_bytes)):
+            raise ValueError('A pause requires --journal or --resume')
         return verify(args.profile, args.output, args.test_path)
     except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
