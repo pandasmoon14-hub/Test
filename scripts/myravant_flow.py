@@ -1,9 +1,12 @@
 """Local, explicit execution of the six reviewed portable verification assignments."""
 import argparse
+from contextlib import contextmanager
+import importlib.util
 import json
 import os
 from pathlib import Path
 import re
+import sys
 import shutil
 import tempfile
 import time
@@ -109,15 +112,74 @@ def recover(directory, identity, spec, repo):
     return completed, tip
 
 
+class CheckedImports:
+    """Compile fresh source in memory for one invocation. Never import an existing cache."""
+    def __init__(self, paths):
+        import py_compile
+        a.dev.require_assertions()
+        self.entries = {}
+        total = 0
+        with tempfile.TemporaryDirectory() as temp:
+            file = Path(temp)/'one.pyc'
+            for path in sorted(paths):
+                if path.is_symlink() or path.resolve() != path or not path.is_file():
+                    continue
+                name = Path(importlib.util.cache_from_source(str(path))).name
+                local = Path(*path.parent.parts[1:])/name
+                if local in self.entries or not path.is_absolute() or '..' in local.parts:
+                    raise ValueError('Ambiguous cache path')
+                py_compile.compile(str(path), str(file), doraise=True,
+                                   invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH)
+                data = file.read_bytes()
+                if (int.from_bytes(data[4:8], 'little') != 3 or
+                        data[8:16] != importlib.util.source_hash(path.read_bytes())):
+                    raise ValueError('Changed compilation input')
+                total += len(data)
+                if total > 32*1024**2 or len(self.entries) >= 768:
+                    raise ValueError('Use ordinary execution for this installation')
+                self.entries[local] = data
+        self.summary = dict(files=len(self.entries), bytes=total,
+                            digest=fingerprint({str(k):a.digest(v) for k,v in self.entries.items()}))
+
+    @classmethod
+    def prepare(cls, repo):
+        import sysconfig
+        import pytest  # include the installed pytest dependencies, without collecting tests
+        if sys.implementation.name != 'cpython' or sys.pycache_prefix is not None:
+            raise ValueError('Use the ordinary runner without a preconfigured cache prefix')
+        roots = [Path(sysconfig.get_path(k)).resolve() for k in ('stdlib','purelib')]
+        paths = set((repo/'src/astra_runtime').rglob('*.py'))
+        for module in tuple(sys.modules.values()):
+            name = getattr(module, '__file__', None)
+            if isinstance(name, str) and name.endswith('.py'):
+                path = Path(name).absolute()
+                if any(path.is_relative_to(root) for root in roots) and not path.is_relative_to(repo):
+                    paths.add(path)
+        return cls(paths)
+
+    @contextmanager
+    def stage(self, prefix):
+        prefix.mkdir(mode=0o700)
+        try:
+            for name, data in self.entries.items():
+                path = prefix/name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with path.open('xb') as handle:
+                    handle.write(data)
+            yield
+        finally:
+            shutil.rmtree(prefix)
+
+
 def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT,
-        expected_tip=None, *, grouped=True):
+        expected_tip=None, *, grouped=True, checked_imports=False):
     if head is not None:
         a.dev.require_assertions()
     repo = Path(repo).resolve()
     folder = a.outside(directory, repo)
     if (not all(type(v) is int for v in (limit, seconds, reserve))
             or not (1 <= limit <= 6 and 1 <= seconds <= 600 and reserve >= 0)
-            or type(grouped) is not bool):
+            or type(grouped) is not bool or type(checked_imports) is not bool):
         raise ValueError('Invalid command, time or disk budget')
     deadline = time.monotonic() + seconds
     spec, identity, changes = position(repo, base)
@@ -140,6 +202,7 @@ def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT
         initial = len(done)
         status = 'preview'
         prepared = {}
+        imports = None
         while head and len(done)-initial < limit:
             row = spec['criteria'][len(done)]
             key = row['id']
@@ -178,12 +241,14 @@ def run(directory, base, head=None, limit=1, seconds=180, reserve=0, repo=a.ROOT
                 else:
                     compiler.write(attempt/'context', SPEC, path, symbol, base,
                                    cache=folder/'facts', repo=repo, criterion=key)
+                if checked_imports and imports is None:
+                    imports = CheckedImports.prepare(repo)
                 remaining = int(deadline-time.monotonic())
                 if remaining < 1:
                     status = 'time-limit'
                     break
                 result = a.acceptance(dict(spec, criteria=[row]), attempt/'check', repo, remaining,
-                                      pass_fds=fds)
+                                      pass_fds=fds, imports=imports)
                 if not result['all_criteria_passed']:
                     status = 'failed'
                     break
@@ -215,8 +280,10 @@ if __name__ == '__main__':
     parser.add_argument('--limit', type=int, default=1)
     parser.add_argument('--seconds', type=int, default=180)
     parser.add_argument('--reserve-bytes', type=int, default=0)
+    parser.add_argument('--checked-imports', action='store_true',
+                        help='Compile source once per invocation for repeated isolated pytest launches')
     args = parser.parse_args()
     outcome = run(args.directory, args.base, args.run_at, args.limit, args.seconds, args.reserve_bytes,
-                  expected_tip=args.expected_tip)
+                  expected_tip=args.expected_tip, checked_imports=args.checked_imports)
     print(json.dumps(outcome, indent=2))
     raise SystemExit({'failed': 1, 'time-limit': 3, 'insufficient-space': 3}.get(outcome['status'], 0))

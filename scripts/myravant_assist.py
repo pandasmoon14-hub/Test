@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import deque
+from contextlib import nullcontext
 import tempfile
 from datetime import datetime, timezone
 import hashlib
@@ -470,7 +471,8 @@ def criterion_command(item, command, folder):
     # Never reuse bytecode from a different checkout or same-size edit.
     name = item['id']
     options = ['-o', 'cache_dir=' + str(folder/(name+'.pytest'))] if item.get('private_cache') is True else []
-    return [sys.executable, '-B', '-X', 'pycache_prefix=' + str(folder/(name+'.cache')),
+    return [sys.executable, '-B', '--check-hash-based-pycs', 'always',
+            '-X', 'pycache_prefix=' + str(folder/(name+'.cache')),
             str(OBSERVER), str(folder/(name+'.selection.json')), *argv[3:-2],
             '--rootdir=.', '--confcutdir=.', *options, '--junitxml=' + str(folder/(name+'.xml')),
             '--', item['target']]
@@ -553,7 +555,7 @@ def check_binding(binding, spec, repo, inputs, before):
         raise ValueError('Execution context changed after authorization')
 
 
-def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None, pass_fds=()):
+def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None, pass_fds=(), imports=None):
     dev.require_assertions()
     # Freeze the coordinator snapshot before any subprocess starts.
     frozen = dev.strict_json(encoded(binding))
@@ -582,13 +584,21 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None, pass_fds=(
             started = datetime.now(timezone.utc).isoformat()
             clock = time.monotonic()
             try:
-                with logfile.open('x', encoding='utf-8') as stream:
+                prefix = output / (item['id']+'.cache')
+                warm = imports is not None and item['kind'] == 'test'
+                with logfile.open('x', encoding='utf-8') as stream, (
+                        imports.stage(prefix) if warm else nullcontext()):
+                    if warm:
+                        result['checked_imports'] = imports.summary
                     env = dict(os.environ, PYTHONUTF8='1', PYTEST_ADDOPTS='')
                     if item['kind'] == 'test':
                         env.pop('PYTEST_PLUGINS', None)
                         env['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
+                    left = timeout - (time.monotonic()-clock) if warm else timeout
+                    if left <= 0:
+                        raise subprocess.TimeoutExpired(argv, timeout)
                     proc = subprocess.run(argv, cwd=repo, env=env, pass_fds=pass_fds,
-                                          stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+                                          stdout=stream, stderr=subprocess.STDOUT, timeout=left)
                 code, error = proc.returncode, None
             except subprocess.TimeoutExpired:
                 code, error = 124, 'Timed out; acceptance is incomplete'

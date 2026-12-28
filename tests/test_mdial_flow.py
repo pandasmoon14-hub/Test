@@ -118,3 +118,26 @@ def test_context_manifest_keys_are_portable(flavour):
     assert flow.artifact_key(folder, folder/'context'/'task.json') == 'context/task.json'
     with pytest.raises(ValueError):
         flow.artifact_key(folder, folder.parent/'other'/'task.json')
+
+
+def test_checked_imports_are_private_and_never_mask_same_size_edits(tmp_path):
+    import os
+    original = tmp_path/'local_module.py'
+    original.write_bytes(b'VALUE = 1\n')
+    cache = flow.CheckedImports({original})
+    assert cache.summary['files'] == 1
+    stamp = original.stat().st_mtime_ns
+    prefix = tmp_path/'new'
+    def read():
+        with cache.stage(prefix):
+            return subprocess.check_output([sys.executable, '-B', '--check-hash-based-pycs', 'always',
+                '-X', 'pycache_prefix='+str(prefix), '-c', 'import local_module;print(local_module.VALUE)'],
+                cwd=tmp_path).strip()
+    assert read() == b'1' and not prefix.exists()
+    original.write_bytes(b'VALUE = 2\n')
+    os.utime(original, ns=(stamp,stamp))
+    assert read() == b'2' and not prefix.exists()
+    prefix.mkdir()
+    with pytest.raises(FileExistsError):
+        read()
+    assert prefix.is_dir()
