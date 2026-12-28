@@ -161,4 +161,8 @@ def test_context_samples_refs_together_and_tracks_movement(repo, monkeypatch):
     assert detached['origin_main_cached'] == local['head']
     assert detached['remote_freshness_verified'] is False
     original(repo, 'update-ref', '-d', remote)
+    original(repo, 'update-ref', remote + '/topic', first)
+    original(repo, 'update-ref', remote + 'line', first)
+    calls.clear()
     assert dev.context(repo)['origin_main_cached'] is None
+    assert calls.count('rev-parse') == 1
