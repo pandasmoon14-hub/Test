@@ -130,12 +130,12 @@ def resolve(path, symbol, repo=a.ROOT, cache=None):
     return _resolve(path, symbol, repo, cache, None)
 
 
-def _resolve(path, symbol, repo, cache, graph):
-    before = a.dev.context(repo)
+def _resolve(path, symbol, repo, cache, graph, *, batch=None):
+    before = a.dev.context(repo) if batch is None else batch.source
     if (before['dirty'] or not path.startswith(('src/', 'scripts/', 'tests/'))
             or not path.endswith('.py') or not symbol.isidentifier()):
         raise ValueError('Require clean source and one top-level Python symbol')
-    names = a.tracked(repo)
+    names = a.tracked(repo) if batch is None else batch.names
     target = module_name(path)
     if [n for n in names if n.endswith('.py') and module_name(n) == target] != [path]:
         raise ValueError('Missing or ambiguous module')
@@ -156,7 +156,7 @@ def _resolve(path, symbol, repo, cache, graph):
                 data = a.read_json(cache_path)
                 if data['policy'] == policy and data['digest'] == a.digest(a.encoded([policy, data['rows']])):
                     definition, writes, refs, gaps = data['rows']
-                    if before != a.dev.context(repo):
+                    if batch is None and before != a.dev.context(repo):
                         raise RuntimeError('Source changed during cache read')
                     return _result(before, symbol, definition, writes, refs, gaps, hashes, unavailable)
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
@@ -166,7 +166,7 @@ def _resolve(path, symbol, repo, cache, graph):
         raw = a.source(repo, name, names).read_bytes()
         if a.digest(raw) != hashes[name]:
             raise ValueError('Changed symbol inputs')
-        tree = ast.parse(raw, filename=name)
+        tree = ast.parse(raw, filename=name) if batch is None else batch.tree(name, raw, hashes[name])
         if name == path:
             matches = [n for n in tree.body if isinstance(n, DEFINITION) and n.name == symbol]
             if len(matches) != 1 or bindings(tree)[symbol] != 1:
@@ -176,7 +176,7 @@ def _resolve(path, symbol, repo, cache, graph):
             definition = [path, first, node.end_lineno, type(node).__name__]
             writes = writers(node)
         refs.extend(analyze(name, tree, target, symbol, gaps))
-    if before != a.dev.context(repo):
+    if batch is None and before != a.dev.context(repo):
         raise ValueError('Source changed while resolving')
     if cache_path is not None:
         facts = [definition, writes, refs, gaps]

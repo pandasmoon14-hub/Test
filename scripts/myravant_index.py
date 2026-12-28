@@ -122,6 +122,44 @@ def register(repo=a.ROOT):
     return dict(order=order, obligations=status, shared={p:v for p,v in uses.items() if len(v)>1})
 
 
+def query_many(index, requests, *, repo=a.ROOT, limit=30):
+    """Decode each selected file once for multiple AST questions in one checkout."""
+    if (type(limit) is not int or not 1 <= limit <= 200 or type(requests) is not list
+            or not 1 <= len(requests) <= 64):
+        raise ValueError('Bounded syntax questions required')
+    if a.dev.context(repo) != index['source']:
+        raise ValueError('Refresh stale index')
+    targets = defaultdict(list)
+    results = []
+    for item in requests:
+        if (not isinstance(item, dict) or item.keys() - {'operation', 'path', 'symbol'}
+                or not all(isinstance(v, str) for v in item.values()) or item.get('operation') not in KINDS):
+            raise ValueError('Unsupported fact query')
+        path, symbol, operation = item.get('path',''), item.get('symbol',''), item['operation']
+        if path and path not in index['hashes']:
+            raise ValueError('Unknown subject')
+        result = dict(head=index['source']['head'], operation=operation, path=path,
+                      digest=index['hashes'].get(path), unresolved=index['gaps'][:limit],
+                      authority=False, certified=False, matches=[], total=0)
+        results.append(result)
+        for kind in KINDS[operation]:
+            targets[kind, symbol].append(result)
+    paths = {r['path'] for r in results}
+    for p, blob in index['indexed'].items():
+        if '' not in paths and p not in paths:
+            continue
+        for kind, name, line, end in json.loads(zlib.decompress(blob)):
+            for key in ((kind, ''), (kind, name)) if name else ((kind, ''),):
+                for row in targets.get(key, ()):
+                    if not row['path'] or row['path'] == p:
+                        if row['total'] < limit:
+                            row['matches'].append([p, line, end, kind, name])
+                        row['total'] += 1
+    if a.dev.context(repo) != index['source']:
+        raise ValueError('Source drift during query')
+    return results
+
+
 def query(index, operation, path='', symbol='', *, repo=a.ROOT, limit=30):
     if type(limit) is not int or not 1 <= limit <= 200:
         raise ValueError('Bounded result required')
@@ -157,8 +195,10 @@ def query(index, operation, path='', symbol='', *, repo=a.ROOT, limit=30):
                                              if p.startswith('docs/')})[:limit],
                       owner='unresolved until reviewed', dynamic_coverage='manual')
         if operation == 'get_task_context':
-            result['observations'] = {op:query(index,op,path,repo=repo,limit=limit)['matches']
-                                      for op in ('get_state_writers','get_registrations','get_persistence_impact')}
+            requests = [dict(operation=op, path=path) for op in
+                        ('get_state_writers','get_registrations','get_persistence_impact')]
+            result['observations'] = {row['operation']:row['matches']
+                                      for row in query_many(index, requests, repo=repo, limit=limit)}
     else:
         raise ValueError('Unsupported operation or missing path')
     return result
@@ -167,9 +207,14 @@ def query(index, operation, path='', symbol='', *, repo=a.ROOT, limit=30):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('cache', type=Path)
-    parser.add_argument('operation')
+    parser.add_argument('operation', nargs='?')
+    parser.add_argument('--requests', type=Path)
     parser.add_argument('--path', default='')
     parser.add_argument('--symbol', default='')
     args = parser.parse_args()
+    if bool(args.operation) == bool(args.requests) or args.requests and (args.path or args.symbol):
+        parser.error('Choose a single operation or a list of fact queries')
     index = inventory(args.cache)
-    print(json.dumps(dict(parsed=len(index['parsed']), result=query(index,args.operation,args.path,args.symbol))))
+    result = (query_many(index, a.read_json(args.requests)) if args.requests
+              else query(index,args.operation,args.path,args.symbol))
+    print(json.dumps(dict(parsed=len(index['parsed']), result=result)))

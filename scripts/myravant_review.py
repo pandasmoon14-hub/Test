@@ -15,6 +15,11 @@ def compact(packet, condition, repo=assist.ROOT):
     if base != packet['base'] or changes != packet['changed_paths']:
         raise ValueError('Comparison changed')
     names = assist.tracked(repo)
+    return _compact(packet, condition, repo, names)
+
+
+def _compact(packet, condition, repo, names):
+    base, changes = packet['base'], packet['changed_paths']
     catalog = assist.source(repo, assist.CATALOG, names)
     if assist.digest(catalog.read_bytes()) != packet['catalog_sha256']:
         raise ValueError('Catalog drift')

@@ -248,11 +248,22 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None,
     """Return the full transient graph as well as the existing bounded packet."""
     repo = Path(repo).resolve()
     initial = dev.context(repo) if cache_dir is not None else None
+    data = packet_inputs(repo, base, cache_dir)
+    return _packet(task, repo, max_chars, target, data, initial)
+
+
+def packet_inputs(repo, base, cache_dir):
+    """Shared read-only facts for a stationary group of requests."""
     names = tracked(repo)
     catalog = read_json(source(repo, CATALOG, names))
     if catalog.get('version') != 1:
         raise ValueError('Unsupported retrieval catalog')
     base_sha, changes = changed_paths(repo, base)
+    return names, catalog, base_sha, changes, import_graph(repo, names, cache_dir)
+
+
+def _packet(task, repo, max_chars, target, data, initial, *, stationary=False):
+    names, catalog, base_sha, changes, graph = data
     words = set(re.findall(r'[a-z0-9_]+', task.lower()))
     ranked = []
     target_file = target.partition('::')[0] if target else None
@@ -268,7 +279,7 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None,
             ranked.append((score, route['id'], route, matched, overlaps))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     selected_routes = ranked[:3]
-    edges, unresolved = import_graph(repo, names, cache_dir)
+    edges, unresolved = graph
     seeds = set(changes)
     if target_file:
         seeds.add(target_file)
@@ -306,7 +317,7 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None,
         remaining -= len(excerpt)
     routes = [dict(route, selection={'score': score, 'terms': matched, 'changed_paths': overlaps})
               for score, _, route, matched, overlaps in selected_routes]
-    current = dev.context(repo)
+    current = initial if stationary else dev.context(repo)
     if initial and any(initial[k] != current[k] for k in ('head', 'tracked_diff_sha256', 'status_porcelain_z')):
         raise ValueError('Packet inputs changed during collection')
     value = {'version': 1, 'kind': 'task_packet', 'task': task,

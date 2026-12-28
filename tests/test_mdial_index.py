@@ -42,11 +42,21 @@ def test_delta(tmp_path):
     assert query('get_task_context')['tests'] == ['tests/test_b.py']
     assert query('get_state_writers')['matches'][0][-1]=='x'
     assert query('get_persistence_impact')['total']==1
+    requests = [dict(operation='find_symbol'), dict(operation='find_references', symbol='restore'),
+                dict(operation='get_persistence_impact', path='scripts/a.py'),
+                dict(operation='get_state_writers', path='tests/test_b.py')]
+    assert idx.query_many(first, requests, repo=repo, limit=1) == [
+        idx.query(first, repo=repo, limit=1, **r) for r in requests]
+    for group in ([], requests*17, [dict(operation='find_references', expand=True)]):
+        with pytest.raises(ValueError):
+            idx.query_many(first, group, repo=repo)
     with sqlite3.connect(cache/'syntax.sqlite') as db:
         db.execute("UPDATE facts SET payload=x'01'")
     db.close()
     assert load()['indexed']==first['indexed']
     f.write_text('x = 4\n')
+    with pytest.raises(ValueError):
+        idx.query_many(first, requests, repo=repo)
     with pytest.raises(ValueError):
         query('find_symbol')
     git('commit','-am','edit')
