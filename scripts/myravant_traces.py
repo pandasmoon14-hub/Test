@@ -96,6 +96,13 @@ def parity(key, root, raw, manifest):
                 same_journal=True, independent_review=None, installed=None)
 
 
+def check_feedback(visible, output, start):
+    visible = visible.strip()
+    location = output.find(visible, start)
+    require(visible and location >= 0, 'Unobserved player feedback')
+    return location + len(visible)
+
+
 def validate_session(records, commands, *, head, previous, restored, output):
     require(len(records) >= 3, 'Empty terminal trace')
     header, *rows, end = records
@@ -130,10 +137,7 @@ def validate_session(records, commands, *, head, previous, restored, output):
     for seq, row in enumerate(rows, 1):
         require(row['record_type'] == 'interaction' and type(row['sequence']) is int and row['sequence'] == seq
                 and row['pre_state_digest'] == last, 'Broken execution chain')
-        visible = row['player_visible_output'].strip()
-        offset = output.find(visible, offset)
-        require(visible and offset >= 0, 'Unobserved player feedback')
-        offset += len(visible)
+        offset = check_feedback(row['player_visible_output'], output, offset)
         after = state_digest(row['post_state_digest'])
         require(row['authoritative_changed'] is (after != last), 'Contradictory change indicator')
         last = after
