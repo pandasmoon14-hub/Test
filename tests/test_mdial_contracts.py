@@ -22,8 +22,7 @@ def test_changed_bodies_not_comments_or_textual_copies():
     assert not patterns.describe(b'def f(): return 1\ndef f(): return 2')
     with pytest.raises(ValueError):
         patterns.history('HEAD')
-    rev = 'e5b1d23'  # #562 after #560, separate approved application families
-    full = c.a.dev.git(c.a.ROOT, 'rev-parse', rev).decode().strip()
+    full = 'e5b1d23feb1b47cf7d8a1b7d426ededc8f639852'  # #562 after #560
     evidence = patterns.history(full, count=2)
     assert len(evidence['assignments']) == 2
     assert all(min(g['distinct'].values()) >= 2 for g in evidence['recurring'])

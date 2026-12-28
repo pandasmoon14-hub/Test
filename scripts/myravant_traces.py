@@ -108,24 +108,64 @@ def validate_session(records, commands, *, head, previous, restored, output):
     require(previous is None or initial == previous, 'Lost acknowledged prefix')
     expected = [cmd for cmd in commands for _ in range(3 if cmd == 'wait 3 steps' else 1)] + ['save']
     require([r['raw_player_input'].strip() for r in rows] == expected, 'Missing or extra command')
+    # The v1 writer's transition count includes only these result types.
+    # Material and actor receipts must still be reconciled against the journal.
+    counted = {'movement_committed', 'custody_committed', 'object_state_committed',
+               'object_lit_state_committed', 'storage_committed', 'world_advanced'}
+    rejected = {'movement_rejected', 'custody_rejected', 'object_state_rejected',
+                'object_lit_state_rejected', 'storage_rejected', 'world_advancement_rejected',
+                'unsupported_input', 'checkpoint_unavailable'}
+    totals = dict(meaningful_interactions=len(rows), checkpoints_written=1,
+                  committed_transitions=sum(r['result_type'] in counted for r in rows),
+                  unsupported_or_rejected=sum(r['failure_class'] is not None
+                                              or r['result_type'] in rejected for r in rows),
+                  human_interventions=0, trace_write_failures=0)
+    require(all(type(end[k]) is int and end[k] == v for k, v in totals.items())
+            and all(r['authority_effect'] == 'none' and r['evidence_only'] is True
+                    for r in records), 'Contradictory session evidence')
     # A terminal may issue an automatic arrival observation after its header.
     last = state_digest(rows[0]['pre_state_digest'])
     receipt_ids = set()
     offset = 0
     for seq, row in enumerate(rows, 1):
-        require(row['record_type'] == 'interaction' and row['sequence'] == seq
+        require(row['record_type'] == 'interaction' and type(row['sequence']) is int and row['sequence'] == seq
                 and row['pre_state_digest'] == last, 'Broken execution chain')
         visible = row['player_visible_output'].strip()
         offset = output.find(visible, offset)
         require(visible and offset >= 0, 'Unobserved player feedback')
         offset += len(visible)
-        last = state_digest(row['post_state_digest'])
+        after = state_digest(row['post_state_digest'])
+        require(row['authoritative_changed'] is (after != last), 'Contradictory change indicator')
+        last = after
         if row['authoritative_changed']:
             require(row['receipt_id'] and row['receipt_id'] not in receipt_ids, 'Missing or reused receipt')
             receipt_ids.add(row['receipt_id'])
-    require(last == end['final_state_digest'] == restored and rows[-1]['result_type'] == 'checkpoint_written',
+    require(last == end['final_state_digest'] == restored and rows[-1]['result_type'] == 'checkpoint_written'
+            and not rows[-1]['authoritative_changed'] and rows[-1]['failure_class'] is None,
             'Incomplete terminal restoration')
     return rows[:-1]
+
+
+def link_history(header, first, rows, new_entries):
+    """Require an exact journal explanation for a post-header arrival observation."""
+    initial = header['initial_state_digest']
+    current = first['pre_state_digest']
+    arrival = initial != current
+    commands = [row for row in rows if row['authoritative_changed']]
+    require(len(new_entries) == len(commands) + int(arrival), 'Unexplained history')
+    if arrival:
+        entry = new_entries[0]
+        result = entry['result']
+        require(entry.get('method') == 'look' and entry['args'] == [] and entry['kwargs'] == {}
+                and result['result_type'] == 'look' and result['receipt_id']
+                and result['pre_state_digest'] == initial and result['post_state_digest'] == current,
+                'Inconsistent arrival')
+    for entry, row in zip(new_entries[int(arrival):], commands, strict=True):
+        result = entry['result']
+        require({'pre_state_digest', 'post_state_digest', 'result_type', 'receipt_id'} <= result.keys()
+                and all(row[field] == value for field, value in result.items()),
+                'Unbound execution receipt')
+    return new_entries[0]['result']['receipt_id'] if arrival else None
 
 
 def installed(key, root, head, runtime):
@@ -134,6 +174,7 @@ def installed(key, root, head, runtime):
     checkpoint = root / 'client.json'
     previous, old_history = None, ()
     sessions = []
+    ids = set()
     setup = [command for command, _ in fixtures.SETUP[key]]
     for number, commands in enumerate((setup, [p.command], [p.command])):
         trace = root / f'{number}.jsonl'
@@ -153,10 +194,18 @@ def installed(key, root, head, runtime):
         rows = validate_session(records, commands, head=head, previous=previous,
                                 restored=final, output=process.stdout)
         require(restored.journal[:len(old_history)] == old_history, 'History rewritten')
+        receipts = [e['result']['receipt_id'] for e in restored.journal]
+        require(len(receipts) == len(set(receipts)) and all(receipts), 'Receipt reused across sessions')
+        require(records[0]['session_id'] not in ids and records[0]['campaign_id'] ==
+                a.read_json(checkpoint)['payload']['campaign'], 'Mixed campaigns or reused session')
+        ids.add(records[0]['session_id'])
+        arrival = link_history(records[0], records[1], rows, restored.journal[len(old_history):])
         current = oracle.read(restored, key)
         case = None
         if number:
-            case = oracle.expected(key, sessions[-1]['state'], current, repeat=number == 2)
+            prior = sessions[-1]['state'].copy()
+            prior['history'] += int(arrival is not None)
+            case = oracle.expected(key, prior, current, repeat=number == 2)
             require(all(bool(r['failure_class']) == case['refusal'] for r in rows), 'Contradictory refusal')
             changed = [r for r in rows if r['authoritative_changed']]
             require(len(changed) == case['commits'], 'Transition mismatch')
@@ -168,6 +217,7 @@ def installed(key, root, head, runtime):
             require(all(not r['failure_class'] for r in rows), 'Unqualified prelude')
         (root / f'{number}.checkpoint.json').write_bytes(checkpoint.read_bytes())
         sessions.append(dict(argv=argv, commands=commands, state=current, expected=case, final=final,
+                             arrival_receipt=arrival,
                              seconds=time.monotonic()-start, trace=a.digest(trace.read_bytes()),
                              checkpoint=a.digest(checkpoint.read_bytes()), output=a.digest(process.stdout.encode()),
                              visible=[r['player_visible_output'] for r in rows]))
