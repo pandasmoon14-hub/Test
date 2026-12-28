@@ -124,6 +124,8 @@ def run(folder, head, *, tip=None, workers=2, repo=a.ROOT):
         elif tip is not None:
             raise ValueError('Missing state')
         done = verify(folder,records,repo)
+        if not records and any(p.name.startswith(tuple(k+'-' for k in CHECKS)) for p in folder.iterdir()):
+            raise ValueError('Preserve orphan evidence and restart in a new directory')
         keys = eligible(done,min(workers,os.cpu_count() or 1))
         if keys and shutil.disk_usage(folder).free < 512*1024**2:
             raise ValueError('Insufficient disk reserve')
@@ -140,7 +142,10 @@ def run(folder, head, *, tip=None, workers=2, repo=a.ROOT):
             done = verify(folder,records,repo)
             if identity != snapshot(repo):
                 raise ValueError('Inputs drifted')
-            old = dict(identity=identity, attempts=records, parent=tip)
+            history = old['waves'][:] if tip else []
+            history.append(dict(keys=keys, elapsed=time.monotonic()-start,
+                                workers=workers, previous=tip))
+            old = dict(identity=identity, attempts=records, parent=tip, waves=history)
             publish(state,old)
         known = {r['directory'] for r in records}
         return dict(head=head,tip=fingerprint(old),executed=keys,passed=sorted(done),

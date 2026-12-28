@@ -155,6 +155,48 @@ def summarize(plan, observations):
     return result
 
 
+def observation(raw, pin, case_id, arm, events, disposition, *, exposed=None):
+    """Convert independently collected phase evidence to one analyzer row."""
+    require(a.digest(raw) == pin, 'changed protocol')
+    plan = strict_json(raw)
+    require(arm in ('A','B') and events, 'expected an arm and its events')
+    matches = [c for c in plan['cases'] if c['id']==case_id]
+    require(len(matches)==1, 'unknown or ambiguous case')
+    case = matches[0]
+    if plan['phase']=='confirmatory':
+        require(isinstance(exposed, (set, frozenset)), 'missing exposure review')
+        require(case_id not in exposed and case['cluster'] not in exposed, 'training leakage')
+    phases = {'discovery','implementation','verification','rework','review','maintenance',
+              'intervention','coordination','wait'}
+    totals = defaultdict(float)
+    active, attempts, seen = [], [], set()
+    start = end = events[0]['start']
+    for event in events:
+        phase = event['phase']
+        require(event['arm']==arm and event['id']==case_id and phase in phases,
+                'foreign event')
+        require(reference(event['receipt']) and event['receipt'] not in seen, 'duplicate receipt')
+        seen.add(event['receipt'])
+        require(number(event['start']) and number(event['end']) and event['start']==end
+                and event['end']>end, 'missing time or overlapping records')
+        end = event['end']
+        totals[phase] += end-event['start']
+        if phase!='wait':
+            active.append([event['start'],end])
+        else:
+            require(event['direct_work'] is None, 'attributed idle time')
+            continue
+        require(event.get('unit')==plan['work_unit'], 'incompatible meter')
+        require(event['direct_work'] is None or plan['work_unit'] is not None, 'proxy usage')
+        attempts.append(dict(direct_work=event['direct_work'],meter=event.get('meter'),
+                             receipt=event['receipt'],phase=phase))
+    require(set(disposition)=={'accepted','quality','evidence','review'}, 'review fields required')
+    row = dict(case, **disposition, arm=arm, unit=plan['work_unit'], window=[start,end],
+               active=active, attempts=attempts, phase_seconds=dict(totals))
+    estimate([row],None)
+    return row
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('plan', type=Path)

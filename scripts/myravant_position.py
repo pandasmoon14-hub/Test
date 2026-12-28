@@ -34,7 +34,16 @@ def progress(folder,tip,repo=a.ROOT):
         raise ValueError('Registration or snapshot changed')
     attempts = previous['attempts']
     done = batch.verify(folder,attempts,repo)
-    return dict(executed=sorted(done), outstanding=sorted(set(batch.CHECKS)-done),
+    mechanics = {}
+    for key in ('water','material','time'):
+        from myravant_probes import compile_probe
+        _, manifest = compile_probe(key)
+        mechanics[key] = dict(source=manifest['owner'], contract=manifest['spec']['contract'],
+                              expected=manifest['spec']['transition'],
+                              probe=manifest['output_sha256'], application_exercised=key in done,
+                              restored_digest_checked=key in done,
+                              installed_client=None, player_assessment=None, independent=None)
+    return dict(mechanics=mechanics, executed=sorted(done), outstanding=sorted(set(batch.CHECKS)-done),
                 next_checks=batch.eligible(done,2), attempts=len(attempts),
                 failures=sum(not r['passed'] for r in attempts),
                 retries=len(attempts)-len({r['key'] for r in attempts}),

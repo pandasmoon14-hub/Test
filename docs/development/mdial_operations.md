@@ -84,3 +84,80 @@ least one passing case, with no skips, expected failures, failures or errors.
 Preserve the generated XML alongside the logs. Reopen earlier feedback using
 its original tooling. For new checks use a fresh directory and the current SHA.
 A coordinator proposal also requires a [pre-execution binding](mdial_queue.md).
+
+## Production checks and recovery
+
+[The register](mdial_register.json) extends the 28-row #635 qualification
+register. Its header pins the original private source and evidence. The
+original scope labels stay historical. Use a full Git history containing
+the #635 merge and a clean checkout. Run from the repository root.
+Keep reports, caches and independent receipt pins private and outside Git.
+
+### Inspect
+
+    python scripts/myravant_index.py ../index get_task_context --path scripts/myravant_assist.py
+    python scripts/myravant_index.py ../index find_symbol --symbol selection_inputs
+    python scripts/myravant_position.py --base origin/main
+
+The index uses tracked Python source in src, scripts and tests. Content
+digests key compressed AST observations in a trusted SQLite cache. Remove a
+damaged database and rebuild. Each invocation checks the inventory, resolves
+import edges and rejects dirty sources. The initial scan has a cold cost.
+An in-process inventory is for one stationary checkout only. Refresh it after
+any change. Coordinates are 1-based. Expand with the original file and
+myravant_symbols.py. Name matches, attribute stores, inheritance, decorator
+and persistence call names are leads. Follow aliases, conditional providers,
+generated code and dynamic lookup manually. Catalog contracts require owner
+review. No inferred writer or static route establishes authority or reachability.
+
+The position report propagates changes through the requirement graph. An
+unchanged row retains historical evidence only. Use position.coordination
+with the existing queue's independently verified facts for eligible work
+and conflicts. Use position.scope for an exact path allowlist comparison.
+These operations cannot validate gameplay semantics or authorize changes.
+
+### Execute and reopen
+
+    python scripts/myravant_batch.py ../checks --head HEAD_SHA --workers 2
+    python scripts/myravant_batch.py ../checks --head HEAD_SHA --tip SAVED_TIP
+    python scripts/myravant_position.py --base origin/main --folder ../checks --tip SAVED_TIP
+
+Replace HEAD_SHA with the reviewed full commit. Save each printed tip
+independently. Repeat the second command using the latest tip until executed
+is empty. Each invocation runs at most two isolated pytest nodes from the
+fixed table. A single SQLite writer owns the directory during each wave.
+Set workers to one for tight memory. The 512 MiB disk reserve and 120-second
+child timeout are preflight controls, without hard memory enforcement.
+Failed checks stay in the journal. Inspect them before retrying. Preserve
+unpublished attempts after interruption. If state is missing or the tip is
+lost, use a fresh folder and retain the original directory for review.
+Only the six named checks participate. FAST reports state, STANDARD covers
+focused tooling, and COMPREHENSIVE flags persistence for further review.
+No route removes a gate. A restored digest is engineering evidence only.
+
+For mutable local test data add an external_inputs object to the reviewed
+acceptance specification mapping each regular checkout-relative path to its
+SHA-256. Keep inputs stationary during execution. This covers declared,
+including ignored, files at the boundaries. Undeclared inputs and temporary
+changes between snapshots remain unqualified. Revoke old attestations and
+repeat review after changes. Never infer value equality from node IDs.
+
+### Generate and measure
+
+Use myravant_probes.compile_probe with water, material or time. Review the
+manifest and retain the digest of myravant_assist.encoded(manifest).
+Call repair with the key, a private empty directory and that pin for a
+preview. apply=True creates a missing probe.py. rollback=True with apply
+removes only matching derived bytes in a dedicated, single-writer directory.
+The tests in tests/test_mdial_probes.py exercise actual application transitions.
+Use reduce_record with a fresh-state classifier, source revision, reproduction
+command and evaluation limit. A local minimum depends on the classifier.
+
+myravant_measure.observation consumes exact frozen plan bytes, their digest,
+case ID, arm, ordered phase records and reviewed disposition. Supply the
+independently maintained exposed set of training IDs and clusters for
+confirmatory work. See tests/test_mdial_observation.py for fields. A phase
+record is a workload component. Retain actual retries separately. Include
+waits, review and rework. Use the existing 40-case paired analyzer only on
+reviewed complete arms. Worker seconds are a proxy and cannot populate
+model usage. No automatic attribution, billing inference or adoption.
