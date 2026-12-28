@@ -239,8 +239,20 @@ def installed(key, root, head, runtime, *, retained=None):
     return sessions
 
 
+def tool_sources():
+    """Do not stamp a checkout SHA onto a helper imported from a staging directory."""
+    files = {}
+    for module in (sys.modules[__name__], a, a.dev, c, oracle, fixtures, fixtures.bindings,
+                   fixtures.probes, journal, sys.modules[state_digest.__module__]):
+        path = Path(module.__file__).resolve()
+        require(path.parent == (a.ROOT/'scripts').resolve(), 'Tool loaded outside this checkout')
+        files[path.name] = a.digest(path.read_bytes())
+    return files
+
+
 def exercise(key, root, *, client=False):
     a.dev.require_assertions()
+    sources = tool_sources()
     before = a.dev.context()
     require(not before['dirty'], 'Use a clean checkout')
     runtime = journal.runtime(a.ROOT, os.environ)
@@ -251,9 +263,9 @@ def exercise(key, root, *, client=False):
     result = parity(key, root, raw, manifest)
     if client:
         result['installed'] = installed(key, root, before['head'], runtime)
-    require(before == a.dev.context() and runtime == journal.runtime(a.ROOT, os.environ)
+    require(before == a.dev.context() and sources == tool_sources() and runtime == journal.runtime(a.ROOT, os.environ)
             and raw == (root/'fixture.py').read_bytes(), 'Drift during observation')
-    report = dict(head=before['head'], source=before, runtime=runtime, manifest=manifest,
+    report = dict(head=before['head'], source=before, runtime=runtime, manifest=manifest, tools=sources,
                   parsed_checkpoint=a.digest((root/'parsed.json').read_bytes()),
                   profile=key, result=result, human=None, independent=None, certified=False,
                   limits='Authored fixture, exact owner callbacks and recorded sessions only.')
@@ -274,6 +286,7 @@ def reopen(key, root, pin):
     generated, manifest = fixtures.build(key)
     runtime = journal.runtime(a.ROOT, os.environ)
     require(claim['profile'] == key and claim['head'] == source['head'] and claim['source'] == source
+            and claim['tools'] == tool_sources()
             and runtime == claim['runtime'] and a.encoded(claim['manifest']) == a.encoded(manifest)
             and claim['certified'] is False and claim['human'] is None and claim['independent'] is None,
             'Foreign source or acceptance claim')

@@ -69,3 +69,12 @@ def test_trace_contradictions():
     with pytest.raises(ValueError):
         t.validate_calls({'application': 1}, ['application', 'owner'])
 
+
+def test_staged_helper_cannot_claim_checkout_identity(tmp_path, monkeypatch):
+    assert 'myravant_traces.py' in t.tool_sources()
+    path = tmp_path/'myravant_expect.py'
+    path.write_bytes(Path(t.oracle.__file__).read_bytes())
+    monkeypatch.setattr(t.oracle, '__file__', str(path))
+    with pytest.raises(ValueError, match='outside'):
+        t.tool_sources()
+
