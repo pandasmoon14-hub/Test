@@ -34,3 +34,60 @@ def minimize(history, classify, limit=100):
     if evaluate(result) != original:
         raise ValueError('Failure did not reproduce')
     return result
+
+
+def reduce_record(record, classify, *, revision, command, limit=100):
+    """Greedy JSON reduction with repeated, exact failure identity checks."""
+    import copy
+    import json
+    import re
+    if (not re.fullmatch('[0-9a-f]{40}', revision) or not command
+            or type(limit) is not int or limit < 4):
+        raise ValueError('Expected source, reproduction and evaluation budget')
+    def encode(value):
+        return json.dumps(value, sort_keys=True, allow_nan=False)
+    if json.loads(encode(record)) != record:
+        raise ValueError('JSON input expected')
+    calls = 0
+    def evaluate(value):
+        nonlocal calls
+        if calls + 2 > limit:
+            raise TimeoutError('Reduction incomplete')
+        calls += 2
+        result = classify(copy.deepcopy(value))
+        if encode(result) != encode(classify(copy.deepcopy(value))):
+            raise ValueError('Unstable failure')
+        return result
+    def neighbors(value):
+        if type(value) is int and value:
+            for n in dict.fromkeys((0, (abs(value)//2)*(1 if value>0 else -1))):
+                yield n
+        if isinstance(value, (dict,list)):
+            for key in sorted(value) if isinstance(value, dict) else range(len(value)):
+                smaller = value.copy()
+                del smaller[key]
+                yield smaller
+                for v in neighbors(value[key]):
+                    smaller = value.copy()
+                    smaller[key] = v
+                    yield smaller
+    failure = evaluate(record)
+    if not isinstance(failure, str) or not failure:
+        raise ValueError('Expected specific failure signature')
+    current = copy.deepcopy(record)
+    rejected = set()
+    while True:
+        for value in neighbors(current):
+            signature = evaluate(value)
+            if signature == failure:
+                current = value
+                break
+            if signature:
+                rejected.add(signature)
+        else:
+            break
+    if evaluate(current) != failure:
+        raise ValueError('Failure changed')
+    return dict(original=record, reduced=current, signature=failure, evaluations=calls,
+                rejected=sorted(rejected), revision=revision, command=command,
+                criterion='single deletion, zero or integer halving')
