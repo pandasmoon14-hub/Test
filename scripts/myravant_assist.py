@@ -458,9 +458,10 @@ def criterion_command(item, command, folder):
         return argv
     # Never reuse bytecode from a different checkout or same-size edit.
     name = item['id']
+    options = ['-o', 'cache_dir=' + str(folder/(name+'.pytest'))] if item.get('private_cache') is True else []
     return [sys.executable, '-B', '-X', 'pycache_prefix=' + str(folder/(name+'.cache')),
             str(OBSERVER), str(folder/(name+'.selection.json')), *argv[3:-2],
-            '--rootdir=.', '--confcutdir=.', '--junitxml=' + str(folder/(name+'.xml')),
+            '--rootdir=.', '--confcutdir=.', *options, '--junitxml=' + str(folder/(name+'.xml')),
             '--', item['target']]
 
 
