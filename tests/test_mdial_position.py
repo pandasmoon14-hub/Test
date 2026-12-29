@@ -1,0 +1,91 @@
+"""Review independently collected node identities and re-open without any execution."""
+from copy import deepcopy
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+import myravant_position as pos
+
+
+def test_registered_inventory_and_scope():
+    register = pos.a.read_json(pos.a.ROOT / pos.index.REGISTER)
+    tracked = pos.a.tracked(pos.a.ROOT)
+    targets, anchors = pos.registered_checks(register, tracked)
+    assert len(anchors) == 28 and all(i in tracked for i in targets)
+    assert all(row['current']['check'] == anchors[row['id']] for row in register['obligations'])
+    assert len(register['qualification']['classification']) == 11
+    with pytest.raises(ValueError):
+        pos.registered_checks(register, set(tracked)|{'tests/test_mdial_orphan.py'})
+    bad = deepcopy(register)
+    bad['obligations'][0]['current']['check'] = 'tests/test_foreign.py::test_unrelated'
+    with pytest.raises(ValueError):
+        pos.registered_checks(bad, tracked)
+
+
+def test_reopen_group_and_reject_symmetric_omissions(tmp_path, monkeypatch):
+    repo, folder = tmp_path/'repo', tmp_path/'proof'
+    (repo/'tests').mkdir(parents=True)
+    register = dict(obligations=[])
+    for key in ('alpha','beta'):
+        file = 'tests/test_'+key+'.py'
+        node = file+'::test_true'
+        (repo/file).write_text('def test_true(): assert True\ndef test_more(): assert 3\n')
+        register['obligations'].append(dict(id=key, tests=[file], current=dict(check=node)))
+    (repo/pos.index.REGISTER).parent.mkdir(parents=True)
+    (repo/pos.index.REGISTER).write_text(json.dumps(register))
+    for args in (['init','-q'],['add','.'],['-c','user.name=Fixture','-c','user.email=test@example.invalid',
+                                          'commit','-qm','group']):
+        subprocess.run(['git',*args], cwd=repo, check=True)
+    head = pos.a.dev.context(repo)['head']
+
+    def check(**kwargs):
+        return pos.evidence(folder, register, repo=repo, **kwargs)
+
+    collection = check(collect_at=head)
+    assert collection['count'] == 4 and not collection['verified']
+    with pytest.raises(ValueError):
+        check(run_at=head, expected='0'*64)
+    assert not (folder/'run.log').exists()
+    result = check(run_at=head, expected=collection['pin'])
+    assert result['verified'] and not result['acceptance'] and not result['independent']
+    assert set(result['by_file'].values()) == {2}
+    monkeypatch.setattr(pos,'invoke',lambda *a: pytest.fail('repeated execution'))
+    assert check(expected=result['pin']) == result
+    with pytest.raises(ValueError):
+        check(expected=collection['pin'])
+    with pytest.raises(ValueError):
+        check(run_at=head, expected=collection['pin'])
+    for name in ('collect.log','collect.selection.json','collect.json','run.log',
+                 'run.selection.json','run.xml','run.json'):
+        path = folder/name
+        original = path.read_bytes()
+        path.write_bytes(original+b' ')
+        with pytest.raises(ValueError):
+            check(expected=result['pin'])
+        path.write_bytes(original)
+    trace = pos.a.read_json(folder/'run.selection.json')
+    for field in ('selected','collected','started','finished','final'):
+        trace[field].pop()
+    del trace['reports'][-3:]
+    trace['count'] -= 1
+    pos.journal.publish(folder/'run.selection.json',trace)
+    with pytest.raises(ValueError, match='collected'):
+        check(expected=result['pin'])
+
+
+def test_no_silent_collection_or_manual_promotion():
+    good = dict(collected=['tests/test_a.py::test_one'], targets=['tests/test_a.py'],
+                config=None, root='root', version=1, pytest='p', count=1, deselected=[],
+                failures=0, exit=0, started=[], finished=[], reports=[], collection_errors=[])
+    good['selected'] = good['final'] = good['collected']
+    identity = dict(selection=dict(root='root', pytest='p'), targets=good['targets'],
+                    anchors={'00':good['collected'][0]})
+    assert pos.collected(good, identity) == good['collected']
+    for change in (dict(deselected=['other']), dict(count=True), dict(final=[]), dict(exit=1),
+                   dict(collection_errors=[['x','skipped']]), dict(collected=[])):
+        with pytest.raises(ValueError):
+            pos.collected(dict(good, **change), identity)

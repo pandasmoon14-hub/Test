@@ -116,7 +116,8 @@ def register(repo=a.ROOT):
         paths = sorted(set(r['implementation'] + r['tests']))
         for p in paths:
             uses[p].append(key)
-        status[key] = dict(scope=r['original_scope'], remaining=r['remaining'],
+        status[key] = dict(scope=r['original_scope'], historical_remaining=r['remaining'],
+                           remaining=r.get('current', {}).get('next_action', r['remaining']),
                            missing=[p for p in paths if p not in tracked or not (repo/p).is_file()],
                            dependencies=graph[key], acceptance='requires separate evidence')
     return dict(order=order, obligations=status, shared={p:v for p,v in uses.items() if len(v)>1})

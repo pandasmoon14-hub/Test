@@ -484,14 +484,21 @@ def artifact(path):
     return path.read_bytes()
 
 
-def validated_nodes(item, trace, inputs, bound):
+def validated_nodes(item, trace, inputs, bound, *, targets=None):
     """Compare exact identities, including each phase. Counts alone cannot prove coverage."""
     target = item['target']
+    # Multi-file scope is supplied only by the pinned register coordinator.
+    # A user/worker field in a single criterion cannot change the selection.
+    if targets is None:
+        targets = [target]
+    elif not bound or 'expected_nodes' not in item or not targets:
+        raise ValueError('Grouped execution requires a pinned inventory')
     if not isinstance(trace, dict):
         raise ValueError('Malformed pytest selection')
     raw = trace.get('collected')
     if (not isinstance(raw, list) or not raw
-            or not all(isinstance(n, str) and matches_target(n, target) for n in raw)
+            or not all(isinstance(n, str) and any(matches_target(n, t) for t in targets) for n in raw)
+            or not all(any(matches_target(n, t) for n in raw) for t in targets)
             or len(raw) != len(set(raw))):
         raise ValueError('Missing, unexpected or duplicate collected nodes')
     # In a queue proposal only an exact node can stand in for a reviewed inventory.
@@ -505,7 +512,7 @@ def validated_nodes(item, trace, inputs, bound):
     if config is not None and (not isinstance(config, str) or config not in inputs['sources']):
         raise ValueError('Unbound pytest configuration')
     required = dict(version=1, pytest=inputs['pytest'], root=inputs['root'], config=config,
-                    targets=[target], collected=raw, selected=selected, deselected=[],
+                    targets=targets, collected=raw, selected=selected, deselected=[],
                     collection_errors=[], started=selected, finished=selected, final=selected,
                     count=len(selected), failures=0, exit=0, reports=reports)
     if encoded(trace) != encoded(required):
@@ -513,12 +520,12 @@ def validated_nodes(item, trace, inputs, bound):
     return selected
 
 
-def test_outcome(item, folder, inputs, bound):
+def test_outcome(item, folder, inputs, bound, *, targets=None):
     import xml.etree.ElementTree as ET
     path = folder / (item['id'] + '.xml')
     raw = artifact(path)
     trace = artifact(folder / (item['id'] + '.selection.json'))
-    nodes = validated_nodes(item, dev.strict_json(trace), inputs, bound)
+    nodes = validated_nodes(item, dev.strict_json(trace), inputs, bound, targets=targets)
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
