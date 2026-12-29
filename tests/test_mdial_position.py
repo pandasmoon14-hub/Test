@@ -89,3 +89,26 @@ def test_no_silent_collection_or_manual_promotion():
                    dict(collection_errors=[['x','skipped']]), dict(collected=[])):
         with pytest.raises(ValueError):
             pos.collected(dict(good, **change), identity)
+
+
+def test_draft_includes_prerequisites_without_double_counting():
+    data = pos.a.read_json(pos.a.ROOT/pos.index.REGISTER)
+    source = dict(head='a'*40, dirty=False)
+    def make(*requested):
+        return pos.prepare_tasks(data, requested, source, 'b'*40, 'local verification')
+    tasks = make('X03','X04')['tasks']
+    assert tasks == make('X04','X03')['tasks']
+    assert {job['key'] for job in tasks} == {'row-00','row-x01','row-x02','row-x03','row-x04'}
+    assert [j for j in tasks if j['key']=='row-x01'][0]['impact'] == 2
+    full = make(*(item['id'] for item in data['obligations']))['tasks']
+    assert len({j['target'] for j in full}) == len(full) == 28
+    done = set()
+    for job in full:
+        assert job['nodes'] == [job['target']] and set(job['needs']) <= done
+        done.add(job['key'])
+    for bad in ((), ('X15',), ('06','06')):
+        with pytest.raises(ValueError):
+            make(*bad)
+    data['obligations'][1]['current']['check'] = data['obligations'][0]['current']['check']
+    with pytest.raises(ValueError):
+        make('01')

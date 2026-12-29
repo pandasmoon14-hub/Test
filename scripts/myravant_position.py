@@ -1,6 +1,7 @@
 """Join local progress and reviewed task facts without granting approvals."""
 import argparse
 from collections import Counter
+from graphlib import TopologicalSorter
 import json
 import os
 from pathlib import Path
@@ -91,6 +92,53 @@ def binding(repo, folder, register):
                 targets=targets, anchors=anchors, selection=a.selection_inputs(spec, repo),
                 environment=journal.environment(os.environ), child=journal.environment(env),
                 runtime=journal.runtime(repo, env))
+
+
+def prepare_tasks(register, requested, source, base, authority):
+    """Derive only the named smoke tests and their prerequisites. Never authorize them."""
+    if (not isinstance(authority, str) or not authority.strip() or not requested
+            or len(set(requested)) != len(requested) or source['dirty']):
+        raise ValueError('Identify distinct tasks, a clean revision and an authority reference')
+    rows = {r['id']: r for r in register['obligations']}
+    wanted, pending = set(), set(requested)
+    while pending:
+        key = min(pending)
+        pending.remove(key)
+        if key not in rows:
+            raise ValueError('Unknown obligation')
+        wanted.add(key)
+        pending.update(set(rows[key]['depends']) - wanted)
+    graph = {k: rows[k]['depends'] for k in sorted(wanted)}
+    nodes, jobs = set(), []
+    for key in TopologicalSorter(graph).static_order():
+        target = rows[key]['current']['check']
+        if target in nodes:
+            raise ValueError('Ambiguous duplicate check')
+        nodes.add(target)
+        # This counts immediate consumers. Zero measured_ms means no timing
+        # preference. A timing estimate cannot be used as an observed cost.
+        impact = sum(key in needs for needs in graph.values())
+        jobs.append(dict(key='row-'+key.lower(), target=target, nodes=[target],
+                         needs=sorted('row-'+p.lower() for p in graph[key]), external_inputs={},
+                         exclusive=[], impact=impact, measured_ms=0))
+    return dict(version=1, head=source['head'], base=base, authority=authority, tasks=jobs)
+
+
+def draft(base, destination, requested, authority, *, repo=a.ROOT):
+    source = a.dev.context(repo)
+    baseline, _ = a.changed_paths(repo, base)
+    a.dev.git(repo, 'merge-base', '--is-ancestor', baseline, source['head'])
+    index.register(repo)
+    register = a.read_json(repo/index.REGISTER)
+    registered_checks(register, a.tracked(repo))
+    plan = prepare_tasks(register, requested, source, baseline, authority)
+    if source != a.dev.context(repo):
+        raise ValueError('Changed inputs')
+    a.write_report(destination, plan, repo)
+    return dict(source=source['head'], requested=sorted(requested), count=len(plan['tasks']),
+                digest=a.digest(a.artifact(Path(destination))), executed=False, approved=False,
+                scope='One anchor per row. Review exact nodes, shared resources and inputs before scheduling.')
+
 
 
 def child_env():
@@ -261,5 +309,19 @@ if __name__=='__main__':
     action = parser.add_mutually_exclusive_group()
     action.add_argument('--collect-at')
     action.add_argument('--run-at')
-    args=parser.parse_args()
-    print(json.dumps(report(**vars(args)),sort_keys=True))
+    action.add_argument('--draft-plan', type=Path)
+    parser.add_argument('--for-id', action='append')
+    parser.add_argument('--authority')
+    args = vars(parser.parse_args())
+    destination = args.pop('draft_plan')
+    requested = args.pop('for_id')
+    authority = args.pop('authority')
+    if destination is not None:
+        if any(args[k] is not None for k in ('proof', 'expected', 'folder', 'tip')):
+            parser.error('Draft a schedule separately from an evidence review')
+        response = draft(args['base'], destination, requested, authority)
+    else:
+        if requested is not None or authority is not None:
+            parser.error('Specify --draft-plan')
+        response = report(**args)
+    print(json.dumps(response, sort_keys=True))

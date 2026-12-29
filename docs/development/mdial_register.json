@@ -287,7 +287,7 @@
         "behavior": "Contrast exact resource flows, consent, reservations and qualified time with expected transitions",
         "consumer": "Mechanical verification and integration review",
         "acceptance": "Detect conservation, qualification, consent and control divergence",
-        "check": "tests/test_mdial_models.py::test_absorption_consent_and_exclusive_stock",
+        "check": "tests/test_mdial_intervals.py::test_lost_interruption_detected",
         "generality": "Exact fractions, refusals, replay, time and item contention",
         "limits": "Only approved projections and action sets",
         "next_action": "Recheck an owner projection on contract change",
@@ -338,7 +338,7 @@
         "behavior": "Minimize seeded counterexamples, reexecute event histories and exercise disabled guards in isolation",
         "consumer": "Regression triage and mechanical review",
         "acceptance": "Reproduce the same defect before and after shrinking and distinguish clean controls",
-        "check": "tests/test_mdial_models.py::test_disable_actual_consent_and_rate_guards",
+        "check": "tests/test_mdial_water.py::test_seeded_counterexample_keeps_required_pour_and_same_defect",
         "generality": "History, intervals, missing or duplicate evidence and mutated guards",
         "limits": "Deterministic seeds do not cover every random path",
         "next_action": "Bind further defect seeds to actual owner predicates",
@@ -375,7 +375,8 @@
         "tests/test_mdial_index.py",
         "tests/test_mdial_batch.py",
         "tests/test_mdial_schedule.py",
-        "tests/test_mdial_generation.py"
+        "tests/test_mdial_generation.py",
+        "tests/test_mdial_position.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
@@ -1204,7 +1205,7 @@
         "behavior": "Search ordered alternatives, competition, failures, interruptions and restored prefixes",
         "consumer": "Mechanical integration review",
         "acceptance": "Expose conflicting compositions without double settlement or authority drift",
-        "check": "tests/test_mdial_models.py::test_absorption_consent_and_exclusive_stock",
+        "check": "tests/test_mdial_water.py::test_bounded_composition_has_no_authority_or_unbounded_fallback",
         "generality": "Competing ties, liquid sequences and interrupted actor contributions",
         "limits": "Only the enumerated states and boundary paths",
         "next_action": "Retain conflict witnesses for independent interpretation",
@@ -1232,7 +1233,8 @@
         "scripts/myravant_schedule.py",
         "scripts/myravant_plan.py",
         "scripts/myravant_checkpoint.py",
-        "docs/development/mdial_operations.md"
+        "docs/development/mdial_operations.md",
+        "scripts/myravant_position.py"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
@@ -1241,7 +1243,8 @@
         "tests/test_mdial_selection.py",
         "tests/test_mdial_batch.py",
         "tests/test_mdial_schedule.py",
-        "tests/test_mdial_generation.py"
+        "tests/test_mdial_generation.py",
+        "tests/test_mdial_position.py"
       ],
       "acceptance_authority": "Owner and applicable independent review gates",
       "original_scope": [
