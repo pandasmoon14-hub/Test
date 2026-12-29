@@ -19,8 +19,8 @@ to execute the portable checks, replace HEAD_SHA with the full reviewed SHA.
 python scripts/myravant_flow.py ../portable-run --base origin/main --run-at HEAD_SHA --limit 2 --seconds 180 --reserve-bytes 1073741824
 ```
 
-Each criterion compiles a separate context and invokes the existing acceptance
-runner for a single reviewed test target. No command, write path or approval
+Each criterion receives its own context and the existing acceptance runner
+executes its reviewed test target. Related previews can share one scan. No command, write path or approval
 is taken from a previous report. Save the printed tip outside the run directory.
 For a later invocation use the same arguments and add --expected-tip followed by
 the saved digest. Preview is also available after a restart. A changed source,
@@ -60,8 +60,8 @@ or prerequisite blocks the dependent change. Continue other authorized work.
    Check dynamic paths manually. The resolver cannot approve writes.
 2. Use the [queue](mdial_queue.md) to check dependencies and conflicts for
    explicitly scoped work. Use the runner above only for the six portable
-   checks. For a different assignment use the existing [check and resume
-   procedure](chat_feedback.md) with its own spec. Use the [reviewed bindings](mdial_bindings.md)
+   checks. For other assignments use a [reviewed local plan](mdial_queue.md) or
+   the [check and resume procedure](chat_feedback.md) with its own spec. Use the [reviewed bindings](mdial_bindings.md)
    only when the named interface and acceptance conditions match.
 3. Preserve failed attempts. Resolve discrepancies before freezing. Follow
    the [delivery protocol](runtime_delivery_protocol.md) for full, platform,
@@ -142,9 +142,9 @@ including ignored, files at the boundaries. Undeclared inputs and temporary
 changes between snapshots remain unqualified. Revoke old attestations and
 repeat review after changes. Never infer value equality from node IDs.
 
-### Generate and measure
+### Earlier probes and observations
 
-Use myravant_probes.compile_probe with water, material or time. Review the
+For the original three examples use myravant_probes.compile_probe with water, material or time. Review the
 manifest and retain the digest of myravant_assist.encoded(manifest).
 Call repair with the key, a private empty directory and that pin for a
 preview. apply=True creates a missing probe.py. rollback=True with apply
@@ -161,3 +161,158 @@ record is a workload component. Retain actual retries separately. Include
 waits, review and rework. Use the existing 40-case paired analyzer only on
 reviewed complete arms. Worker seconds are a proxy and cannot populate
 model usage. No automatic attribution, billing inference or adoption.
+
+## Choose a workflow
+
+Use the smallest authorized operation that answers the question. Verify current
+GitHub state separately. In these examples `$LAB` names an existing private
+directory **outside** the checkout, `$HEAD` is the reviewed full commit and
+`$BASE` is the reviewed comparison commit. Use distinct directories for
+different sources. Use Python 3.12 with assertions enabled.
+
+```sh
+python scripts/myravant_plan.py status
+python scripts/myravant_plan.py lookup --path scripts/myravant_index.py
+python scripts/myravant_plan.py plan --base "$BASE" --cache "$LAB/index" --output "$LAB/selection.json"
+```
+
+* FAST returns a local context and optional file hashes without building a
+  graph. Read the definitions directly. For multiple syntax questions supply
+  `myravant_index.py "$LAB/index" --requests "$LAB/questions.json"`. Use an array
+  of objects such as `{"operation":"find_symbol","symbol":"selection_inputs"}`.
+* STANDARD covers a bounded known edit or focused diagnosis. The plan gives
+  test files, a reason per link and an optional focused argv. Use repeated
+  `--path` for proposed changes, `--required` for acceptance targets and
+  `--training` for an earlier full commit. A file-level recommendation preserves
+  the entire selected file. An exact parameter ID still requires review.
+* COMPREHENSIVE covers unresolved dependencies, cross-domain work, authority,
+  persistence, release and certification. Inspect `routing.unresolved` and
+  `command`. A focused command is an early signal. Keep the mandatory full
+  command and the other delivery gates. A static edge, co-edit or launcher
+  filename cannot prove that a path ran. A missing edge is never an exemption.
+
+For historical transfer use the transfer operation with a cache, a predated
+training revision and `--cases` naming a frozen object with a historical
+array of base/head commit pairs. The scoring reference is edited test files
+still present. Later imports may leak information. Compare separately with
+observed calls in held-back tests, preserving misses and extra selections.
+An unobserved call may still be important for another input or subprocess.
+
+### Group or resume portable work
+
+The normal flow above keeps one interruption boundary per criterion.
+For multiple criteria it shares the context scan. The optional
+`--checked-imports` compiles fresh, hash-checked bytecode for one invocation.
+Each child still has its own private cache prefix. Omit it when startup cost
+dominates or the interpreter does not support it.
+
+For a trusted run of all six portable selectors together, one serial pytest
+session avoids five launches. Use a new directory. The group has **one**
+completion boundary. Use the regular path for per-criterion isolation or
+individual retries. Neither mode supplies the ordinary-chat observation.
+
+```sh
+python scripts/myravant_flow.py "$LAB/group" --base "$BASE" --together --run-at "$HEAD" --reserve-bytes 1073741824
+python scripts/myravant_flow.py "$LAB/group" --base "$BASE" --together --expected-tip "$GROUP_PIN"
+```
+
+Retain the first tip separately. A changed selector, skipped or missing phase,
+unexpected parameter, altered context, broken log or incorrect tip invalidates
+reuse. Compare the sorted exact IDs with the reviewed tests before revising
+GROUP_INVENTORY. A new hash of a failed run grants no permission. Preserve
+incomplete work and diagnose it before starting a fresh group. Never combine
+group and individual receipts. For a plain read or test-only question prefer
+the direct command where it satisfies the contract.
+
+### Reconcile implementation and actual execution
+
+The register preserves original titles, dependencies, historical scope and
+private-source references. The current section records the supported behavior,
+consumer, intended acceptance, separate external needs, limits, next action
+and an exact smoke test. The historical header identifies the predecessor.
+The position command supplies the actual revision and tree. Missing independent
+evidence stays unknown. Counts of rows with executed tests can overlap in
+their underlying tests.
+
+```sh
+python scripts/myravant_position.py --base "$BASE" --proof "$LAB/registered" --collect-at "$HEAD"
+python scripts/myravant_position.py --base "$BASE" --proof "$LAB/registered" --run-at "$HEAD" --expected "$COLLECTION_PIN"
+python scripts/myravant_position.py --base "$BASE" --proof "$LAB/registered" --expected "$RESULT_PIN"
+```
+
+Between calls, check collect.selection.json against the registered tests,
+parameter sources and applicable criteria. Retain the first pin independently.
+Save the second report's proof.pin after execution. The third command checks
+that evidence without launching tests. Keep the same live paths and installed
+environment. Every registered file and anchor must contribute. The report
+checks all setup, call and teardown events, final selection, logs and XML.
+A successful focused register run does not replace full or retained profiles,
+installed sessions, platform checks, independent review or owner disposition.
+For smaller dependency waves use [the scheduler](mdial_queue.md).
+
+## Review owners and exercise generated code
+
+```sh
+python scripts/myravant_patterns.py "$BASE" "$LAB/history.json" --count 42
+python scripts/myravant_contracts.py decisions
+python scripts/myravant_contracts.py structures --decision '#561' --history "$LAB/history.json"
+python scripts/myravant_fixtures.py structures --output "$LAB/spec.json"
+```
+
+Only changed bodies with executable features enter the history sample.
+Recurring groups need distinct revisions, paths and bodies. Review their
+differences. A similar shape cannot resolve authority. Treat a request file
+(`--request`) as a complete proposed semantic record based on
+`interface.semantics`. Examine each reported difference. Only exact matches,
+the registered command adaptation and a read-only restoration comparison
+are supported. Unresolved ownership requires escalation. Check later decisions
+separately. No approval is inferred from recomputing mdial_interfaces.json.
+
+Use water, material, time, actors, surface-water, structures or transformation
+for the reviewed development fixtures. Check the owner, command, prerequisites,
+version and checkpoint format before retaining the spec's pin. Use an empty,
+dedicated, single-writer directory. For a lost registration or validator,
+add `--original` with a separate derived fixture.py to preview and application.
+Omit it for an entirely missing file.
+
+```sh
+python scripts/myravant_fixtures.py structures --directory "$LAB/copy" --pin "$PIN"
+python scripts/myravant_fixtures.py structures --directory "$LAB/copy" --pin "$PIN" --apply --output "$LAB/publication.json"
+python scripts/myravant_fixtures.py structures --directory "$LAB/copy" --pin "$PIN" --rollback "$PUBLICATION" --apply
+```
+
+Keep the publication value, manifest and patch. The generator never imports
+the damaged input. It tests a fresh candidate against actual execution, owner
+type and restoration before publication. Preserve unsupported edits manually.
+Rollback affects only the matching private copy. Earlier saves and other
+identities require their own supported reader. Never migrate them here.
+
+### Exercise transitions and transfer
+
+```sh
+python scripts/myravant_models.py "$LAB/models.json" --depth 4
+python scripts/myravant_failures.py --at "$HEAD" --output "$LAB/defects.json"
+python scripts/myravant_traces.py "$LAB/journeys" water material time actors surface-water structures transformation --installed
+python scripts/myravant_transfer.py reconcile --traces "$LAB/journeys" --pins "$LAB/pins.json" --expected "$PINS_SHA" --roundtrips --output "$LAB/reconciliation.json"
+python scripts/myravant_transfer.py handoff --output "$LAB/briefs.json"
+```
+
+The reference code implements bounded expectations independently of the runtime
+functions. Read each alphabet, precondition, refusal and replay cut. A valid
+individual action may conflict with the preceding action. The defect command
+uses seeded controls and records both examples and their reproduction command.
+No global minimality or absence of other defects follows.
+
+Retain each printed trace digest independently. Supply their JSON mapping
+from profile name to digest and the SHA-256 of that exact file. Reconciliation
+rechecks real call links, application journals and installed output. The
+optional backend round trips cover initial state only. Keep the neutral briefs
+apart from solution paths and assessor expectations. These demonstrations do
+not confer inventory-wide, independent or human acceptance. For the private
+mapping see [the review procedure](mdial_review.md). For paired observations
+see [measurement](mdial_measure.md).
+
+To withdraw a developer feature, stop its workers, preserve the evidence and
+use the direct source and verification procedures. Reverse reviewed developer
+changes in reverse dependency order on an isolated branch. Recheck the full
+diff and qualification gates before any separately authorized integration.

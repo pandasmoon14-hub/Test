@@ -57,6 +57,15 @@ Escalate when scope expands. A fast lookup cannot clear a verification gate.
 Use a private external cache for repeated queries on trusted machines.
 Recheck live refs even when cached results are available.
 
+For local selection run `python scripts/myravant_plan.py status` or
+`python scripts/myravant_plan.py plan --base origin/main --cache ../index`.
+Check the live base first. For the [28 obligations](mdial_register.json),
+use [the operations guide](mdial_operations.md) to compare sources, inspect
+test plans and recover pinned results. The optional single-session portable
+group has one restart boundary. Keep per-check execution where required.
+Use [the reviewed queue](mdial_queue.md) for other authorized local checks.
+Preserve [study evidence](mdial_measure.md) outside the checkout.
+
 ## Current retrieval leads, not frozen status
 
 - Runtime participation: [issue #548](https://github.com/pandasmoon14-hub/Test/issues/548)

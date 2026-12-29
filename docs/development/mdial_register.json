@@ -70,7 +70,8 @@
         "scripts/myravant_index.py",
         "scripts/myravant_batch.py",
         "scripts/myravant_position.py",
-        "scripts/myravant_patterns.py"
+        "scripts/myravant_patterns.py",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_journal.py",
@@ -165,7 +166,8 @@
         "scripts/myravant_position.py",
         "scripts/myravant_contracts.py",
         "scripts/myravant_plan.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_task.md"
       ],
       "tests": [
         "tests/test_mdial_impact.py",
@@ -212,7 +214,8 @@
         "scripts/myravant_pytest.py",
         "scripts/myravant_task.py",
         "scripts/myravant_index.py",
-        "scripts/myravant_symbols.py"
+        "scripts/myravant_symbols.py",
+        "docs/development/mdial_task.md"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
@@ -365,7 +368,8 @@
         "scripts/myravant_plan.py",
         "scripts/myravant_schedule.py",
         "scripts/myravant_checkpoint.py",
-        "docs/development/mdial_operations.md"
+        "docs/development/mdial_operations.md",
+        "docs/development/mdial_queue.md"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
@@ -420,7 +424,8 @@
         "scripts/myravant_batch.py",
         "scripts/myravant_position.py",
         "scripts/myravant_schedule.py",
-        "scripts/myravant_journal.py"
+        "scripts/myravant_journal.py",
+        "docs/development/mdial_queue.md"
       ],
       "tests": [
         "tests/test_mdial_checkpoint.py",
@@ -467,7 +472,8 @@
       ],
       "implementation": [
         "scripts/myravant_queue.py",
-        "scripts/myravant_schedule.py"
+        "scripts/myravant_schedule.py",
+        "docs/development/mdial_queue.md"
       ],
       "tests": [
         "tests/test_mdial_queue.py"
@@ -727,7 +733,8 @@
         "scripts/myravant_review.py",
         "scripts/myravant_patterns.py",
         "scripts/myravant_contracts.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_review.py",
@@ -769,7 +776,8 @@
       "implementation": [
         "scripts/myravant_bindings.py",
         "scripts/myravant_contracts.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_bindings.py",
@@ -811,7 +819,8 @@
         "scripts/myravant_intervals.py",
         "scripts/myravant_index.py",
         "scripts/myravant_contracts.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_bindings.py",
@@ -856,7 +865,8 @@
         "scripts/myravant_expect.py",
         "scripts/myravant_reference.py",
         "scripts/myravant_models.py",
-        "scripts/myravant_transfer.py"
+        "scripts/myravant_transfer.py",
+        "docs/development/mdial_review.md"
       ],
       "tests": [
         "tests/test_mdial_intervals.py",
@@ -904,7 +914,8 @@
         "scripts/myravant_index.py",
         "scripts/myravant_plan.py",
         "scripts/myravant_contracts.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_review.md"
       ],
       "tests": [
         "tests/test_mdial_review.py",
@@ -951,7 +962,8 @@
         "scripts/myravant_contracts.py",
         "scripts/myravant_fixtures.py",
         "scripts/myravant_expect.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_bindings.py",
@@ -1001,7 +1013,8 @@
         "scripts/myravant_fixtures.py",
         "scripts/myravant_contracts.py",
         "scripts/myravant_expect.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_intervals.py",
@@ -1051,7 +1064,8 @@
         "scripts/myravant_reduce.py",
         "scripts/myravant_failures.py",
         "scripts/myravant_models.py",
-        "scripts/myravant_traces.py"
+        "scripts/myravant_traces.py",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_qualification.py",
@@ -1098,7 +1112,8 @@
         "scripts/myravant_fixtures.py",
         "scripts/myravant_expect.py",
         "scripts/myravant_contracts.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_bindings.py",
@@ -1142,7 +1157,8 @@
         "scripts/myravant_reduce.py",
         "scripts/myravant_reference.py",
         "scripts/myravant_models.py",
-        "scripts/myravant_expect.py"
+        "scripts/myravant_expect.py",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_water.py",
@@ -1183,7 +1199,8 @@
       "implementation": [
         "scripts/myravant_bindings.py",
         "scripts/myravant_models.py",
-        "scripts/myravant_reference.py"
+        "scripts/myravant_reference.py",
+        "docs/development/mdial_operations.md"
       ],
       "tests": [
         "tests/test_mdial_water.py",
@@ -1234,7 +1251,8 @@
         "scripts/myravant_plan.py",
         "scripts/myravant_checkpoint.py",
         "docs/development/mdial_operations.md",
-        "scripts/myravant_position.py"
+        "scripts/myravant_position.py",
+        "docs/development/mdial_queue.md"
       ],
       "tests": [
         "tests/test_mdial_flow.py",
@@ -1295,7 +1313,8 @@
         "scripts/myravant_transfer.py",
         "scripts/myravant_traces.py",
         "scripts/myravant_contracts.py",
-        "docs/development/mdial_interfaces.json"
+        "docs/development/mdial_interfaces.json",
+        "docs/development/mdial_review.md"
       ],
       "tests": [
         "tests/test_mdial_review.py",
