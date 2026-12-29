@@ -76,7 +76,7 @@ def changed_paths(repo, base):
     if not base or base.startswith('-'):
         raise ValueError('A valid base commit/ref is required')
     sha = dev.git(repo, 'rev-parse', '--verify', '--end-of-options', base + '^{commit}').decode().strip()
-    raw = dev.git(repo, 'diff', '--name-only', '-z', sha, '--').decode()
+    raw = dev.git(repo, 'diff', '--no-renames', '--name-only', '-z', sha, '--').decode()
     return sha, sorted(set(filter(None, raw.split('\0'))))
 
 
@@ -548,7 +548,7 @@ def test_outcome(item, folder, inputs, bound, *, targets=None):
 
 
 def check_binding(binding, spec, repo, inputs, before):
-    """Reject a stale coordinator snapshot before executing any test code."""
+    """Check the frozen execution context at launch, publication and reopening."""
     if binding is None:
         return
     import myravant_journal as journal
@@ -634,7 +634,11 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None, pass_fds=(
             stopped = result['status'] == 'failed'
         results.append(result)
     after = dev.context(repo)
-    unchanged = before == after and inputs == selection_inputs(spec, repo)
+    final_inputs = selection_inputs(spec, repo)
+    # A final child can outlive its approved launcher or environment. Keep
+    # the attempt artifacts, but never publish a bound result after drift.
+    check_binding(frozen, spec, repo, final_inputs, after)
+    unchanged = before == after and inputs == final_inputs
     report = {'version': 1, 'kind': 'task_acceptance', 'task': spec['task'],
               'spec_sha256': digest(encoded(spec)), 'source': before, 'source_after': after,
               'execution_binding': frozen, 'assertions_enabled': True,
@@ -712,8 +716,18 @@ def resume(spec, evidence_path, repo=ROOT):
                     raise ValueError('Retained report missing or changed')
     current = dev.context(repo)
     fields = ['head', 'tracked_diff_sha256', 'status_porcelain_z']
-    stale = (not stable or inputs != selection_inputs(spec, Path(repo).resolve()) or
+    root = Path(repo).resolve()
+    current_inputs = selection_inputs(spec, root)
+    stale = (not stable or inputs != current_inputs or
              any(evidence['source_after'].get(k) != current.get(k) for k in fields))
+    binding = evidence.get('execution_binding')
+    if binding is not None:
+        if not isinstance(binding, dict) or encoded(binding.get('source')) != encoded(evidence['source']):
+            raise ValueError('Inconsistent execution binding')
+        try:
+            check_binding(binding, spec, root, current_inputs, current)
+        except ValueError:
+            stale = True
     first = next((r for r in results if r['status'] != 'passed'), None)
     return {'version': 1, 'kind': 'task_resume', 'task': spec['task'],
             'owning_record': spec.get('owning_record'), 'source': current,

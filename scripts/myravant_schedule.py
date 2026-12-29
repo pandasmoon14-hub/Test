@@ -21,6 +21,7 @@ from myravant_expect import require
 
 JOB = {'key', 'target', 'nodes', 'needs', 'external_inputs', 'exclusive', 'impact', 'measured_ms'}
 MAX_TRIES = 3
+RETRYABLE = ('failed', 'interrupted', 'late')
 
 
 def safe(value):
@@ -140,13 +141,17 @@ def finish(root, record, task, spec, facts, leases, repo, *, recovering=False):
 def validate(folder, state, reviewed, tasks, specs, repo):
     passed, entries, latest, counts, pending = {}, [], {}, {}, []
     attempts = state['attempts']
+    generations = {}
     require(isinstance(attempts, list) and len(attempts) <= len(tasks)*MAX_TRIES, 'Invalid attempt list')
     for i, row in enumerate(attempts, 1):
         key = row['key']
-        require(key in tasks and key not in passed and latest.get(key) not in ('pending', 'late')
+        require(key in tasks and key not in passed and latest.get(key) != 'pending'
                 and row['directory'] == f'run-{i:04d}', 'Unknown, duplicate or reordered work')
         counts[key] = counts.get(key, 0) + 1
-        require(counts[key] <= MAX_TRIES and type(row['generation']) is int, 'Attempt budget')
+        require(counts[key] <= MAX_TRIES, 'Attempt budget')
+        require(type(row['generation']) is int and row['generation'] > generations.get(key, 0),
+                'Stale generation')
+        generations[key] = row['generation']
         root = folder/row['directory']
         latest[key] = row['status']
         if row['status'] == 'pending':
@@ -220,7 +225,7 @@ def run(plan, directory, *, approve=None, tip=None, reviewed=(), retry=(), recov
 
         def ready(retries=()):
             candidates = (t for key, t in tasks.items() if key not in latest or
-                          key in retries and latest[key] in ('failed', 'interrupted') and counts[key] < MAX_TRIES)
+                          key in retries and latest[key] in RETRYABLE and counts[key] < MAX_TRIES)
             return q.ready(candidates, **facts)
 
         def stable():
@@ -244,7 +249,7 @@ def run(plan, directory, *, approve=None, tip=None, reviewed=(), retry=(), recov
             require(not recover, 'Nothing pending')
             eligible = ready(retry)
             require(len(set(retry)) == len(retry)
-                    and all(latest.get(k) in ('failed', 'interrupted') for k in retry)
+                    and all(latest.get(k) in RETRYABLE for k in retry)
                     and set(retry) <= {t.key for t in eligible[:workers]}, 'Unqualified retry')
             wave = eligible[:capacity]
             prepared = []
@@ -258,6 +263,8 @@ def run(plan, directory, *, approve=None, tip=None, reviewed=(), retry=(), recov
                 stable()
                 for task, binding in prepared:
                     token = leases.claim(task, seconds + 120, **facts)
+                    require(all(token > row['generation'] for row in state['attempts']
+                                if row['key'] == task.key), 'Stale generation')
                     directory = f'run-{len(state["attempts"])+1:04d}'
                     state['attempts'].append(dict(key=task.key, generation=token, status='pending',
                         directory=directory, binding=batch.fingerprint(binding),
@@ -301,7 +308,7 @@ def run(plan, directory, *, approve=None, tip=None, reviewed=(), retry=(), recov
                     proposals=passed, reviewed=sorted(facts['verified']), latest=latest, ready=candidates,
                     waiting=[k for k,t in tasks.items() if k not in latest and q.state(t, **facts) ==
                              'blocked-dependency'], attempts=len(state['attempts']),
-                    retryable=sorted(k for k,v in latest.items() if v in ('failed', 'interrupted')
+                    retryable=sorted(k for k,v in latest.items() if v in RETRYABLE
                                      and counts[k] < MAX_TRIES), admitted=capacity, stop=stop,
                     routing=routes, seconds=time.monotonic()-start, human=None, external_spend=None,
                     authorized_writes='private evidence only', certified=False)

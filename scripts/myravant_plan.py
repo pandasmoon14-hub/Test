@@ -213,7 +213,7 @@ class Planner:
                 raise ValueError('Pinned assignment required')
             if self.training:
                 self._check_prefix(base)
-            files = a.dev.git(self.repo, 'diff', '--name-only', '-z', base, head, '--').decode().split('\0')
+            files = a.dev.git(self.repo, 'diff', '--no-renames', '--name-only', '-z', base, head, '--').decode().split('\0')
             plan = self.plan([p for p in files if p.startswith('src/')])
             actual = [p for p in files if test_file(p)]
             references = set(actual) & self.universe

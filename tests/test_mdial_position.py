@@ -112,3 +112,43 @@ def test_draft_includes_prerequisites_without_double_counting():
     data['obligations'][1]['current']['check'] = data['obligations'][0]['current']['check']
     with pytest.raises(ValueError):
         make('01')
+
+
+def test_scope_includes_deleted_rename_source(tmp_path):
+    import myravant_plan as plan
+    from tests.test_mdial_selection import fixture, FILE
+    repo = fixture(tmp_path)
+    def git(*args):
+        return pos.a.dev.git(repo, *args)
+    git('config', 'diff.renames', 'true')
+    (repo/pos.a.CATALOG).parent.mkdir(parents=True)
+    (repo/pos.a.CATALOG).write_text('{"version":1,"routes":[]}')
+    (repo/pos.index.REGISTER).write_text('{"obligations":[]}')
+    old, new = 'src/protected.py', 'src/allowed.py'
+    (repo/'src').mkdir()
+    (repo/old).write_text('value = 1\n')
+
+    def commit():
+        git('add', '.')
+        git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+            'commit', '-qm', 'path inventory')
+        return pos.a.dev.context(repo)['head']
+
+    base = commit()
+    git('mv', old, new)
+    with (repo/FILE).open('a') as stream:
+        stream.write('# verify the moved module\n')
+    head = commit()
+    assert b'R100' in git('diff', '--name-status', '-M', base, head)
+    for include, deny in ((new, old), (old, new)):
+        check = pos.scope(repo, base, [include, FILE])
+        assert check['outside_scope'] == [deny] and not check['scope_matches']
+    paths = sorted([old, new, FILE])
+    for mode in ('true', 'false'):
+        git('config', 'diff.renames', mode)
+        check = pos.scope(repo, base, paths)
+        assert check['changed'] == paths and check['scope_matches'] and not check['approval']
+    git('config', 'diff.renames', 'true')
+    planner = plan.Planner(tmp_path/'cache', repo=repo)
+    prediction = planner.transfer([dict(base=base, head=head)])['results'][0]['prediction']
+    assert prediction['changes'] == sorted([old, new]) and prediction['full_fallback']

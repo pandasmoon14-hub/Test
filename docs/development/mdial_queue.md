@@ -107,9 +107,11 @@ Confirm the last trusted state and the interruption window before accepting
 a newer tip. Never take a replacement tip on trust. Use --recover with the
 reviewed approval, verified tip and prerequisites to reconcile unfinished
 publication only. For a missing report wait until the child exits and the
-lease expires. Stale returns cannot release work. For a diagnosed failure or
-interrupted attempt use --retry KEY with current approvals and available
-capacity. At most three attempts are allowed per task. Keep every failed
-attempt. A changed input or revoked prerequisite requires fresh review.
+lease expires. A successful report recovered after lease expiry is marked
+late. It cannot supply a proposal or release dependent work. For a diagnosed
+failure, interrupted attempt or late return, use --retry KEY with the current
+approvals, verified tip and available capacity. A retry uses a new lease
+generation and evidence directory. Keep every attempt. The limit remains
+three attempts per task, including late returns. A changed input or revoked prerequisite requires fresh review.
 Stop admission and preserve the queue to roll back. Use direct checked
 execution for work outside this scope.
