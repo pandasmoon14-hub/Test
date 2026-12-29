@@ -290,7 +290,7 @@ identities require their own supported reader. Never migrate them here.
 ### Exercise transitions and transfer
 
 ```sh
-python scripts/myravant_models.py "$LAB/models.json" --depth 4
+python scripts/myravant_models.py "$LAB/models.json" --depth 4 --contention
 python scripts/myravant_failures.py --at "$HEAD" --output "$LAB/defects.json"
 python scripts/myravant_traces.py "$LAB/journeys" water material time actors surface-water structures transformation --installed
 python scripts/myravant_transfer.py reconcile --traces "$LAB/journeys" --pins "$LAB/pins.json" --expected "$PINS_SHA" --roundtrips --output "$LAB/reconciliation.json"
@@ -299,7 +299,12 @@ python scripts/myravant_transfer.py handoff --output "$LAB/briefs.json"
 
 The reference code implements bounded expectations independently of the runtime
 functions. Read each alphabet, precondition, refusal and replay cut. A valid
-individual action may conflict with the preceding action. The defect command
+individual action may conflict with the preceding action. The contention
+option adds twelve shared-workbench cases. After zero-time agreements and
+one preparation interval, compare a player scoop with a wait. Check one
+through three units, both participant orders and restoration after each cut.
+A refused overfill must leave the player and both workers unchanged.
+The defect command
 uses seeded controls and records both examples and their reproduction command.
 No global minimality or absence of other defects follows.
 

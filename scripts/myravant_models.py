@@ -281,7 +281,97 @@ def explore(model, depth, *, budget=50000):
                 limits='Only listed inputs. Shared immutable prefixes. No schedule, client or platform inference.')
 
 
-def campaign(output, depth):
+def contest(path, units, reverse, scoop):
+    """Resolve one reviewed player/NPC contention window with a real checkpoint per cut."""
+    from astra_runtime.myravant_surface_water_application import SurfaceWaterApplication
+    from astra_runtime.myravant_tarrow_surface_water import create_surface_fixture
+    from astra_runtime.myravant_tarrow import identity
+    from myravant_expect import amounts, tick
+    expected = ref.shared_stock(units, reverse, scoop)
+    fixture = create_surface_fixture(reverse_order=reverse, shared_workbench=True)
+    actors = ('oren', 'tali')
+    require(tuple(map(identity, actors[::-1] if reverse else actors)) == fixture.actor_order,
+            'Unreviewed actor order')
+    world = SurfaceWaterApplication.new(fixture=fixture, checkpoint_path=path)
+    for move in ('south', 'west', 'west', 'west'):
+        require(world.move(move).authoritative_changed, 'workbench access')
+    for asset in ('wash bucket', 'pouring jug'):
+        require(world.pickup(asset).authoritative_changed, 'player custody')
+    require(world.water('spill', 'wash bucket', 'practice panel', amount=units).authoritative_changed,
+            'finite panel setup')
+    start = tick(world)
+    history = len(world.journal)
+    snapshots = []
+
+    def tasks():
+        return {k: next(t for t in world.participation_state.records if t.actor_id == identity(k))
+                for k in actors}
+
+    def compartments():
+        water = dict(world.water_state.water)
+        return dict(panel=water[identity('practice-panel')], jug=water[identity('pouring-jug')],
+                    cloth=water[identity('cleaning-cloth')], felt=water[identity('packing-felt')])
+
+    def cut(label, ticks, commits):
+        nonlocal world
+        require(tick(world) == start + ticks and len(world.intervals) == start + ticks
+                and len(world.journal) == history + commits, 'extra clock or commit')
+        require(amounts(world) == dict(water=12, residue='7')
+                and dict(world.water_state.adhered)[identity('practice-panel')] == 3, 'changed stock or dirt')
+        before = world.authoritative_digest()
+        restored = SurfaceWaterApplication.restore(fixture=fixture, checkpoint_path=path)
+        require(before == restored.authoritative_digest() and world.intervals == restored.intervals
+                and world.journal == restored.journal and world.participation_state == restored.participation_state,
+                'shared workbench replay diverged')
+        world = restored
+        snapshots.append(dict(label=label, digest=before, ticks=ticks, commits=commits, water=compartments()))
+
+    require(world.request_blotting('oren kesh', 'practice panel', 'cleaning cloth').authoritative_changed
+            and world.request_blotting('tali ren','practice panel','packing felt').authoritative_changed,
+            'missing participation')
+    cut('agreement', 0, 2)
+    dry = dict(panel=units, jug=0, cloth=0, felt=0)
+    require(compartments() == dry and all(t.status == 'active' and not t.contributions
+            and t.source_actor_id == fixture.player_entity_id for t in tasks().values()), 'free contribution')
+    # Exact overflow is an initial refusal. It must not advance either worker.
+    before = world.authoritative_digest()
+    refused = world.water('spill','wash bucket','practice panel', amount=4)
+    require(not refused.authoritative_changed and refused.failure_class and world.authoritative_digest() == before,
+            'rejected player attempt advanced work')
+    require(world.wait().authoritative_changed, 'missing preparation')
+    cut('tool acquisition', 1, 3)
+    prior = tasks()
+    require(compartments() == dry and all(len(t.contributions) == 1 for t in prior.values()),
+            'multiple physical actions during preparation')
+    for who, tool in zip(actors, ('cleaning-cloth', 'packing-felt'), strict=True):
+        edge = stock.placement(world.state.representation, identity(tool))
+        require(edge.relation_type == 'carried_by' and edge.object_entity_id == identity(who),
+                'tool acquired by the wrong actor')
+    final = world.water('scoop','practice panel','pouring jug') if scoop else world.wait()
+    require(final.authoritative_changed, 'missing shared interval')
+    cut('ordered contributions', 2, 4)
+    after = tasks()
+    ids = [i for t in after.values() for i in t.contributions]
+    require(len(set(ids)) == len(ids) and all(t.contributions[:1] == prior[k].contributions
+            for k,t in after.items()), 'duplicate or rewritten contribution')
+    finished = [k for k, t in after.items() if t.status == 'completed']
+    observed = dict(**compartments(), increments={k: len(t.contributions)-1 for k,t in after.items()},
+                    completion=finished[0] if finished else None)
+    require(len(finished) <= 1 and observed == expected, 'shared stock or completion mismatch')
+    return dict(units=units, reversed_order=reverse, player_scoop=scoop, expected=expected,
+                observed=observed, snapshots=snapshots, receipts=ids,
+                dispositions={k:t.status for k,t in after.items()})
+
+
+def contention(root):
+    rows = [contest(root/f'contest-{n}-{reverse}-{scoop}.json', n, reverse, scoop)
+            for n in (1, 2, 3) for reverse in (False, True) for scoop in (False, True)]
+    return dict(cases=rows, decisions=['#544','#546','#548','#559'],
+                scope='Shared workbench, two consenting actors, dry tools and two committed intervals only.')
+
+
+
+def campaign(output, depth, *, shared=False):
     a.dev.require_assertions()
     source = a.dev.context()
     require(not source['dirty'], 'Use a clean checkout')
@@ -290,9 +380,10 @@ def campaign(output, depth):
     with tempfile.TemporaryDirectory() as temp:
         profiles = [Contact(), Reservations(Path(temp)), Participation(2), Participation(3)]
         results = [explore(model, depth) for model in profiles]
+        combined = contention(Path(temp)) if shared else None
     require(source == a.dev.context(), 'Changed execution source')
     report = dict(source=source, contracts={k: v['authority_sha256'] for k, v in authorities.items()},
-                  author='developer', independent_assessment=None, certified=False, results=results)
+                  author='developer', independent_assessment=None, certified=False, results=results, contention=combined)
     a.write_report(output, report, a.ROOT)
     return [r['enumerated'] for r in results]
 
@@ -301,5 +392,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--depth', type=int, default=3)
+    parser.add_argument('--contention', action='store_true')
     args = parser.parse_args()
-    print(campaign(args.output, args.depth))
+    print(campaign(args.output, args.depth, shared=args.contention))

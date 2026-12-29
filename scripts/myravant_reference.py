@@ -105,3 +105,28 @@ def inventory(s, action):
 
 def withdrawal_boundary(limit):
     return [('join', *('block',)*count) for count in (limit - 1, limit, limit + 1)]
+
+
+def shared_stock(units, reverse, scoop):
+    """#548 ordered resolution and #559 blot rates after a joint preparation step.
+
+    Both tools are dry, held by their participants. The player has an empty
+    jug. There is no evaporating stock at the start of this interval.
+    """
+    if (type(units) is not int or not 1 <= units <= 3
+            or type(reverse) is not bool or type(scoop) is not bool):
+        raise ValueError('Unreviewed shared workbench')
+    jug = min(units, 2) if scoop else 0
+    remaining = units - jug
+    actors = ('tali', 'oren') if reverse else ('oren', 'tali')
+    rates = {'oren': 1, 'tali': 2}
+    awards = {}
+    completion = None
+    for actor in actors:
+        awards[actor] = min(rates[actor], remaining)
+        remaining -= awards[actor]
+        if awards[actor] and remaining == 0:
+            completion = actor
+    return dict(panel=remaining, jug=jug, cloth=awards['oren'], felt=awards['tali'],
+                increments={actor:int(bool(value)) for actor, value in awards.items()},
+                completion=completion)

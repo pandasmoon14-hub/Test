@@ -1200,7 +1200,9 @@
         "scripts/myravant_bindings.py",
         "scripts/myravant_models.py",
         "scripts/myravant_reference.py",
-        "docs/development/mdial_operations.md"
+        "docs/development/mdial_operations.md",
+        "docs/decisions/tarrow_surface_water_2_contract.md",
+        "docs/decisions/tarrow_actors_1_contract.md"
       ],
       "tests": [
         "tests/test_mdial_water.py",
@@ -1222,8 +1224,8 @@
         "behavior": "Search ordered alternatives, competition, failures, interruptions and restored prefixes",
         "consumer": "Mechanical integration review",
         "acceptance": "Expose conflicting compositions without double settlement or authority drift",
-        "check": "tests/test_mdial_water.py::test_bounded_composition_has_no_authority_or_unbounded_fallback",
-        "generality": "Competing ties, liquid sequences and interrupted actor contributions",
+        "check": "tests/test_mdial_models.py::test_shared_stock_player_priority_order_and_replay",
+        "generality": "Competing ties, exact liquids, interrupted work and two actor orders with player priority across restarts",
         "limits": "Only the enumerated states and boundary paths",
         "next_action": "Retain conflict witnesses for independent interpretation",
         "additional_external": "Independent review of model projections and interaction assumptions"

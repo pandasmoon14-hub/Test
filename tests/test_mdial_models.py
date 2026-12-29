@@ -82,3 +82,24 @@ def test_stable_reductions_and_budgets():
     assert tiny['exhausted'] and tiny['evaluations'] == 4 and tiny['reduced'] == data
     with pytest.raises(ValueError):
         reduce_record(data, classify, coupled=('left', 'right'), **args)
+
+
+def test_shared_stock_player_priority_order_and_replay(tmp_path):
+    for n in (1, 2, 3):
+        for reverse in (False, True):
+            for scoop in (False, True):
+                result = m.ref.shared_stock(n, reverse, scoop)
+                assert result['panel'] == 0
+                assert result['cloth'] + result['felt'] + result['jug'] == n
+                assert result['jug'] == (min(n,2) if scoop else 0)
+                assert (result['completion'] is None) == (scoop and n <= 2)
+    for n in (False, 0, 4, 1.5):
+        with pytest.raises(ValueError):
+            m.ref.shared_stock(n, False, False)
+    assert m.ref.shared_stock(1, False, False)['completion'] == 'oren'
+    assert m.ref.shared_stock(1, True, False)['completion'] == 'tali'
+    # The player takes two first. Only the first eligible participant gets the last unit.
+    row = m.contest(tmp_path/'replay.json', 3, True, True)
+    assert row['observed']['completion'] == 'tali' and row['observed']['increments'] == {'oren':0, 'tali':1}
+    assert row['dispositions']['oren'] == 'externally_satisfied'
+    assert [s['ticks'] for s in row['snapshots']] == [0, 1, 2]
