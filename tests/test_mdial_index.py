@@ -67,3 +67,63 @@ def test_delta(tmp_path):
     git('rm','scripts/c.py')
     git('commit','-m','delete')
     assert load()['indexed']==idx.inventory(tmp_path/'fresh',repo)['indexed']
+
+
+def test_retains_only_current_syntax(tmp_path):
+    from tests.test_mdial_selection import fixture, FILE
+    repo = fixture(tmp_path)
+    cache = tmp_path/'index'
+    idx.inventory(cache, repo)
+    with (repo/FILE).open('a') as stream:
+        stream.write('# changed source\n')
+    idx.a.dev.git(repo, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+                  'commit', '-qam', 'edit')
+    latest = idx.inventory(cache, repo)
+    assert latest == idx.inventory(tmp_path/'fresh', repo)
+    assert not idx.inventory(cache, repo)['parsed']
+    with sqlite3.connect(cache/'syntax.sqlite') as db:
+        rows = db.execute('SELECT key FROM facts').fetchall()
+    db.close()
+    assert len(rows) == 1 and rows[0][0].endswith(latest['hashes'][FILE])
+
+
+def test_damaged_database_uses_fresh_syntax_without_overwriting(tmp_path):
+    from tests.test_mdial_selection import fixture, FILE
+    repo = fixture(tmp_path)
+    cache = tmp_path/'index'
+    cache.mkdir()
+    damaged = cache/'syntax.sqlite'
+    damaged.write_bytes(b'not a sqlite file')
+    fresh = idx.inventory(tmp_path/'fresh', repo)
+    with pytest.warns(RuntimeWarning, match='damaged'):
+        observed = idx.inventory(cache, repo)
+    assert observed == fresh and observed['parsed'] == [FILE]
+    assert damaged.read_bytes() == b'not a sqlite file'
+    (repo/FILE).write_bytes(b'')
+    with pytest.raises(ValueError, match='Clean tracked snapshot'):
+        idx.inventory(cache, repo)
+
+
+def test_changed_source_rolls_back_index_publication(tmp_path, monkeypatch):
+    from tests.test_mdial_selection import fixture, FILE
+    repo = fixture(tmp_path)
+    cache = tmp_path/'index'
+    idx.inventory(cache, repo)
+    def stored():
+        with sqlite3.connect(cache/'syntax.sqlite') as db:
+            rows = db.execute('SELECT * FROM facts ORDER BY key').fetchall()
+        db.close()
+        return rows
+    initial = stored()
+    with (repo/FILE).open('a') as stream:
+        stream.write('# second version\n')
+    idx.a.dev.git(repo, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+                  'commit', '-qam', 'edit')
+    link = idx.a.link_imports
+    def drift(*args):
+        (repo/FILE).write_bytes(b'')
+        return link(*args)
+    monkeypatch.setattr(idx.a, 'link_imports', drift)
+    with pytest.raises(ValueError, match='Source changed'):
+        idx.inventory(cache, repo)
+    assert stored() == initial

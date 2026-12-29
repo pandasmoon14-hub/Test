@@ -100,9 +100,14 @@ Keep reports, caches and independent receipt pins private and outside Git.
     python scripts/myravant_position.py --base origin/main
 
 The index uses tracked Python source in src, scripts and tests. Content
-digests key compressed AST observations in a trusted SQLite cache. Remove a
-damaged database and rebuild. Each invocation checks the inventory, resolves
-import edges and rejects dirty sources. The initial scan has a cold cost.
+digests key compressed AST observations in a trusted, disposable SQLite
+cache. Use a dedicated directory per checkout. Successful scans retain only
+the current syntax keys. SQLite may keep freed pages for reuse. If SQLite
+reports corruption or an invalid database, the tool warns and rebuilds in
+memory. Preserve the damaged store for diagnosis and choose a fresh directory
+for future runs. Lock, quota and permission failures still stop the scan.
+Each invocation checks the inventory, resolves import edges and rejects dirty
+sources. The initial scan has a cold cost.
 An in-process inventory is for one stationary checkout only. Refresh it after
 any change. Coordinates are 1-based. Expand with the original file and
 myravant_symbols.py. Name matches, attribute stores, inheritance, decorator

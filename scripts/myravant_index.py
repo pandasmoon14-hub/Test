@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import warnings
 import zlib
 
 import myravant_assist as a
@@ -67,6 +68,18 @@ def inventory(root, repo=a.ROOT):
     dbfile = root/'syntax.sqlite'
     if dbfile.is_symlink():
         raise ValueError('Aliased cache')
+    try:
+        return _inventory(dbfile, repo)
+    except sqlite3.DatabaseError as exc:
+        # Never repair or replace a damaged store in place. Propagate lock,
+        # quota, schema and permission failures instead of masking them.
+        if (getattr(exc, 'sqlite_errorcode', 0) & 255) not in (sqlite3.SQLITE_CORRUPT, sqlite3.SQLITE_NOTADB):
+            raise
+        warnings.warn('Syntax cache damaged. Rebuilding in memory.', RuntimeWarning, stacklevel=2)
+        return _inventory(':memory:', repo)
+
+
+def _inventory(dbfile, repo):
     before = a.dev.context(repo)
     if before['dirty']:
         raise ValueError('Clean tracked snapshot required')
@@ -93,6 +106,10 @@ def inventory(root, repo=a.ROOT):
             except (SyntaxError, UnicodeError, RecursionError):
                 gaps.append(path)
         edges, unresolved = a.link_imports(a.module_paths(names), imports)
+        # Bound persistent rows to the verified inventory in this transaction.
+        db.execute('CREATE TEMP TABLE live(key TEXT PRIMARY KEY)')
+        db.executemany('INSERT OR IGNORE INTO live VALUES (?)', ((policy + hashes[p],) for p in indexed))
+        db.execute('DELETE FROM facts WHERE key NOT IN (SELECT key FROM live)')
         if before != a.dev.context(repo) or names != a.tracked(repo) or any(
                 a.digest(read(p)) != h for p, h in hashes.items()):
             raise ValueError('Source changed during indexing')
