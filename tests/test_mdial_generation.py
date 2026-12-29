@@ -102,6 +102,11 @@ def test_real_file_inventory_and_staleness(tmp_path):
     (repo / plan.a.CATALOG).parent.mkdir(parents=True)
     (repo / plan.a.CATALOG).write_text('{"version": 1, "routes": []}')
     (repo / plan.idx.REGISTER).write_text('{"obligations": []}')
+    (repo / 'scripts').mkdir()
+    (repo / 'scripts/probe.py').write_text('import sensor\n')
+    (repo / 'scripts/sensor.py').write_text('value = True\n')
+    (repo / 'tests/test_assessor.py').write_text(
+        "import runpy\ndef test_probe(): runpy.run_path('scripts/probe.py')\n")
     for args in (['add', '.'], ['-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid',
                                'commit', '-qm', 'metadata']):
         subprocess.run(['git', *args], cwd=repo, check=True)
@@ -109,6 +114,10 @@ def test_real_file_inventory_and_staleness(tmp_path):
     result = planner.plan([FILE], required=[PAIR])
     assert not result['certified'] and result['tests'][FILE] and result['focused'][-1] == FILE
     assert not any('unresolved acceptance' in r for r in result['routing']['unresolved'])
+    indirect = planner.plan(['scripts/sensor.py'])
+    assert indirect['full_fallback']
+    assert any('dynamic launcher scripts/probe.py' in reason
+               for reason in indirect['tests']['tests/test_assessor.py'])
     for paths, required in [(['missing'], []), ([FILE], [FILE+'::test_lost'])]:
         check = planner.plan(paths, required=required)
         assert check['full_fallback'] and check['command'] == result['certification']

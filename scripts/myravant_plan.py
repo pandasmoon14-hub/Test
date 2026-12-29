@@ -85,11 +85,15 @@ class Planner:
         self.past = regressions(training, repo=repo) if training else {}
         self.training = training
         self.literal = defaultdict(set)
+        self.loaders = defaultdict(set)
         read = a._module_reader(repo, self.names)
         for test in sorted(self.universe):
             text = read(test).decode('utf-8-sig')
+            dynamic = re.search(r'\b(?:spec_from_file_location|SourceFileLoader|run_path|subprocess)\b', text)
             for name in re.findall(r'\b(?:tarrow-[\w-]+|generated-worksite|[\w.-]+\.py|myravant_\w+)\b', text):
                 self.literal[name].add(test)
+                if dynamic and name.endswith('.py'):
+                    self.loaders[name].add(test)
         self.guard()
 
     def guard(self):
@@ -132,6 +136,13 @@ class Planner:
             downstream = set(callers(name, self.index['edges']))
             for test in downstream & self.universe:
                 add(test, 'reverse import: ' + name)
+            # A dynamically loaded assessor can import several application
+            # modules without the test importing any of them by name.
+            for script in downstream | {name}:
+                if script.startswith('scripts/'):
+                    for test in self.loaders.get(Path(script).name, ()):
+                        add(test, 'possible dynamic launcher ' + script + ' for ' + name)
+                        gaps.add('verify indirect execution: ' + script)
             # Installed objectives are often assessed by a separate script
             # with no import edge back to the application under assessment.
             for locality, provider in contracts.BINDING_CLASSES.items():

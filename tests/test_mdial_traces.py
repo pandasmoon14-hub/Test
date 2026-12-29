@@ -77,4 +77,3 @@ def test_staged_helper_cannot_claim_checkout_identity(tmp_path, monkeypatch):
     monkeypatch.setattr(t.oracle, '__file__', str(path))
     with pytest.raises(ValueError, match='outside'):
         t.tool_sources()
-
