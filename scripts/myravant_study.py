@@ -134,6 +134,7 @@ def execution(item, plan, case, arm, digest, objects, reserve):
     keys = result['events']
     require(isinstance(keys, list) and 1 <= len(keys) <= 4096, 'Missing or excessive event inventory')
     history, statuses, auxiliary, attempts = [], Counter(), [], 0
+    final_work = None
     for key in keys:
         e = objects.row(key, {'protocol','receipt','raw','arm','id','attempt','start','end','phase','outcome',
                              'unit','direct_work','meter', *OTHER})
@@ -149,12 +150,14 @@ def execution(item, plan, case, arm, digest, objects, reserve):
                     and e['attempt'] == attempts, 'Wait cannot carry direct usage')
         else:
             attempts += 1
+            final_work = e['outcome']
             require(e['attempt'] == attempts and e['unit'] == plan['work_unit']
                     and direct(e['direct_work'],e['unit']), 'Missing attempt or mismatched meter')
             if e['direct_work'] is not None:
                 meter = objects.row(e['meter'], ('receipt','unit','direct_work','raw','model'))
                 require(meter['model'] == plan['model'] and all(a.encoded(meter[k]) == a.encoded(e[k])
                         for k in ('receipt','unit','direct_work')), 'Usage disagrees with receipt')
+                reserve(e['receipt'], meter['raw'], usage=True)
                 objects.get(meter['raw'])
             else:
                 require(e['meter'] is None, 'Missing usage for reported meter')
@@ -166,7 +169,8 @@ def execution(item, plan, case, arm, digest, objects, reserve):
         auxiliary.append({k:e[k] for k in OTHER})
         statuses[e['outcome']] += 1
         history.append({k:e[k] for k in ('receipt','id','arm','phase','start','end','unit','direct_work','meter')})
-    require(attempts and (not result['accepted'] or statuses['success']), 'No successful work for acceptance')
+    require(attempts and (not result['accepted'] or final_work == 'success'),
+            'No successful final work for acceptance')
     return result, history, dict(outcomes=dict(statuses), phases=attempts,
                                  totals={k:total([event[k] for event in auxiliary]) for k in OTHER})
 
@@ -188,12 +192,21 @@ def analyze(raw_plan, plan_pin, ledger, ledger_pin, folder):
             'Missing exposure review')
     objects.get(exposure['raw'])
     excluded = set(exposure['ids'] + exposure['clusters'])
-    receipts, originals = set(), set()
-    def reserve(receipt, raw):
+    receipts, originals, meters = set(), {}, set()
+    def reserve(receipt, raw, *, usage=False):
+        if usage:
+            # An execution and its own meter can share a source record. A
+            # second receipt cannot relabel it under a new wrapper.
+            require(receipt in receipts and pin(raw) and raw not in meters
+                    and (raw not in originals or originals[raw] == receipt),
+                    'Duplicate raw meter record')
+            meters.add(raw)
+            originals[raw] = receipt
+            return
         require(reference(receipt) and receipt not in receipts
                 and pin(raw) and raw not in originals, 'Duplicate receipt or raw record')
         receipts.add(receipt)
-        originals.add(raw)
+        originals[raw] = receipt
 
     allocated, overhead = costs(plan, plan_pin, catalog['costs'], objects, reserve)
     # #638 phase rows bind the *derived* analyzer plan too. Retain both roots.

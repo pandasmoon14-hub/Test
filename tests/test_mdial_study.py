@@ -91,6 +91,15 @@ def test_custody_and_aggregation(tmp_path):
         with pytest.raises(ValueError):
             study.analyze(*data())
     ledger['runs'][0] = key
+    second = read(ledger['runs'][1])
+    event2 = read(second['events'][0])
+    meter2 = read(event2['meter'])
+    saved = ledger['runs'][1]
+    ledger['runs'][1] = add(dict(second, events=[add(dict(event2,
+        meter=add(dict(meter2, raw=read(event['meter'])['raw']))))]))
+    with pytest.raises(ValueError, match='Duplicate raw meter'):
+        study.analyze(*data())
+    ledger['runs'][1] = saved
     ledger['runs'].reverse()
     with pytest.raises(ValueError):
         study.analyze(*data())
@@ -136,6 +145,10 @@ def test_keep_failed_charges_and_missing_direct_work(tmp_path):
     retry = dict(step, attempt=2, phase='rework', start=3)
     prior = dict(step, raw=add('failed log'), receipt='prior', outcome='failed', end=3,
                  meter=None, direct_work=None)
+    ledger['runs'][0] = add(dict(original, events=[add(dict(step, end=3)),
+        add(dict(prior, attempt=2, start=3, end=10))]))
+    with pytest.raises(ValueError, match='final work'):
+        observe()
     ledger['runs'][0] = add(dict(original, events=[add(prior),add(retry)]))
     result = observe()
     assert result['totals']['A']['outcomes']['failed'] == 1
