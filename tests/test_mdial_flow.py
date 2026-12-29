@@ -38,6 +38,8 @@ def test_live_restart_receipts(checkout):
     assert run(head=head, reserve=2**62)['status'] == 'insufficient-space'
     one = run(head=head)
     assert one['completed'] == ['tooling']
+    with pytest.raises(ValueError, match='tip'):
+        run(head=head)
     two = run(head=head, expected_tip=one['tip'])
     assert two['completed'] == ['tooling','existing-portability']
     assert run()['executed'] == 0 and not two['accepted']
@@ -141,3 +143,52 @@ def test_checked_imports_are_private_and_never_mask_same_size_edits(tmp_path):
     with pytest.raises(FileExistsError):
         read()
     assert prefix.is_dir()
+
+
+def test_one_serial_group_checks_every_selector_and_reopens(checkout, monkeypatch):
+    import myravant_position as checks
+    repo, folder, _ = checkout
+    monkeypatch.setattr(flow, 'SUBJECTS', {
+        key: ('scripts/'+Path(filename).name, symbol)
+        for key, (filename,symbol) in flow.SUBJECTS.items()})
+    nodes = []
+    for item in flow.a.read_json(repo/flow.SPEC)['criteria'][:-1]:
+        source, _, symbol = item['target'].partition('::')
+        test = symbol or 'test_example'
+        (repo/source).write_text(f'def {test}(): assert True\n')
+        nodes.append(source+'::'+test)
+        filename, name = flow.SUBJECTS[item['id']]
+        file = repo/filename
+        if not file.exists():
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text(f'def {name}(): pass\n')
+    subprocess.run(['git','add','.'], cwd=repo, check=True)
+    subprocess.run(['git','-c','user.name=Fixture','-c','user.email=test@example.invalid',
+                    'commit','-qm','new targets'], cwd=repo, check=True)
+    head = flow.a.dev.context(repo)['head']
+    monkeypatch.setattr(flow, 'GROUP_INVENTORY', flow.fingerprint(sorted(nodes)))
+    def run(**kw):
+        return flow.together(folder, 'HEAD', repo=repo, **kw)
+    assert run()['executed'] == 0
+    assert run(head=head, reserve=2**62)['status'] == 'insufficient-space'
+    result = run(head=head)
+    assert result['completed'] == list(flow.SUBJECTS) and result['executed'] == 6
+    assert result['next']['kind'] == 'manual' and not result['accepted']
+    monkeypatch.setattr(checks,'invoke',lambda *a, **kw: pytest.fail('duplicated work'))
+    with pytest.raises(ValueError, match='tip'):
+        run(head=head)
+    with pytest.raises(ValueError, match='tip'):
+        run(expected_tip='0'*64)
+    with pytest.raises(ValueError, match='group'):
+        flow.run(folder, 'HEAD', head, repo=repo)
+    assert run(expected_tip=result['tip']) == dict(result, executed=0)
+    for path in [folder/'intent.json', folder/'ctx-2'/'definition.py.txt', folder/'run.log',
+                 folder/'run.xml', folder/'run.selection.json', folder/'group.json']:
+        original = path.read_bytes()
+        path.write_bytes(original+b' ')
+        with pytest.raises(ValueError):
+            run(expected_tip=result['tip'])
+        path.write_bytes(original)
+    monkeypatch.setattr(flow,'GROUP_INVENTORY',flow.fingerprint(sorted(nodes[:-1])))
+    with pytest.raises(ValueError, match='inventory'):
+        run(expected_tip=result['tip'])

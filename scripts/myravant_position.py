@@ -166,7 +166,8 @@ def collected(trace, identity):
     return raw
 
 
-def invoke(repo, folder, identity, stage):
+def invoke(repo, folder, identity, stage, *, timeout=None, pass_fds=()):
+    a.dev.require_assertions()
     collecting = stage == 'collect'
     flags = ['--collect-only'] if collecting else ['--junitxml=' + str(folder/'run.xml')]
     argv = [sys.executable, '-B', '--check-hash-based-pycs', 'always',
@@ -176,7 +177,7 @@ def invoke(repo, folder, identity, stage):
             *flags, '--', *identity['targets']]
     with (folder/(stage+'.log')).open('xb') as stream:
         subprocess.run(argv, cwd=repo, env=child_env(), stdout=stream, stderr=subprocess.STDOUT,
-                       check=True, timeout=180 if collecting else 900)
+                       pass_fds=pass_fds, check=True, timeout=timeout or (180 if collecting else 900))
 
 
 def evidence(folder, register, *, collect_at=None, run_at=None, expected=None, repo=a.ROOT):
