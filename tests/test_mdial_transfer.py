@@ -17,6 +17,12 @@ def test_incomplete_or_reused_journey(tmp_path):
 
 def test_private_supplement_control(tmp_path):
     a = transfer.a
+    # Other suite workers publish installed reports into the CI checkout.
+    # Use the same commit in isolation, keeping inventory's clean-source gate.
+    head = a.dev.context()['head']
+    repo = tmp_path/'source'
+    a.dev.git(a.ROOT, 'clone', '--quiet', '--no-hardlinks', '--no-checkout', '.', str(repo))
+    a.dev.git(repo, 'checkout', '--quiet', '--detach', head)
     obj = tmp_path/'objects'
     obj.mkdir()
     data = b'synthetic evidence'
@@ -31,7 +37,6 @@ def test_private_supplement_control(tmp_path):
     path = tmp_path/'snapshot'
     path.write_bytes(a.encoded(register))
     sha = a.digest(path.read_bytes())
-    head = a.dev.context()['head']
     extra = {k:[dict(id=str(i), title=k, record=other) for i in range(n)]
              for k,n in [('journeys',7),('extraordinary',2),('experimental',1)]}
     lead = 'NCD-DEC-659'
@@ -50,10 +55,20 @@ def test_private_supplement_control(tmp_path):
     def run(pin=None):
         raw = a.encoded(supplement)
         scope.write_bytes(raw)
-        return transfer.inventory(path, sha, scope, pin or a.digest(raw), obj)
+        return transfer.inventory(path, sha, scope, pin or a.digest(raw), obj, repo=repo)
     result = run()
+    assert result['head'] == head
     assert len(result['rows']) == len(mapping)
     assert all(r['axes']['implemented'] is None for r in result['rows'].values())
+    report = repo/'actor-assessor.json'
+    report.write_bytes(b'{}')
+    with pytest.raises(ValueError, match='Clean source required'):
+        run()
+    report.unlink()
+    supplement['head'] = '0'*40
+    with pytest.raises(ValueError, match='Unreviewed source or revision'):
+        run()
+    supplement['head'] = head
     with pytest.raises(ValueError):
         run('e'*64)
     row = mapping['families/M01']
