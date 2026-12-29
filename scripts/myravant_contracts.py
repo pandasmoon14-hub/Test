@@ -1,6 +1,9 @@
 """Reviewed fixture bindings. No authority to modify a provider or a campaign."""
 from dataclasses import dataclass
+from functools import lru_cache
 from graphlib import TopologicalSorter
+import re
+import subprocess
 import importlib
 import inspect
 from pathlib import Path
@@ -210,6 +213,25 @@ def signature(p, repo=a.ROOT):
                 semantics=semantics(p, {'format': cls.checkpoint_format, 'contract': p.contract}))
 
 
+@lru_cache(maxsize=4)
+def _history_digest(revision, count, repo):
+    # The key is immutable and the value never exposes cached mutable data.
+    from myravant_patterns import history
+    return a.digest(a.encoded(history(revision, count=count, repo=repo)))
+
+
+def verified_history(value, repo):
+    """A supplied group must be reproducible from actual first-parent commits."""
+    rev = value['revision']
+    if not isinstance(rev, str) or not re.fullmatch('[a-f0-9]{40}', rev):
+        raise ValueError('Missing historical commit')
+    a.dev.git(repo, 'merge-base', '--is-ancestor', rev, 'HEAD')
+    n = len(value['assignments'])
+    if a.digest(a.encoded(value)) != _history_digest(rev, n, str(Path(repo).resolve())):
+        raise ValueError('Historical recurrence evidence differs from Git')
+    return rev
+
+
 def select(key, *, version=1, decision=None, request=None, profiles=PROFILES, repo=a.ROOT,
            history=None):
     """Revalidate reviewed registrations, all ancestor inputs and actual provider bindings."""
@@ -229,7 +251,7 @@ def select(key, *, version=1, decision=None, request=None, profiles=PROFILES, re
             raise ValueError('Stale decision')
         names = a.tracked(repo)
         lock = a.read_json(a.source(repo, LOCK, names))
-        if lock['version'] != 1:
+        if type(lock['version']) is not int or lock['version'] != 1:
             raise ValueError('Unsupported interface manifest')
         parents = chain[p.decision]
         files = {}
@@ -254,6 +276,7 @@ def select(key, *, version=1, decision=None, request=None, profiles=PROFILES, re
         result.update(interface=interface, ancestry=list(parents), sources=files,
                       authority_sha256=a.digest(a.encoded([interface, files, parents])))
         if history is not None:
+            result["history_source"] = verified_history(history, repo)
             leads = sorted({i for group in history['recurring'] if group['role'] == p.role
                             for i in group['members'] if history['observations'][i]['path'] in sources(p)})
             result['historical_leads'] = leads
@@ -262,7 +285,8 @@ def select(key, *, version=1, decision=None, request=None, profiles=PROFILES, re
         original = interface['semantics']
         reuse = assess(original, original if request is None else request, profile=p)
         result.update(reuse=reuse, selected=reuse['outcome'] in ('reuse', 'adapt', 'extend'))
-    except (ValueError, KeyError, TypeError, ImportError, AttributeError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, ImportError, AttributeError, OSError, RuntimeError,
+            subprocess.CalledProcessError) as exc:
         result['gaps'].append(str(exc))
     return result
 

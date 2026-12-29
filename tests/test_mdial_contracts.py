@@ -27,6 +27,10 @@ def test_changed_bodies_not_comments_or_textual_copies():
     assert len(evidence['assignments']) == 2
     assert all(min(g['distinct'].values()) >= 2 for g in evidence['recurring'])
     assert c.select('structures', history=evidence)['selected']
+    assert not c.select('structures', history=dict(evidence, revision='-n1'))['selected']
+    evidence['observations'][0]['body'] = '0'*64
+    bad = c.select('structures', history=evidence)
+    assert not bad['selected'] and 'differs from Git' in bad['gaps'][0]
     assert not c.select('structures', history={'recurring': []})['selected']
 
 

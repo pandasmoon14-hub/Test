@@ -66,6 +66,12 @@ def test_safe_isolation(tmp_path, monkeypatch):
     assert (target/'fixture.py').read_bytes() == raw
     assert old.read_bytes() == damage
     assert not repair(apply=True)['applied']
+    with pytest.raises(ValueError, match='flags'):
+        repair(apply='false')
+    old.write_bytes(omit(raw, 'prepare'))
+    with pytest.raises(ValueError, match='unsupported'):
+        repair(original=old, apply=True)
+    old.write_bytes(damage)
     with pytest.raises(ValueError):
         repair(apply=True, rollback=True)
     assert repair(apply=True, rollback=True, publication=result['publication'])['applied']

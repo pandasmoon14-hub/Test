@@ -155,6 +155,8 @@ def publication_id(path, pin):
 def repair(key, directory, expected, *, original=None, apply=False, rollback=False, publication=None):
     """Preview by default. Source is read-only, target is a separate generated copy."""
     a.dev.require_assertions()
+    if type(apply) is not bool or type(rollback) is not bool:
+        raise ValueError('Explicit repair flags required')
     raw, manifest = build(key)
     pin = a.digest(a.encoded(manifest))
     if pin != expected or Path(directory).is_symlink():
@@ -173,7 +175,11 @@ def repair(key, directory, expected, *, original=None, apply=False, rollback=Fal
         previous = old.read_bytes()
     if target.exists() and target.read_bytes() != raw:
         raise ValueError('Preserve existing output')
-    fault = diagnose(previous, raw) if not target.exists() else 'intact'
+    # A previous candidate cannot legitimize an unsupported manual change
+    # to the incoming artifact, even when no write would be necessary.
+    fault = diagnose(previous, raw)
+    if target.exists():
+        fault = 'intact'
     if rollback and original is not None or publication is not None and not rollback:
         raise ValueError('Rollback only the generated candidate')
     if rollback and target.exists() and publication != publication_id(target, pin):
