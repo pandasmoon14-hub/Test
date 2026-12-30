@@ -270,12 +270,16 @@ def tool_sources():
     return files
 
 
+def client_runtime():
+    return dict(journal.runtime(a.ROOT, os.environ), environment=journal.environment(os.environ))
+
+
 def exercise(key, root, *, client=False):
     a.dev.require_assertions()
     sources = tool_sources()
     before = a.dev.context()
     require(not before['dirty'], 'Use a clean checkout')
-    runtime = journal.runtime(a.ROOT, os.environ)
+    runtime = client_runtime()
     root = a.outside(root, a.ROOT)
     root.mkdir(mode=0o700, parents=True)
     raw, manifest = fixtures.build(key)
@@ -283,7 +287,7 @@ def exercise(key, root, *, client=False):
     result = parity(key, root, raw, manifest)
     if client:
         result['installed'] = installed(key, root, before['head'], runtime)
-    require(before == a.dev.context() and sources == tool_sources() and runtime == journal.runtime(a.ROOT, os.environ)
+    require(before == a.dev.context() and sources == tool_sources() and runtime == client_runtime()
             and raw == (root/'fixture.py').read_bytes(), 'Drift during observation')
     report = dict(head=before['head'], source=before, runtime=runtime, manifest=manifest, tools=sources,
                   parsed_checkpoint=a.digest((root/'parsed.json').read_bytes()),
@@ -304,7 +308,7 @@ def reopen(key, root, pin):
     require(a.digest(raw) == pin and not source['dirty'], 'Check external trace pin or source')
     claim = a.dev.strict_json(raw)
     generated, manifest = fixtures.build(key)
-    runtime = journal.runtime(a.ROOT, os.environ)
+    runtime = client_runtime()
     require(claim['profile'] == key and claim['head'] == source['head'] and claim['source'] == source
             and claim['tools'] == tool_sources()
             and runtime == claim['runtime'] and a.encoded(claim['manifest']) == a.encoded(manifest)
@@ -339,7 +343,7 @@ def reopen(key, root, pin):
     require(result['installed'] is not None, 'No installed evidence')
     installed(key, root, source['head'], runtime, retained=result['installed'])
     require(path.read_bytes() == raw and source == a.dev.context()
-            and runtime == journal.runtime(a.ROOT, os.environ), 'Drift during review')
+            and runtime == client_runtime(), 'Drift during review')
     return claim
 
 

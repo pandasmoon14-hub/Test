@@ -52,6 +52,7 @@ def snapshot(repo):
         raise ValueError('Clean checkout required')
     specs = {k:specification(k) for k in CHECKS}
     return dict(source=src, runtime=journal.runtime(repo, os.environ),
+                environment=journal.environment(os.environ),
                 tests={k:a.selection_inputs(s,repo) for k,s in specs.items()},
                 definitions=fingerprint(CHECKS), specs=fingerprint(specs))
 

@@ -119,3 +119,10 @@ def test_repeated_interval_feedback_belongs_to_one_prompt():
     for bad in (tick * 2, tick * 4, tick + '\n> ' + tick * 2, tick + 'Stopped.\n' + tick):
         with pytest.raises(ValueError, match='feedback'):
             check(bad)
+
+
+def test_client_binding_detects_environment_change(tmp_path, monkeypatch):
+    monkeypatch.setattr(t.journal, 'runtime', lambda repo, env: {'launcher': 'fixed'})
+    first = t.client_runtime()
+    monkeypatch.setenv('HOME', str(tmp_path))
+    assert t.client_runtime() != first

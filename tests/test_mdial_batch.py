@@ -59,3 +59,11 @@ def test_live_conflicts():
                          accepted=[],verified=[],resources=True)
     assert r['conflicts']==[['a','b']] and r['eligible']==['a']
     assert r['status']['c']=='blocked-dependency'
+
+
+def test_snapshot_binds_execution_environment(tmp_path, monkeypatch):
+    monkeypatch.setattr(b.a.dev, 'context', lambda repo: {'dirty': False})
+    monkeypatch.setattr(b.a, 'selection_inputs', lambda spec, repo: {})
+    first = b.snapshot(tmp_path)
+    monkeypatch.setenv('HOME', str(tmp_path))
+    assert first != b.snapshot(tmp_path)
