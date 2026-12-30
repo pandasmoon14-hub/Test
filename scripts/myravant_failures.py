@@ -106,9 +106,7 @@ def checker(key):
                 raise ValueError(result)
         elif key == 'visibility':
             shown = '\n'.join(k for k in record['terminal'] if not inject or k != record['lost'])
-            offset = 0
-            for feedback in record['trace']:
-                offset = traces.check_feedback(feedback, shown, offset)
+            traces.check_feedback(record['trace'], shown)
         elif key == 'evidence':
             keys = record['keys'] if inject else dict.fromkeys(record['keys'])
             raw_json = '{' + ','.join(f'"{field}":{i}' for i, field in enumerate(keys)) + '}'

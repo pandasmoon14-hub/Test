@@ -97,14 +97,25 @@ def parity(key, root, raw, manifest):
                 same_journal=True, independent_review=None, installed=None)
 
 
-def check_feedback(visible, output, start):
-    visible = visible.strip()
-    location = output.find(visible, start)
-    require(visible and location >= 0, 'Unobserved player feedback')
-    return location + len(visible)
+def check_feedback(messages, output):
+    """Match the complete unprompted transcript used by offline controls."""
+    require(all(isinstance(m, str) and m.strip() for m in messages)
+            and output.removesuffix('\n') == '\n'.join(m.removesuffix('\n') for m in messages),
+            'Contradictory player feedback')
 
 
-def validate_session(records, commands, *, head, previous, restored, output):
+def check_terminal(groups, output):
+    # run_terminal writes arrival and route signs before the first prompt.
+    # Input is piped (no echo). The final prompt consumes exit without output.
+    arrival, *frames = output.split('\n> ')
+    require(arrival.startswith('Myravant\n\n') and len(frames) == len(groups) + 1
+            and frames[-1] == '', 'Missing or extra feedback prompt')
+    for messages, frame in zip(groups, frames[:-1], strict=True):
+        require(all(isinstance(m, str) and m.strip() and m.endswith('\n') for m in messages)
+                and frame == ''.join(messages), 'Contradictory command feedback')
+
+
+def validate_session(records, commands, *, head, previous, restored, output, installed_client=False):
     require(len(records) >= 3, 'Empty terminal trace')
     header, *rows, end = records
     require(header['record_type'] == 'session_start' and header['repository_sha'] == head
@@ -114,7 +125,8 @@ def validate_session(records, commands, *, head, previous, restored, output):
             and all(r['session_id'] == header['session_id'] for r in records), 'Session binding')
     initial = state_digest(header['initial_state_digest'])
     require(previous is None or initial == previous, 'Lost acknowledged prefix')
-    expected = [cmd for cmd in commands for _ in range(3 if cmd == 'wait 3 steps' else 1)] + ['save']
+    spans = [(cmd, 3 if cmd == 'wait 3 steps' else 1) for cmd in commands] + [('save', 1)]
+    expected = [cmd for cmd, count in spans for _ in range(count)]
     require([r['raw_player_input'].strip() for r in rows] == expected, 'Missing or extra command')
     # The v1 writer's transition count includes only these result types.
     # Material and actor receipts must still be reconciled against the journal.
@@ -134,11 +146,19 @@ def validate_session(records, commands, *, head, previous, restored, output):
     # A terminal may issue an automatic arrival observation after its header.
     last = state_digest(rows[0]['pre_state_digest'])
     receipt_ids = set()
-    offset = 0
+    messages = [row['player_visible_output'] for row in rows]
+    if installed_client:
+        groups = []
+        offset = 0
+        for _, count in spans:
+            groups.append(messages[offset:offset + count])
+            offset += count
+        check_terminal(groups, output)
+    else:
+        check_feedback(messages, output)
     for seq, row in enumerate(rows, 1):
         require(row['record_type'] == 'interaction' and type(row['sequence']) is int and row['sequence'] == seq
                 and row['pre_state_digest'] == last, 'Broken execution chain')
-        offset = check_feedback(row['player_visible_output'], output, offset)
         after = state_digest(row['post_state_digest'])
         require(row['authoritative_changed'] is (after != last), 'Contradictory change indicator')
         last = after
@@ -203,7 +223,7 @@ def installed(key, root, head, runtime, *, retained=None):
         final = restored.authoritative_digest()
         records = [a.dev.strict_json(s) for s in journal.regular(trace).read_bytes().splitlines()]
         rows = validate_session(records, commands, head=head, previous=previous,
-                                restored=final, output=output.decode())
+                                restored=final, output=output.decode(), installed_client=True)
         require(restored.journal[:len(old_history)] == old_history, 'History rewritten')
         receipts = [e['result']['receipt_id'] for e in restored.journal]
         require(len(receipts) == len(set(receipts)) and all(receipts), 'Receipt reused across sessions')
