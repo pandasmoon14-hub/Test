@@ -63,6 +63,20 @@ def execute(task, spec, out, repo, snapshot):
     return a.acceptance(spec, out, repo, binding=q.execution_binding(task, spec, repo=repo, **snapshot))
 
 
+def test_binding_rechecks_source_and_runtime_before_any_launch(workspace, tmp_path):
+    task, spec = job(workspace)
+    binding = q.execution_binding(task, spec, repo=workspace, **facts((task,)))
+    for modified in (dict(binding, root='different'), dict(binding, environment={}),
+                     dict(binding, source=dict(binding['source'], head='e'*40)),
+                     dict(binding, runtime={'code': 'different'})):
+        with pytest.raises(ValueError, match='context changed'):
+            a.acceptance(spec, tmp_path/'unused', workspace, binding=modified)
+    (workspace/'untracked').write_bytes(b'')
+    with pytest.raises(ValueError, match='context changed'):
+        a.acceptance(spec, tmp_path/'unused', workspace, binding=binding)
+    assert not (tmp_path/'unused').exists()
+
+
 @pytest.mark.parametrize('name', ['test_skip', 'test_expected'])
 def test_no_pass_without_executed_node(workspace, tmp_path, name):
     task, spec = job(workspace, name)
@@ -205,3 +219,48 @@ def test_impact_includes_executable_sibling_import(tmp_path):
     data = symbols.resolve(path, 'acceptance', cache=tmp_path)
     assert any(p=='scripts/myravant_flow.py' and kind=='call' and s=='a.acceptance'
                for p,_,kind,s,_ in data['references'])
+
+
+def test_binding_rechecks_runtime_after_last_child_and_on_resume(workspace, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    runtime = workspace/'src/astra_runtime/__init__.py'
+    runtime.parent.mkdir(parents=True)
+    runtime.write_bytes(b'# tiny runtime\n')
+    a.dev.git(workspace, 'add', 'src')
+    a.dev.git(workspace, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+              'commit', '-qm', 'runtime')
+    launcher = tmp_path/'launcher'
+    launcher.write_bytes(b'original')
+    find, which = j.importlib.util.find_spec, shutil.which
+    monkeypatch.setattr(j.importlib.util, 'find_spec', lambda name, *args, **kw:
+                        SimpleNamespace(origin=str(runtime)) if name == 'astra_runtime'
+                        else find(name, *args, **kw))
+    monkeypatch.setattr(shutil, 'which', lambda name, *args, **kw:
+                        str(launcher) if name == 'myravant-play' else which(name, *args, **kw))
+    task, spec = job(workspace)
+    snapshot = facts((task,))
+    proof = tmp_path/'proof'/'acceptance.json'
+    assert execute(task, spec, proof.parent, workspace, snapshot)['all_criteria_passed']
+    assert not a.resume(spec, proof, workspace)['evidence_stale']
+    launcher.write_bytes(b'modified')
+    assert a.resume(spec, proof, workspace)['evidence_stale']
+    with pytest.raises(ValueError):
+        q.from_report(task, spec, proof, repo=workspace, **snapshot)
+    launcher.write_bytes(b'original')
+    with monkeypatch.context() as patch:
+        patch.setenv('LC_TEST_DRIFT', 'after')
+        assert a.resume(spec, proof, workspace)['evidence_stale']
+    assert q.from_report(task, spec, proof, repo=workspace, **snapshot).passed
+
+    real_run = subprocess.run
+    def drift(argv, *args, **kwargs):
+        child = real_run(argv, *args, **kwargs)
+        if str(a.OBSERVER) in argv:
+            assert child.returncode == 0
+            launcher.write_bytes(b'modified')
+        return child
+    monkeypatch.setattr(subprocess, 'run', drift)
+    out = tmp_path/'interrupted'
+    with pytest.raises(ValueError, match='context changed'):
+        execute(task, spec, out, workspace, snapshot)
+    assert (out/'node.log').is_file() and not (out/'acceptance.json').exists()

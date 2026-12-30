@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import deque
+from contextlib import nullcontext
 import tempfile
 from datetime import datetime, timezone
 import hashlib
@@ -75,7 +76,7 @@ def changed_paths(repo, base):
     if not base or base.startswith('-'):
         raise ValueError('A valid base commit/ref is required')
     sha = dev.git(repo, 'rev-parse', '--verify', '--end-of-options', base + '^{commit}').decode().strip()
-    raw = dev.git(repo, 'diff', '--name-only', '-z', sha, '--').decode()
+    raw = dev.git(repo, 'diff', '--no-renames', '--name-only', '-z', sha, '--').decode()
     return sha, sorted(set(filter(None, raw.split('\0'))))
 
 
@@ -95,8 +96,9 @@ def _imports(tree):
             pending.extend(ast.iter_child_nodes(node))
 
 
-def syntax_facts(data):
-    tree = ast.parse(data.decode('utf-8-sig'))
+def syntax_facts(data, *, tree=None):
+    if tree is None:
+        tree = ast.parse(data.decode('utf-8-sig'))
     return [[node.level, node.module or '', [a.name for a in node.names]]
             if isinstance(node, ast.ImportFrom)
             else [0, None, [a.name for a in node.names]]
@@ -170,31 +172,19 @@ def _module_reader(repo, names):
     return read
 
 
-def import_graph(repo, names, cache_dir=None):
-    """Resolve syntax against the current inventory, including unchanged importers."""
+def module_paths(names):
     modules = {}
     for name in sorted(names):
         if name.endswith('.py') and name.startswith(('src/', 'scripts/', 'tests/')):
             module = name.removeprefix('src/').removesuffix('.py').replace('/', '.')
             modules[module.removesuffix('.__init__')] = name
-    old, rows, inputs = {}, {}, {}
-    if cache_dir is not None:
-        path = outside(cache_dir, repo) / 'myravant-imports-v1.json'
-        if path.is_symlink():
-            raise ValueError('Refusing symbolic cache file')
-        policy = [IMPORT_POLICY, sys.implementation.name, sys.version, str(Path(repo).resolve())]
-        old = load_facts(path, policy)
+    return modules
+
+
+def link_imports(modules, syntax):
     edges, unresolved = set(), []
-    read = _module_reader(repo, names)
     for module, name in modules.items():
-        try:
-            data = read(name)
-            key = inputs[name] = digest(data)
-            facts = old[key] if key in old else syntax_facts(data)
-            rows[key] = facts
-        except (SyntaxError, UnicodeError, ValueError, OSError) as exc:
-            unresolved.append({'path': name, 'reason': type(exc).__name__})
-            continue
+        facts = syntax.get(name, ())
         package = module if name.endswith('/__init__.py') else module.rpartition('.')[0]
         for level, prefix, aliases in facts:
             targets = aliases
@@ -216,6 +206,30 @@ def import_graph(repo, names, cache_dir=None):
                 for candidate in candidates:
                     if candidate in modules and modules[candidate] != name:
                         edges.add((name, modules[candidate]))
+    return sorted(edges), unresolved
+
+
+def import_graph(repo, names, cache_dir=None):
+    """Resolve syntax against the current inventory, including unchanged importers."""
+    modules = module_paths(names)
+    old, rows, inputs = {}, {}, {}
+    if cache_dir is not None:
+        path = outside(cache_dir, repo) / 'myravant-imports-v1.json'
+        if path.is_symlink():
+            raise ValueError('Refusing symbolic cache file')
+        policy = [IMPORT_POLICY, sys.implementation.name, sys.version, str(Path(repo).resolve())]
+        old = load_facts(path, policy)
+    syntax, unresolved = {}, []
+    read = _module_reader(repo, names)
+    for module, name in modules.items():
+        try:
+            data = read(name)
+            key = inputs[name] = digest(data)
+            facts = old[key] if key in old else syntax_facts(data)
+            syntax[name] = rows[key] = facts
+        except (SyntaxError, UnicodeError, ValueError, OSError) as exc:
+            unresolved.append({'path': name, 'reason': type(exc).__name__})
+            continue
     if cache_dir is not None:
         read = _module_reader(repo, names)
         if names != tracked(repo) or any(
@@ -223,7 +237,8 @@ def import_graph(repo, names, cache_dir=None):
             raise ValueError('Import inputs changed during collection')
         if rows != old:
             publish_facts(path, policy, rows)
-    return sorted(edges), unresolved
+    edges, ambiguous = link_imports(modules, syntax)
+    return edges, unresolved + ambiguous
 
 
 def packet(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None):
@@ -234,11 +249,22 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None,
     """Return the full transient graph as well as the existing bounded packet."""
     repo = Path(repo).resolve()
     initial = dev.context(repo) if cache_dir is not None else None
+    data = packet_inputs(repo, base, cache_dir)
+    return _packet(task, repo, max_chars, target, data, initial)
+
+
+def packet_inputs(repo, base, cache_dir):
+    """Shared read-only facts for a stationary group of requests."""
     names = tracked(repo)
     catalog = read_json(source(repo, CATALOG, names))
     if catalog.get('version') != 1:
         raise ValueError('Unsupported retrieval catalog')
     base_sha, changes = changed_paths(repo, base)
+    return names, catalog, base_sha, changes, import_graph(repo, names, cache_dir)
+
+
+def _packet(task, repo, max_chars, target, data, initial, *, stationary=False):
+    names, catalog, base_sha, changes, graph = data
     words = set(re.findall(r'[a-z0-9_]+', task.lower()))
     ranked = []
     target_file = target.partition('::')[0] if target else None
@@ -254,7 +280,7 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None,
             ranked.append((score, route['id'], route, matched, overlaps))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     selected_routes = ranked[:3]
-    edges, unresolved = import_graph(repo, names, cache_dir)
+    edges, unresolved = graph
     seeds = set(changes)
     if target_file:
         seeds.add(target_file)
@@ -292,7 +318,7 @@ def packet_with_graph(task, base, repo=ROOT, max_chars=32000, *, cache_dir=None,
         remaining -= len(excerpt)
     routes = [dict(route, selection={'score': score, 'terms': matched, 'changed_paths': overlaps})
               for score, _, route, matched, overlaps in selected_routes]
-    current = dev.context(repo)
+    current = initial if stationary else dev.context(repo)
     if initial and any(initial[k] != current[k] for k in ('head', 'tracked_diff_sha256', 'status_porcelain_z')):
         raise ValueError('Packet inputs changed during collection')
     value = {'version': 1, 'kind': 'task_packet', 'task': task,
@@ -388,12 +414,34 @@ def matches_target(node, target):
                  or ('[' not in target and node.startswith(target + '[') and node.endswith(']'))))
 
 
+def declared_inputs(spec, repo):
+    """Review explicit local file digests, including ignored parameter feeds."""
+    result = {}
+    pins = spec.get('external_inputs', {})
+    if type(pins) is not dict:
+        raise ValueError('Expected external input digest map')
+    root = Path(repo).resolve()
+    for name, pin in pins.items():
+        if (not isinstance(name, str) or not name or not isinstance(pin, str)
+                or not re.fullmatch('[a-f0-9]{64}', pin)
+                or any(part in ('', '.', '..', '.git') or not re.fullmatch(r'[a-zA-Z0-9_.-]+', part)
+                       for part in name.split('/'))):
+            raise ValueError('Invalid external input declaration')
+        path = root / name
+        if (path.resolve() != path or not path.is_file()
+                or digest(path.read_bytes()) != pin):
+            raise ValueError('External input missing, aliased or changed: ' + name)
+        result[str(path)] = pin
+    return result
+
+
 def selection_inputs(spec, repo):
     """Fingerprint even ignored selection files. Never import tests while reopening evidence."""
     from importlib.metadata import version
     targets = [c['target'] for c in spec['criteria'] if c['kind'] == 'test']
+    declared = declared_inputs(spec, repo)
     if not targets:
-        return None
+        return dict(external=declared) if declared else None
     paths = set()
     for target in targets:
         file = Path(target.partition('::')[0])
@@ -402,7 +450,7 @@ def selection_inputs(spec, repo):
             for name in ('conftest.py', 'pytest.ini', '.pytest.ini', 'pyproject.toml',
                          'setup.cfg', 'tox.ini', 'pytest.toml', '.pytest.toml'):
                 paths.add(parent / name)
-    sources = {}
+    sources = declared
     for path in sorted(paths):
         f = repo/path
         if f.is_symlink() or not f.resolve().is_relative_to(repo):
@@ -422,9 +470,11 @@ def criterion_command(item, command, folder):
         return argv
     # Never reuse bytecode from a different checkout or same-size edit.
     name = item['id']
-    return [sys.executable, '-B', '-X', 'pycache_prefix=' + str(folder/(name+'.cache')),
+    options = ['-o', 'cache_dir=' + str(folder/(name+'.pytest'))] if item.get('private_cache') is True else []
+    return [sys.executable, '-B', '--check-hash-based-pycs', 'always',
+            '-X', 'pycache_prefix=' + str(folder/(name+'.cache')),
             str(OBSERVER), str(folder/(name+'.selection.json')), *argv[3:-2],
-            '--rootdir=.', '--confcutdir=.', '--junitxml=' + str(folder/(name+'.xml')),
+            '--rootdir=.', '--confcutdir=.', *options, '--junitxml=' + str(folder/(name+'.xml')),
             '--', item['target']]
 
 
@@ -434,14 +484,21 @@ def artifact(path):
     return path.read_bytes()
 
 
-def validated_nodes(item, trace, inputs, bound):
+def validated_nodes(item, trace, inputs, bound, *, targets=None):
     """Compare exact identities, including each phase. Counts alone cannot prove coverage."""
     target = item['target']
+    # Multi-file scope is supplied only by the pinned register coordinator.
+    # A user/worker field in a single criterion cannot change the selection.
+    if targets is None:
+        targets = [target]
+    elif not bound or 'expected_nodes' not in item or not targets:
+        raise ValueError('Grouped execution requires a pinned inventory')
     if not isinstance(trace, dict):
         raise ValueError('Malformed pytest selection')
     raw = trace.get('collected')
     if (not isinstance(raw, list) or not raw
-            or not all(isinstance(n, str) and matches_target(n, target) for n in raw)
+            or not all(isinstance(n, str) and any(matches_target(n, t) for t in targets) for n in raw)
+            or not all(any(matches_target(n, t) for n in raw) for t in targets)
             or len(raw) != len(set(raw))):
         raise ValueError('Missing, unexpected or duplicate collected nodes')
     # In a queue proposal only an exact node can stand in for a reviewed inventory.
@@ -455,7 +512,7 @@ def validated_nodes(item, trace, inputs, bound):
     if config is not None and (not isinstance(config, str) or config not in inputs['sources']):
         raise ValueError('Unbound pytest configuration')
     required = dict(version=1, pytest=inputs['pytest'], root=inputs['root'], config=config,
-                    targets=[target], collected=raw, selected=selected, deselected=[],
+                    targets=targets, collected=raw, selected=selected, deselected=[],
                     collection_errors=[], started=selected, finished=selected, final=selected,
                     count=len(selected), failures=0, exit=0, reports=reports)
     if encoded(trace) != encoded(required):
@@ -463,12 +520,12 @@ def validated_nodes(item, trace, inputs, bound):
     return selected
 
 
-def test_outcome(item, folder, inputs, bound):
+def test_outcome(item, folder, inputs, bound, *, targets=None):
     import xml.etree.ElementTree as ET
     path = folder / (item['id'] + '.xml')
     raw = artifact(path)
     trace = artifact(folder / (item['id'] + '.selection.json'))
-    nodes = validated_nodes(item, dev.strict_json(trace), inputs, bound)
+    nodes = validated_nodes(item, dev.strict_json(trace), inputs, bound, targets=targets)
     try:
         root = ET.fromstring(raw)
     except ET.ParseError as exc:
@@ -490,21 +547,34 @@ def test_outcome(item, folder, inputs, bound):
                 nodes=nodes, passed=len(cases))
 
 
-def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
+def check_binding(binding, spec, repo, inputs, before):
+    """Check the frozen execution context at launch, publication and reopening."""
+    if binding is None:
+        return
+    import myravant_journal as journal
+    if (binding.get('selection_inputs') != inputs or binding.get('criteria') != digest(encoded(spec))):
+        raise ValueError('Selection changed after authorization')
+    if (type(binding.get('version')) is not int or binding['version'] != 1
+            or binding.get('root') != str(repo) or before['dirty']
+            or encoded(binding.get('source')) != encoded(before)
+            or binding.get('environment') != journal.environment(os.environ)
+            or 'runtime' not in binding or binding['runtime'] != journal.runtime(repo, os.environ)):
+        raise ValueError('Execution context changed after authorization')
+
+
+def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None, pass_fds=(), imports=None):
     dev.require_assertions()
     # Freeze the coordinator snapshot before any subprocess starts.
     frozen = dev.strict_json(encoded(binding))
     repo = Path(repo).resolve()
     commands = validate_spec(spec, repo)
     inputs = selection_inputs(spec, repo)
-    if frozen is not None and (frozen.get('selection_inputs') != inputs
-                               or frozen.get('criteria') != digest(encoded(spec))):
-        raise ValueError('Selection changed after authorization')
+    before = dev.context(repo)
+    check_binding(frozen, spec, repo, inputs, before)
     output = outside(output, repo)
     output.mkdir(parents=True, exist_ok=True)
     if any(output.iterdir()):
         raise ValueError('Use a new empty evidence directory')
-    before = dev.context(repo)
     results = []
     stopped = False
     for item, command in zip(spec['criteria'], commands):
@@ -514,18 +584,28 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
         elif stopped:
             result['reason'] = 'Earlier command failed; resume after resolving it'
         else:
+            if results and frozen is not None:
+                check_binding(frozen, spec, repo, selection_inputs(spec, repo), dev.context(repo))
             argv = criterion_command(item, command, output)
             logfile = output / (item['id'] + '.log')
             started = datetime.now(timezone.utc).isoformat()
             clock = time.monotonic()
             try:
-                with logfile.open('x', encoding='utf-8') as stream:
+                prefix = output / (item['id']+'.cache')
+                warm = imports is not None and item['kind'] == 'test'
+                with logfile.open('x', encoding='utf-8') as stream, (
+                        imports.stage(prefix) if warm else nullcontext()):
+                    if warm:
+                        result['checked_imports'] = imports.summary
                     env = dict(os.environ, PYTHONUTF8='1', PYTEST_ADDOPTS='')
                     if item['kind'] == 'test':
                         env.pop('PYTEST_PLUGINS', None)
                         env['PYTEST_DISABLE_PLUGIN_AUTOLOAD'] = '1'
-                    proc = subprocess.run(argv, cwd=repo, env=env,
-                                          stdout=stream, stderr=subprocess.STDOUT, timeout=timeout)
+                    left = timeout - (time.monotonic()-clock) if warm else timeout
+                    if left <= 0:
+                        raise subprocess.TimeoutExpired(argv, timeout)
+                    proc = subprocess.run(argv, cwd=repo, env=env, pass_fds=pass_fds,
+                                          stdout=stream, stderr=subprocess.STDOUT, timeout=left)
                 code, error = proc.returncode, None
             except subprocess.TimeoutExpired:
                 code, error = 124, 'Timed out; acceptance is incomplete'
@@ -554,7 +634,11 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
             stopped = result['status'] == 'failed'
         results.append(result)
     after = dev.context(repo)
-    unchanged = before == after and inputs == selection_inputs(spec, repo)
+    final_inputs = selection_inputs(spec, repo)
+    # A final child can outlive its approved launcher or environment. Keep
+    # the attempt artifacts, but never publish a bound result after drift.
+    check_binding(frozen, spec, repo, final_inputs, after)
+    unchanged = before == after and inputs == final_inputs
     report = {'version': 1, 'kind': 'task_acceptance', 'task': spec['task'],
               'spec_sha256': digest(encoded(spec)), 'source': before, 'source_after': after,
               'execution_binding': frozen, 'assertions_enabled': True,
@@ -564,7 +648,11 @@ def acceptance(spec, output, repo=ROOT, timeout=180, *, binding=None):
                                      and any('argv' in r for r in results),
               'all_criteria_passed': unchanged and all(r['status'] == 'passed' for r in results),
               'certified': False, 'limits': LIMITS}
-    write_report(output / 'acceptance.json', report, repo)
+    if frozen is None:
+        write_report(output / 'acceptance.json', report, repo)
+    else:
+        import myravant_journal as journal
+        journal.publish(output / 'acceptance.json', report)
     return report
 
 
@@ -628,8 +716,18 @@ def resume(spec, evidence_path, repo=ROOT):
                     raise ValueError('Retained report missing or changed')
     current = dev.context(repo)
     fields = ['head', 'tracked_diff_sha256', 'status_porcelain_z']
-    stale = (not stable or inputs != selection_inputs(spec, Path(repo).resolve()) or
+    root = Path(repo).resolve()
+    current_inputs = selection_inputs(spec, root)
+    stale = (not stable or inputs != current_inputs or
              any(evidence['source_after'].get(k) != current.get(k) for k in fields))
+    binding = evidence.get('execution_binding')
+    if binding is not None:
+        if not isinstance(binding, dict) or encoded(binding.get('source')) != encoded(evidence['source']):
+            raise ValueError('Inconsistent execution binding')
+        try:
+            check_binding(binding, spec, root, current_inputs, current)
+        except ValueError:
+            stale = True
     first = next((r for r in results if r['status'] != 'passed'), None)
     return {'version': 1, 'kind': 'task_resume', 'task': spec['task'],
             'owning_record': spec.get('owning_record'), 'source': current,

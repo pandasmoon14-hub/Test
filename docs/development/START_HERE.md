@@ -38,6 +38,34 @@ can recover the first open criterion and execute the existing feedback examples.
 Check live authority first. Continue with the ordinary source-bound procedure
 above if the helper is unavailable.
 
+## Choose the scope of MDIAL verification
+
+Apply this workflow across development infrastructure, runtime, generated
+worlds, capabilities, canon review and player assessment. The assignment's
+authority and acceptance requirements always control.
+
+- **FAST** for retrieval and inspection. Verify live sources, use context or
+  symbol lookup and check the relevant definitions. Preserve open questions.
+- **STANDARD** for bounded changes. Compile the applicable task, inspect
+  dependencies, identify expected tests and run focused checks. Record source,
+  failures, retries and the first outstanding requirement in the owning thread.
+- **COMPREHENSIVE** for integration and certification. Recheck authority,
+  selection and evidence, then apply the required platform, retained, replay,
+  independent and human gates. Separate new measurements from reused evidence.
+
+Escalate when scope expands. A fast lookup cannot clear a verification gate.
+Use a private external cache for repeated queries on trusted machines.
+Recheck live refs even when cached results are available.
+
+For local selection run `python scripts/myravant_plan.py status` or
+`python scripts/myravant_plan.py plan --base origin/main --cache ../index`.
+Check the live base first. For the [28 obligations](mdial_register.json),
+use [the operations guide](mdial_operations.md) to compare sources, inspect
+test plans and recover pinned results. The optional single-session portable
+group has one restart boundary. Keep per-check execution where required.
+Use [the reviewed queue](mdial_queue.md) for other authorized local checks.
+Preserve [study evidence](mdial_measure.md) outside the checkout.
+
 ## Current retrieval leads, not frozen status
 
 - Runtime participation: [issue #548](https://github.com/pandasmoon14-hub/Test/issues/548)

@@ -1,4 +1,4 @@
-# Offline scheduling experiments
+# Offline scheduling and local test execution
 
 Use scripts/myravant_queue.py as a local Python library. Run `python -m pytest -q tests/test_mdial_queue.py` to reproduce the synthetic cases. No scheduling service starts. No production resources, Git refs, account settings or external providers are modified.
 
@@ -52,3 +52,66 @@ compares the saved records, original argv, scope and current input hashes
 without running any collected code. Preserve verified historical records
 using the original checkout, tools and pins. Evidence predating these traces
 cannot qualify a new proposal. Do not backfill missing fields.
+
+## Prepare a reviewed execution wave
+
+Use this for trusted, read-only, local pytest work. The scheduler never grants
+merge, gameplay, network or spending authority. A test is executable code.
+Inspect its fixtures, hooks, plugins, subprocesses, writable resources and
+external files before approval. The scheduler is not a sandbox.
+
+To derive a small job graph from the register, give the requested obligations,
+the exact comparison base and the real scope reference. Keep the printed plan
+digest independently. In this example X03 and X04 share the X01 prerequisite.
+
+```sh
+python scripts/myravant_position.py --base "$BASE" --draft-plan "$LAB/plan.json" --for-id X03 --for-id X04 --authority "$SCOPE"
+python scripts/myravant_schedule.py "$LAB/plan.json" "$LAB/jobs"
+```
+
+The draft selects one named test per row including dependencies. A smoke test
+says nothing about complete acceptance. For another reviewed selection use a
+version 1 JSON object containing head, base, authority and tasks. Both commits
+must be full IDs, with base an ancestor of head. Every job names a unique key,
+a tracked pytest target, its complete exact nodes, sorted unique needs,
+sorted exclusive resource labels, external_inputs, impact and measured_ms.
+Use simple lowercase resource IDs. Refer to tests/test_mdial_schedule.py for
+a complete temporary example. Higher impact and measured duration sort first.
+A zero duration in a generated draft means no timing preference. Review shared
+selectors and exclusivity even for different files. Declare mutable parameter
+inputs by path and SHA-256, including ignored files. Remove unsafe jobs or
+expand dependencies before freezing. Keep one coordinator per worktree.
+
+Compare the preview's approval digest against the reviewed execution identity,
+including the actual environment, runtime, directory, plan and inputs. Retain
+the approval and each later tip outside the worker directory.
+
+```sh
+python scripts/myravant_schedule.py "$LAB/plan.json" "$LAB/jobs" --approve "$APPROVAL" --workers 2
+python scripts/myravant_schedule.py "$LAB/plan.json" "$LAB/jobs" --approve "$APPROVAL" --tip "$TIP" --reviewed "$CHECKED_PARENT"
+```
+
+Re-supply every still-valid reviewed fingerprint with its own --reviewed.
+Independently compare each proposal, exact execution phases, XML, log, binding,
+selection inputs and parent evidence before releasing its dependents. A local
+coordinator review permits only dependent engineering checks. It cannot satisfy
+independent technical or human gates. Never copy the proposals list straight
+into the reviewed set. A clean preview with an empty ready list can still
+contain failures, pending work or blocked predecessors.
+
+Each invocation admits one wave of up to two workers with separate pytest
+caches. Unknown available memory forces serial operation. Allow at least
+512 MiB free disk, adequate memory and a time budget of 1 to 600 seconds.
+After interruption inspect the saved intent and any published report.
+Confirm the last trusted state and the interruption window before accepting
+a newer tip. Never take a replacement tip on trust. Use --recover with the
+reviewed approval, verified tip and prerequisites to reconcile unfinished
+publication only. For a missing report wait until the child exits and the
+lease expires. A successful report recovered after lease expiry is marked
+late. It cannot supply a proposal or release dependent work. For a diagnosed
+failure, interrupted attempt or late return, use --retry KEY with the current
+approvals, verified tip and available capacity. A retry uses a new lease
+generation and evidence directory. Keep every attempt. The limit remains
+three attempts per task, including late returns. A changed input or revoked prerequisite requires fresh review.
+Stop admission and preserve the queue to roll back. Use direct checked
+execution for work outside this scope.

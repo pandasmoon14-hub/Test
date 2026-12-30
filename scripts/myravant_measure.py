@@ -25,11 +25,13 @@ def strict_json(raw):
         result = dict(pairs)
         require(len(result) == len(pairs), 'duplicate JSON key')
         return result
-    return json.loads(raw, object_pairs_hook=unique)
+    def invalid(token):
+        raise ValueError('invalid JSON number: ' + token)
+    return json.loads(raw, object_pairs_hook=unique, parse_constant=invalid)
 
 
 def number(value):
-    return type(value) in (int, float) and math.isfinite(value) and value >= 0
+    return type(value) in (int, float) and 0 <= value <= 1e100 and math.isfinite(value)
 
 
 def union(intervals):
@@ -84,10 +86,46 @@ def reduction(b, a):
     return None if value is None else 1-value
 
 
-def summarize(plan, observations):
+def validate_phases(plan, observations):
+    """Rebuild derived values before aggregation. Raw evidence still needs review."""
+    def instrumented(row):
+        return any(k in row for k in ('events', 'phase_seconds', 'protocol_digest')) or any(
+            isinstance(t, dict) and 'phase' in t for t in row.get('attempts', ()))
+
+    if not any(instrumented(row) for row in observations):
+        receipts = [t.get('receipt') for row in observations for t in row['attempts']]
+        if any('receipt' in t for row in observations for t in row['attempts']):
+            require(all(reference(s) for s in receipts) and len(set(receipts)) == len(receipts),
+                    'missing or reused direct receipt')
+        return
+    raw = a.encoded(plan)
+    pin = a.digest(raw)
+    seen = set()
+    for row in observations:
+        events = row.get('events')
+        require(row.get('protocol_digest') == pin and isinstance(events, list) and events,
+                'mixed, incomplete or changed phase protocol')
+        for event in events:
+            receipt = event.get('receipt') if isinstance(event, dict) else None
+            require(reference(receipt) and receipt not in seen, 'missing or reused phase receipt')
+            seen.add(receipt)
+        disposition = {k:row[k] for k in ('accepted', 'quality', 'evidence', 'review')}
+        # Replay arithmetic only. Training exposure is checked at intake and
+        # remains subject to independent review of the external register.
+        rebuilt = _phase_row(plan, row['id'], row['arm'], events, disposition)
+        require(a.encoded(rebuilt) == a.encoded(row), 'phase evidence disagrees with row')
+
+
+def summarize(plan, observations, *, wall_overhead=None):
+    observations = list(observations)
+    validate_phases(plan, observations)
     definitions = plan['cases']
     keys = [c['id'] for c in definitions]
-    require(keys and len(set(keys)) == len(keys), 'duplicate or absent cases')
+    require(keys and all(type(k) is int or reference(k) for k in keys)
+            and len(set(keys)) == len(keys), 'duplicate or absent cases')
+    if wall_overhead is not None:
+        require(set(wall_overhead) == {'A','B'} and all(number(v) for v in wall_overhead.values()),
+                'incomplete elapsed overhead')
     require(plan['work_unit'] in ('measured_model_tokens', 'model_execution_seconds', None),
             'proxies cannot measure direct workload')
     pairs = {}
@@ -101,8 +139,12 @@ def summarize(plan, observations):
                 'missing assignment reference')
         for arm in 'AB':
             record = pairs[case['id'], arm]
-            require(all(record[k] == case[k] for k in ('source', 'criteria', 'cache', 'difficulty', 'cluster', 'category')),
+            require(all(a.encoded(record[k]) == a.encoded(case[k])
+                        for k in ('id', 'source', 'criteria', 'cache', 'difficulty', 'cluster', 'category')),
                     'changed assignment')
+            if record['unit'] == 'measured_model_tokens':
+                require(all(t['direct_work'] is None or type(t['direct_work']) is int
+                            for t in record['attempts']), 'whole token counts required')
             require(record['unit'] == plan['work_unit'] and
                     (record['unit'] or all(t['direct_work'] is None for t in record['attempts'])),
                     'mixed or unknown units')
@@ -114,10 +156,18 @@ def summarize(plan, observations):
     equivalent = bool(matched) and all(x['accepted'] == y['accepted'] for x,y in zip(*arms))
     comparable = equivalent and left['quality'] and right['quality']
     gates = comparable and len(matched) == len(keys)
+    net_throughput = None
+    if wall_overhead is not None:
+        for arm, row in zip('AB', (left,right)):
+            row['allocated_seconds'] = wall_overhead[arm]
+            row['net_rate'] = row['accepted']*3600/(row['elapsed'] + wall_overhead[arm])
+        if comparable:
+            net_throughput = ratio(right['net_rate'], left['net_rate'])
     result = dict(baseline=left, candidate=right, matched_pairs=len(matched),
                   matched_ids=[keys[i] for i in matched], quality_gate=gates,
-                  active_multiplier=ratio(right['active_rate'], left['active_rate']),
-                  throughput_multiplier=ratio(right['end_to_end_rate'], left['end_to_end_rate']),
+                  active_multiplier=ratio(right['active_rate'], left['active_rate']) if comparable else None,
+                  throughput_multiplier=ratio(right['end_to_end_rate'], left['end_to_end_rate']) if comparable else None,
+                  net_throughput_multiplier=net_throughput,
                   comparable_scope=comparable,
                   net_reduction=reduction(right['net'], left['net']) if comparable else None,
                   gross_reduction=reduction(right['gross'], left['gross']) if comparable else None,
@@ -142,6 +192,9 @@ def summarize(plan, observations):
         indices = [i for group in groups.values() for i in rng.choices(group, k=len(group))]
         seconds = [sum(rows[i]['window'][1]-rows[i]['window'][0] for i in indices) for rows in arms]
         distributions['throughput'].append(seconds[0]/seconds[1])
+        if wall_overhead is not None:
+            distributions['net_throughput'].append((seconds[0]+wall_overhead['A']) /
+                                                  (seconds[1]+wall_overhead['B']))
         if result['net_reduction'] is not None:
             work = [sum(t['direct_work'] for i in indices for t in rows[i]['attempts'])
                     + plan['amortized_overhead'][arm] for arm, rows in zip('AB', arms)]
@@ -150,9 +203,62 @@ def summarize(plan, observations):
     bounds = {key:sorted(values)[249] for key, values in distributions.items() if len(values)==10000}
     result.update(bounds=bounds, method='Experimental stratified paired percentile, lower 2.5% per family',
                   threshold_screen={str(n):bounds['throughput'] >= n for n in (3,4,5)},
+                  net_threshold_screen=None if 'net_throughput' not in bounds else
+                      {str(n):bounds['net_throughput'] >= n for n in (3,4,5)},
                   workload_screen=None if 'net_reduction' not in bounds else bounds['net_reduction'] >= .75,
                   limits='Requires independent sampling, review, meter provenance and approval. Small strata limit precision.')
     return result
+
+
+def observation(raw, pin, case_id, arm, events, disposition, *, exposed=None):
+    """Convert independently collected phase evidence to one analyzer row."""
+    require(a.digest(raw) == pin, 'changed protocol')
+    plan = strict_json(raw)
+    require(arm in ('A','B') and events, 'expected an arm and its events')
+    matches = [c for c in plan['cases'] if c['id']==case_id]
+    require(len(matches)==1, 'unknown or ambiguous case')
+    case = matches[0]
+    if plan['phase']=='confirmatory':
+        require(isinstance(exposed, (set, frozenset)), 'missing exposure review')
+        require(case_id not in exposed and case['cluster'] not in exposed, 'training leakage')
+    return _phase_row(plan, case_id, arm, events, disposition)
+
+
+def _phase_row(plan, case_id, arm, events, disposition):
+    require(arm in ('A', 'B') and events, 'expected an arm and its events')
+    matches = [c for c in plan['cases'] if c['id'] == case_id]
+    require(len(matches) == 1, 'unknown or ambiguous case')
+    case = matches[0]
+    phases = {'discovery','implementation','verification','rework','review','maintenance',
+              'intervention','coordination','wait'}
+    totals = defaultdict(float)
+    active, attempts, seen = [], [], set()
+    start = end = events[0]['start']
+    for event in events:
+        phase = event['phase']
+        require(event['arm']==arm and a.encoded(event['id'])==a.encoded(case_id) and phase in phases,
+                'foreign event')
+        require(reference(event['receipt']) and event['receipt'] not in seen, 'duplicate receipt')
+        seen.add(event['receipt'])
+        require(number(event['start']) and number(event['end']) and event['start']==end
+                and event['end']>end, 'missing time or overlapping records')
+        end = event['end']
+        totals[phase] += end-event['start']
+        if phase!='wait':
+            active.append([event['start'],end])
+        else:
+            require(event['direct_work'] is None, 'attributed idle time')
+            continue
+        require(event.get('unit')==plan['work_unit'], 'incompatible meter')
+        require(event['direct_work'] is None or plan['work_unit'] is not None, 'proxy usage')
+        attempts.append(dict(direct_work=event['direct_work'],meter=event.get('meter'),
+                             receipt=event['receipt'],phase=phase))
+    require(set(disposition)=={'accepted','quality','evidence','review'}, 'review fields required')
+    row = dict(case, **disposition, arm=arm, unit=plan['work_unit'], window=[start,end],
+               active=active, attempts=attempts, phase_seconds=dict(totals),
+               protocol_digest=a.digest(a.encoded(plan)), events=events)
+    estimate([row],None)
+    return row
 
 
 if __name__ == '__main__':

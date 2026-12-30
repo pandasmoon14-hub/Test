@@ -83,6 +83,30 @@ def test_task_uses_failed_evidence_and_rejects_stale(tmp_path, monkeypatch):
     assert (dest/'definition.py.txt').read_text() == files['src/pkg/m.py']
     assert view['permitted_writes'] is None
     assert task.compile_task(*args, **kwargs)[2] == symbols.resolve(args[1], args[2], repo)
+    requests = [dict(criterion=k, path=args[1], symbol=args[2]) for k in ('first', 'review')]
+    with monkeypatch.context() as patch:
+        patch.setattr(task.a, 'import_graph', measured)
+        group = task.compile_many(args[0], requests, 'HEAD', repo=repo, cache=tmp_path/'cache')
+    assert len(invocations) == 2
+    assert group == [task.compile_task(args[0], base='HEAD', repo=repo, **r) for r in requests]
+    group[0][3]['source']['head'] = 'mutated'
+    assert group[1][3]['source']['head'] != 'mutated'
+    with pytest.raises(ValueError):
+        task.compile_many(args[0], [dict(requests[0], evidence='forged')], 'HEAD', repo=repo)
+    with monkeypatch.context() as patch:
+        path = repo / 'tests/test_b.py'
+        initial = path.read_bytes()
+        resolve = task._resolve
+        def drift(*values, **options):
+            result = resolve(*values, **options)
+            path.write_bytes(initial + b'# drift\n')
+            return result
+        patch.setattr(task, '_resolve', drift)
+        try:
+            with pytest.raises(ValueError):
+                task.compile_many(args[0], requests[:1], 'HEAD', repo=repo)
+        finally:
+            path.write_bytes(initial)
     with pytest.raises(FileExistsError):
         task.write(dest, *args, **kwargs)
     with pytest.raises(ValueError):

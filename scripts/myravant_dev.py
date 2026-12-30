@@ -50,18 +50,31 @@ def context(repo=ROOT):
     repo = Path(repo)
     status = git(repo, 'status', '--porcelain=v1', '-z').decode('utf-8', errors='replace')
     diff = git(repo, 'diff', 'HEAD', '--binary')
+    # A literal final character class prevents Git appending /* to the glob.
+    # Missing remote refs emit no line. Keep detached and offline samples fresh.
     try:
-        origin = git(repo, 'rev-parse', '--verify', 'refs/remotes/origin/main').decode().strip()
-    except RuntimeError:
-        origin = None
+        raw = git(repo, 'rev-parse', '--revs-only', 'HEAD', '--remotes=origin/mai[n]',
+                  '--abbrev-ref', 'HEAD')
+        head, *cached, branch = raw.decode().splitlines()
+        origin, = cached or [None]
+        if not re.fullmatch('[0-9a-f]{40,64}', head) or not branch:
+            raise ValueError('Unresolved Git context')
+    except (RuntimeError, ValueError):
+        # Offline clones can lack origin/main. Discard partial command output.
+        head = git(repo, 'rev-parse', 'HEAD').decode().strip()
+        branch = git(repo, 'rev-parse', '--abbrev-ref', 'HEAD').decode().strip()
+        try:
+            origin = git(repo, 'rev-parse', '--verify', 'refs/remotes/origin/main').decode().strip()
+        except RuntimeError:
+            origin = None
     hashes = {}
     for name in ('AGENTS.md', 'docs/development/START_HERE.md',
                  'docs/development/runtime_delivery_protocol.md'):
         path = repo / name
         hashes[name] = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else None
     return {'report_version': REPORT_VERSION, 'kind': 'local_context',
-            'head': git(repo, 'rev-parse', 'HEAD').decode().strip(),
-            'branch': git(repo, 'rev-parse', '--abbrev-ref', 'HEAD').decode().strip(),
+            'head': head,
+            'branch': branch,
             'origin_main_cached': origin, 'remote_freshness_verified': False,
             'dirty': bool(status), 'status_porcelain_z': status,
             'tracked_diff_sha256': hashlib.sha256(diff).hexdigest(),

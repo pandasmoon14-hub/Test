@@ -1,0 +1,376 @@
+{
+  "version": 1,
+  "tree": "80bd3b1fdd0a64b184d5f53000c7fb8aed7c35fc",
+  "files": {
+    "docs/decisions/tarrow_actors_1_contract.md": "efe8b9982b95a6f7ab62b075fef5745ce4926d98e4625a33f1ca5aa808d8300a",
+    "docs/decisions/tarrow_material_1_contract.md": "a753f712cad8d8d51ee256dbb1505affb66287729db00dfed74be6471e7aae1b",
+    "docs/decisions/tarrow_structures_1_contract.md": "04b89e6c24a3efb8b75413781ddd323872d4698de4a051f28e406f278fe54887",
+    "docs/decisions/tarrow_surface_water_2_contract.md": "bc45f7c0faede229c5002ade4bc2f78c732d5b63e65ba60b3f048e84eb849553",
+    "docs/decisions/tarrow_time_1_contract.md": "ea28b3e69169466708985a64c31fa602c244ec663e358f58f5b79ad0a73f4de4",
+    "docs/decisions/tarrow_transformation_1_contract.md": "4060a578cea2861b13c5165ebe4717d45e16e02ca61d0e0eabb146d1b01c2d1e",
+    "docs/decisions/tarrow_water_1_contract.md": "b282221bce827b516abe44ff10abb665487863a6361403aa37fcd0be0dc4c127",
+    "src/astra_runtime/domain/persistent_world_actor_participation.py": "6bb3a11f59f37c32a05af4161fd18308ce5b878b92dfea8d10695a4ef2da0c0b",
+    "src/astra_runtime/domain/persistent_world_material.py": "125b5ed232e34c662d5358dc59df0a60db1a88e9d909d233a47b284406c63155",
+    "src/astra_runtime/domain/persistent_world_timed_environment.py": "ce173ae8f196d9ed31cee0f3943f6913810a00ccbc6bc8c7b54acf9c1c434355",
+    "src/astra_runtime/domain/persistent_world_water_cleaning.py": "7d6ef5920611d688aba7dfa64c8179f94f2f71a494d3f5aca654d85e8e0ebe34",
+    "src/astra_runtime/myravant_actor_application.py": "084786f16707d830fe68aba4cba821153f2a960df24372e27d58660b4cc8bc31",
+    "src/astra_runtime/myravant_material_application.py": "897f9ce352e10bc887837d1e9506f8419ca60ca9078d6fce672b2d1e9c52771e",
+    "src/astra_runtime/myravant_structures_application.py": "8074079ae73689f3b7c6b8108afd02d6650b12a18b0b4d185056313802c93a80",
+    "src/astra_runtime/myravant_surface_water_application.py": "a3909a00850cc4cdc271ba55eca6292681352e55a6bd5b43952a12caa6e432ec",
+    "src/astra_runtime/myravant_tarrow_actors.py": "b32d7092180592f059d025d4951293422907acab38a5675ab8ea03b369ea3dfd",
+    "src/astra_runtime/myravant_tarrow_material.py": "7125e658c6090a33a0cb33e35cf835c00f1261e2c06a31a561cf4019a63231ca",
+    "src/astra_runtime/myravant_tarrow_time.py": "6c6ca8fcca335d7a71c97344bee204939eff6486ff4cbf2fb2e887aace024537",
+    "src/astra_runtime/myravant_tarrow_transformation.py": "d74f8ecc1f0e8d7802d05d7ec70d32e45bf4f4b781531c261094fda12d4b79c1",
+    "src/astra_runtime/myravant_tarrow_water.py": "fb9b44d8d15ae876054704721d58fb27add29dac6d5fd9d1692b93fe7cdd56c8",
+    "src/astra_runtime/myravant_terminal.py": "c9be160c92a720148b08ec266ca86a90dcaa2f8d612e93c42ea8f13f980c33a4",
+    "src/astra_runtime/myravant_timed_application.py": "8adf485ed57cab89f42919ad501a5d68e5d1ee71edf461e184bc36c6c6e87102",
+    "src/astra_runtime/myravant_transformation_application.py": "cc43ae68333e3932c7f697432aa245a50812741b4a93d84dabf737de8c19014e",
+    "src/astra_runtime/myravant_water_application.py": "d99d3bff813697f4d4a9ac2b59a07543428b8443774dba063b9d89484decf271",
+    "tests/test_play_actor_scheduling.py": "dbee3e942f971f45c636a3af128514bfdf5484595c37ae73a806ad7066c8c6e4",
+    "tests/test_play_material.py": "d744eda8a98bbef02d53c55f185b86dc58dcacb342bc9ebd50cf43e3db4d0c30",
+    "tests/test_play_tarrow_structures.py": "1a5c1ac16cd8a22d2cf06da06a4d105d24053f7f49c61aa7bb4356c059cd0633",
+    "tests/test_play_tarrow_surface_water.py": "ab8f674a81bfaa5c68ce083f7404aca2d39975d4ced4327502a67f1c62706162",
+    "tests/test_play_tarrow_time.py": "6a8074b0642bd8bf86d8c8f534e18dc7331162f7dbf04183ca1f4088cad3d276",
+    "tests/test_play_transformation_1.py": "27a64b2ad8c9251f9db03fae02da2b5aea9754edc0242b5137ada6b268e74c53",
+    "tests/test_play_water_cleaning.py": "9e76a7ea579b7d3c9db2bdd38116e2051d86b6a9cbb3ec3b4c281fc1d8826a22"
+  },
+  "bindings": {
+    "material": {
+      "requires": [],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_material_application.MaterialApplication",
+        "method": "MaterialApplication.material",
+        "signature": "(self, operation, *references)",
+        "router": "myravant_tarrow_material.execute_material_locality_request",
+        "router_signature": "(application, raw)",
+        "settlement": "domain.persistent_world_material.execute_material",
+        "owner_signature": "(*, rep, connections, profile, operation, participants, visible_ids, command_id, expected_pre_digest, pre_digest)",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.material-owner-journal",
+        "contract": "docs/decisions/tarrow_material_1_contract.md",
+        "command": "tie screen cloth to notice board using screen cord",
+        "decision": "#542",
+        "semantics": {
+          "authority": "#542",
+          "owner": "RT-010",
+          "state": "connections and placement",
+          "inputs": [
+            "material",
+            [
+              "tie",
+              "screen cloth",
+              "notice board",
+              "screen cord"
+            ]
+          ],
+          "outputs": "one application result",
+          "preconditions": "cloth supported and cord carried",
+          "postconditions": "cord reserved once",
+          "resource": "whole recoverable cord",
+          "time": "no advance",
+          "failure": "refuse without committing",
+          "persistence": "myravant.material-owner-journal",
+          "replay": "material",
+          "history": "docs/decisions/tarrow_material_1_contract.md",
+          "actors": "current performer",
+          "visibility": "qualified endpoints only",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    },
+    "water": {
+      "requires": [
+        "#542"
+      ],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_water_application.WaterApplication",
+        "method": "WaterApplication.water",
+        "signature": "(self, operation, *references, amount=None)",
+        "router": "myravant_tarrow_water.execute_water_locality_request",
+        "router_signature": "(application, raw)",
+        "settlement": "domain.persistent_world_water_cleaning.execute",
+        "owner_signature": "(state: 'WaterCleaningState', profile: 'WaterCleaningProfile', operation: 'str', participants: 'tuple[str, str]', amount: 'int | None' = None) -> 'WaterCleaningState'",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.water-material-owner-journal",
+        "contract": "docs/decisions/tarrow_water_1_contract.md",
+        "command": "rinse cleaning brush in pouring jug",
+        "decision": "#544",
+        "semantics": {
+          "authority": "#544",
+          "owner": "RT-010",
+          "state": "water, suspended and adhered residue",
+          "inputs": [
+            "water",
+            [
+              "rinse",
+              "cleaning brush",
+              "pouring jug"
+            ]
+          ],
+          "outputs": "one application result",
+          "preconditions": "dirty carried brush and visible bath",
+          "postconditions": "residue enters bath",
+          "resource": "exact residue, water unchanged",
+          "time": "no advance",
+          "failure": "refuse without committing",
+          "persistence": "myravant.water-material-owner-journal",
+          "replay": "water",
+          "history": "docs/decisions/tarrow_water_1_contract.md",
+          "actors": "current performer",
+          "visibility": "visible bath only",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    },
+    "time": {
+      "requires": [
+        "#544"
+      ],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_timed_application.TimedApplication",
+        "method": "TimedApplication.duration_results",
+        "signature": "(self, kind, steps)",
+        "router": "myravant_tarrow_time.execute_timed_locality_request",
+        "router_signature": "(application, raw)",
+        "settlement": "domain.persistent_world_timed_environment.advance_environment",
+        "owner_signature": "(water: 'wc.WaterCleaningState', env: 'TimedEnvironmentState', profile: 'TimedEnvironmentProfile', exposures: 'Mapping[str, str | None]', tick: 'int', cause_id: 'str', *, rate_overrides: 'Mapping[str, Fraction] | None' = None) -> 'tuple[wc.WaterCleaningState, TimedEnvironmentState]'",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.timed-material-owner-journal",
+        "contract": "docs/decisions/tarrow_time_1_contract.md",
+        "command": "wait 3 steps",
+        "decision": "#546",
+        "semantics": {
+          "authority": "#546",
+          "owner": "WORLD-1 with AFQR-17",
+          "state": "logical clock and exposure",
+          "inputs": [
+            "duration_results",
+            [
+              "wait",
+              3
+            ]
+          ],
+          "outputs": "ordered results",
+          "preconditions": "1..32 whole steps",
+          "postconditions": "three ordered acknowledgments",
+          "resource": "passive exposure before action",
+          "time": "one interval per step",
+          "failure": "stop at acknowledged prefix",
+          "persistence": "myravant.timed-material-owner-journal",
+          "replay": "wait",
+          "history": "docs/decisions/tarrow_time_1_contract.md",
+          "actors": "acting player",
+          "visibility": "interval feedback",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    },
+    "actors": {
+      "requires": [
+        "#546"
+      ],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_actor_application.ActorApplication",
+        "method": "ActorApplication.request_cleaning",
+        "signature": "(self, actor_reference, surface_reference, tool_reference=None, method=None)",
+        "router": "myravant_tarrow_actors.execute_actor_locality_request",
+        "router_signature": "(application, raw)",
+        "settlement": "domain.persistent_world_actor_participation.accept",
+        "owner_signature": "(state: 'ParticipationState', record: 'Participation', command_id: 'str', *, qualified: 'bool') -> 'ParticipationState'",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.actor-time-material-owner-journal",
+        "contract": "docs/decisions/tarrow_actors_1_contract.md",
+        "command": "ask oren kesh to clean practice panel",
+        "decision": "#548",
+        "semantics": {
+          "authority": "#548",
+          "owner": "AFQR-11/12",
+          "state": "participation commitments",
+          "inputs": [
+            "request_cleaning",
+            [
+              "oren kesh",
+              "practice panel"
+            ]
+          ],
+          "outputs": "one application result",
+          "preconditions": "local willing idle participant",
+          "postconditions": "agreement with no contribution",
+          "resource": "no free tool or cleaning",
+          "time": "no advance",
+          "failure": "unwilling or busy refuses",
+          "persistence": "myravant.actor-time-material-owner-journal",
+          "replay": "request_cleaning",
+          "history": "docs/decisions/tarrow_actors_1_contract.md",
+          "actors": "separate requester and performer",
+          "visibility": "actor-local opportunity",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    },
+    "surface-water": {
+      "requires": [
+        "#548"
+      ],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_surface_water_application.SurfaceWaterApplication",
+        "method": "WaterApplication.water",
+        "signature": "(self, operation, *references, amount=None)",
+        "router": "myravant_surface_water_application.execute_surface_water_request",
+        "router_signature": "(application, raw)",
+        "settlement": "domain.persistent_world_water_cleaning.execute",
+        "owner_signature": "(state: 'WaterCleaningState', profile: 'WaterCleaningProfile', operation: 'str', participants: 'tuple[str, str]', amount: 'int | None' = None) -> 'WaterCleaningState'",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.surface-water-actor-time-material-owner-journal",
+        "contract": "docs/decisions/tarrow_surface_water_2_contract.md",
+        "command": "scoop from practice panel into pouring jug",
+        "decision": "#559",
+        "semantics": {
+          "authority": "#559",
+          "owner": "RT-010",
+          "state": "finite surface and vessel compartments",
+          "inputs": [
+            "water",
+            [
+              "scoop",
+              "practice panel",
+              "pouring jug"
+            ]
+          ],
+          "outputs": "one application result",
+          "preconditions": "wet panel and carried jug with capacity",
+          "postconditions": "move up to two units",
+          "resource": "preserve water and residue",
+          "time": "one qualified interval",
+          "failure": "dry source refuses",
+          "persistence": "myravant.surface-water-actor-time-material-owner-journal",
+          "replay": "water",
+          "history": "docs/decisions/tarrow_surface_water_2_contract.md",
+          "actors": "current performer, actor work requalifies",
+          "visibility": "accessible surface only",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    },
+    "structures": {
+      "requires": [
+        "#559"
+      ],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_structures_application.StructuresApplication",
+        "method": "MaterialApplication.material",
+        "signature": "(self, operation, *references)",
+        "router": "myravant_structures_application.execute_structures_request",
+        "router_signature": "(application, raw)",
+        "settlement": "domain.persistent_world_material.execute_material",
+        "owner_signature": "(*, rep, connections, profile, operation, participants, visible_ids, command_id, expected_pre_digest, pre_digest)",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.structures-actor-time-material-owner-journal",
+        "contract": "docs/decisions/tarrow_structures_1_contract.md",
+        "command": "tie work panel to barrier crossbar using work cord",
+        "decision": "#561",
+        "semantics": {
+          "authority": "#561",
+          "owner": "RT-010 with AFQR-18",
+          "state": "support and connections",
+          "inputs": [
+            "material",
+            [
+              "tie",
+              "work panel",
+              "barrier crossbar",
+              "work cord"
+            ]
+          ],
+          "outputs": "one application result",
+          "preconditions": "both supported and cord carried",
+          "postconditions": "directional obstruction",
+          "resource": "whole recoverable cord",
+          "time": "one qualified interval",
+          "failure": "no duplicate reservation",
+          "persistence": "myravant.structures-actor-time-material-owner-journal",
+          "replay": "material",
+          "history": "docs/decisions/tarrow_structures_1_contract.md",
+          "actors": "performer-specific opportunity",
+          "visibility": "movement and sight differ",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    },
+    "transformation": {
+      "requires": [
+        "#548"
+      ],
+      "supersedes": [],
+      "interface": {
+        "provider": "astra_runtime.myravant_transformation_application.TransformationApplication",
+        "method": "TransformationApplication.contribute_transformation",
+        "signature": "(self)",
+        "router": "myravant_tarrow_transformation.execute_transformation_request",
+        "router_signature": "(app, raw)",
+        "settlement": "domain.persistent_world_material.record_stage",
+        "owner_signature": "(state, profile, actor, clock_receipt, tick, physical_receipt=None)",
+        "restore": "(*, checkpoint_path, fixture=None)",
+        "format": "myravant.transformation-actor-time-material-owner-journal",
+        "contract": "docs/decisions/tarrow_transformation_1_contract.md",
+        "command": "work transformation",
+        "decision": "#555",
+        "semantics": {
+          "authority": "#555",
+          "owner": "RT-010 with WORLD-1",
+          "state": "component fit and lineage",
+          "inputs": [
+            "contribute_transformation",
+            []
+          ],
+          "outputs": "one application result",
+          "preconditions": "selected refit with actual held tool",
+          "postconditions": "one qualified stage",
+          "resource": "same whole component, reusable tool",
+          "time": "one attempted interval",
+          "failure": "blocked contribution may retain elapsed time",
+          "persistence": "myravant.transformation-actor-time-material-owner-journal",
+          "replay": "contribute_transformation",
+          "history": "docs/decisions/tarrow_transformation_1_contract.md",
+          "actors": "player or consenting actor, distinct custody",
+          "visibility": "visible fit only",
+          "compatibility": [
+            1,
+            1,
+            "same fixture only"
+          ]
+        }
+      }
+    }
+  }
+}
