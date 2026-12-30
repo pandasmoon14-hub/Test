@@ -21,6 +21,8 @@ tool access, current sources, authorization and the active task before acting.
 Reuse existing owning issues/PRs for continuity; load only relevant references.
 Account instructions must direct ordinary Chat here; this file cannot install
 account settings or grant execution tools.
+For approved portable test assignments, the [optional local runner](docs/development/mdial_operations.md)
+can resume verified progress. Keep the ordinary procedure available without it.
 
 ## Preflight before substantive work
 
