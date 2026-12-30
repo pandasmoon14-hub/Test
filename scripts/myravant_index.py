@@ -49,16 +49,21 @@ def facts(tree):
     return rows
 
 
+def cache_checksum(key, payload, imports):
+    # The fixed-width key binds both the parsing policy and source bytes.
+    return a.digest(key.encode('ascii') + len(payload).to_bytes(8, 'big') + payload + imports)
+
+
 def scan(db, key, data):
     result = db.execute('SELECT payload, imports, checksum FROM facts WHERE key=?', (key,)).fetchone()
-    if result and all(type(v) is bytes for v in result[:2]) and a.digest(result[0] + result[1]) == result[2]:
+    if result and all(type(v) is bytes for v in result[:2]) and cache_checksum(key, result[0], result[1]) == result[2]:
         return result[0], json.loads(result[1]), False
     tree = ast.parse(data.decode('utf-8-sig'))
     imports = a.syntax_facts(data, tree=tree)
     raw = a.encoded(imports)
     payload = zlib.compress(a.encoded(facts(tree)))
     db.execute('INSERT OR REPLACE INTO facts(key,payload,imports,checksum) VALUES (?,?,?,?)',
-               (key, payload, raw, a.digest(payload + raw)))
+               (key, payload, raw, cache_checksum(key, payload, raw)))
     return payload, imports, True
 
 

@@ -50,6 +50,16 @@ def test_delta(tmp_path):
     for group in ([], requests*17, [dict(operation='find_references', expand=True)]):
         with pytest.raises(ValueError):
             idx.query_many(first, group, repo=repo)
+    # A valid tuple under the wrong source key must miss only that row.
+    with sqlite3.connect(cache/'syntax.sqlite') as db:
+        keys = [r[0] for r in db.execute('SELECT key FROM facts ORDER BY key')]
+        db.execute('UPDATE facts SET (payload, imports, checksum) = '
+                   '(SELECT payload, imports, checksum FROM facts WHERE key=?) WHERE key=?', keys)
+    db.close()
+    repaired = load()
+    assert len(repaired['parsed']) == 1
+    assert repaired['indexed'] == first['indexed'] and repaired['edges'] == first['edges']
+    assert not load()['parsed']
     with sqlite3.connect(cache/'syntax.sqlite') as db:
         db.execute("UPDATE facts SET payload=x'01'")
     db.close()
