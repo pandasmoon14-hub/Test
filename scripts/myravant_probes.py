@@ -46,6 +46,8 @@ def observe(app):
 
 def repair(key, directory, pin, *, apply=False, rollback=False):
     """Create only missing derived files. Never overwrite a manual edit."""
+    if type(apply) is not bool or type(rollback) is not bool:
+        raise ValueError("Explicit boolean repair flags required")
     folder = a.outside(directory, a.ROOT)
     path = folder/'probe.py'
     data, manifest = compile_probe(key)

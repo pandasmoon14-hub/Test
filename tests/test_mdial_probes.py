@@ -60,3 +60,18 @@ def test_reduction():
         reduce_record(r['original'],classify,limit=4,**args)
     with pytest.raises(ValueError):
         reduce_record([],lambda x:next(sequence),**args)
+
+
+def test_repair_requires_explicit_booleans(tmp_path):
+    raw, manifest = probes.compile_probe('water')
+    pin = probes.a.digest(probes.a.encoded(manifest))
+    path = tmp_path/'probe.py'
+    for flags in (dict(apply='False'), dict(apply=1), dict(apply=True, rollback=0)):
+        with pytest.raises(ValueError, match='boolean'):
+            probes.repair('water', tmp_path, pin, **flags)
+        assert not path.exists()
+    path.write_bytes(raw)
+    for flags in (dict(apply='False', rollback=True), dict(apply=True, rollback=1)):
+        with pytest.raises(ValueError, match='boolean'):
+            probes.repair('water', tmp_path, pin, **flags)
+        assert path.read_bytes() == raw
