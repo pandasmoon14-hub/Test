@@ -4,6 +4,7 @@ A personal promise is not work authority, an item reservation, property title,
 or a legal claim. All material work and handoffs execute through prior owners.
 """
 from dataclasses import asdict, replace
+from sys import maxsize
 
 from astra_runtime.myravant_actor_application import ActorApplication
 from astra_runtime.myravant_material_application import _transaction
@@ -96,8 +97,16 @@ class ServiceApplication(ActorApplication):
         self._route(actor, communication)
         return actor
 
+    def _refuse_service_change(self, snapshot, reason, failure):
+        # The outer journal rolls back exceptions, but a qualified refusal is
+        # returned normally. Discard any tentative actor events, task or peg
+        # transfer before constructing its result and comparing the digests.
+        self._restore_transaction(snapshot)
+        return self._result(str(reason), failure=failure)
+
     def offer_service(self):
         pre = self.authoritative_digest()
+        snapshot = self._capture_transaction()
         try:
             actor = self._local_service_actor("request")
             current = self.service_state.history
@@ -119,11 +128,12 @@ class ServiceApplication(ActorApplication):
             self.service_communicated = (*self.service_communicated,
                                          (terms.version, "offered", message))
         except ValueError as exc:
-            return self._result(str(exc), failure="service_offer_unavailable")
+            return self._refuse_service_change(snapshot, exc, "service_offer_unavailable")
         return self._metadata_result(pre, "service_offer", actor, message)
 
     def respond_service(self, version, fingerprint, accept=True):
         pre = self.authoritative_digest()
+        snapshot = self._capture_transaction()
         try:
             actor = self._local_service_actor("request")
             if type(version) is not int or type(fingerprint) is not str:
@@ -131,6 +141,8 @@ class ServiceApplication(ActorApplication):
             proposed = service.latest(self.service_state)
             if proposed.terms.version != version or proposed.terms.fingerprint != fingerprint:
                 raise ValueError("stale or incompatible terms")
+            if proposed.state != "offered":
+                raise ValueError("stale or non-open offer")
             if type(accept) is not bool:
                 raise ValueError("explicit voluntary decision required")
             if accept:
@@ -152,7 +164,7 @@ class ServiceApplication(ActorApplication):
             self.service_communicated = (*self.service_communicated,
                 (version, self.service_state.history[-1].state, message))
         except ValueError as exc:
-            return self._result(str(exc), failure="service_decision_unavailable")
+            return self._refuse_service_change(snapshot, exc, "service_decision_unavailable")
         return self._metadata_result(pre, "service_decision", actor, message)
 
     def _interval(self, name, args=(), kwargs=None, contribution=False):
@@ -180,6 +192,7 @@ class ServiceApplication(ActorApplication):
 
     def withdraw_service(self):
         pre = self.authoritative_digest()
+        snapshot = self._capture_transaction()
         try:
             actor = self._local_service_actor("control")
             record = service.latest(self.service_state)
@@ -196,11 +209,12 @@ class ServiceApplication(ActorApplication):
             self.service_communicated = (*self.service_communicated,
                 (record.terms.version, "withdrawn", message))
         except ValueError as exc:
-            return self._result(str(exc), failure="service_withdrawal_unavailable")
+            return self._refuse_service_change(snapshot, exc, "service_withdrawal_unavailable")
         return self._metadata_result(pre, "service_withdrawal", actor, message)
 
     def settle_service(self):
         pre = self.authoritative_digest()
+        snapshot = self._capture_transaction()
         try:
             actor = self._local_service_actor("control")
             if not self.actor_profile(actor).willing:
@@ -227,7 +241,7 @@ class ServiceApplication(ActorApplication):
             self.service_communicated = (*self.service_communicated,
                 (record.terms.version, "settled", message))
         except ValueError as exc:
-            return self._result(str(exc), failure="service_handoff_unavailable")
+            return self._refuse_service_change(snapshot, exc, "service_handoff_unavailable")
         return self._metadata_result(pre, "service_handoff", actor, message)
 
     def service_status(self):
@@ -266,7 +280,10 @@ def execute_service_locality_request(application, raw):
         return "service", application.offer_service()
     match = re.fullmatch(r"(accept|decline) tali service version ([1-9][0-9]*) fingerprint ([0-9a-f]{64})", query)
     if match:
-        return "service", application.respond_service(int(match[2]), match[3],
+        # Versions index the recorded history. Longer decimal strings cannot
+        # name a record and must not reach an unbounded int conversion.
+        version = int(match[2]) if len(match[2]) <= len(str(maxsize)) else None
+        return "service", application.respond_service(version, match[3],
                                                       accept=match[1] == "accept")
     if query == "withdraw tali service":
         return "service", application.withdraw_service()
