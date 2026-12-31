@@ -109,10 +109,10 @@ def tick(root, temporal, name, seconds):
         provider=temporal)
 
 
-def work_tick(root, binding, stock, authority, temporal, name, seconds, work_id):
+def work_tick(root, binding, stock, authority, temporal, name, seconds, work_id, *, actor=ACTOR):
     from astra_runtime.domain.persistent_world_logical_time import fingerprint_persistent_world_logical_time_command
     from astra_runtime.kernel.record_identity import build_record_id
-    command = create_command_envelope("astra:command:time-" + name, "qualified_elapsed", ACTOR,
+    command = create_command_envelope("astra:command:time-" + name, "qualified_elapsed", actor,
         {"procedure_id": "dec599-conditioning-v1", "requested_si": [seconds, 1]})
     receipt_id = build_record_id("time_receipt", fingerprint_persistent_world_logical_time_command(command)[:24])
     ev = ConditioningEvent("astra:command:" + name, "work", "astra:session:one",
@@ -229,3 +229,123 @@ def test_missing_feedback_cannot_commit_time_or_credit():
     with pytest.raises(ValueError, match="feedback"):
         work_tick(root, binding, stock, authority, temporal, "part", 10, "astra:work:part")
     assert world_digest(root) == digest and root.logical_time_state.elapsed_si == (0, 1)
+
+
+def short_session():
+    app, root, binding, stock, authority, temporal = setup()
+    start = tick(root, temporal, "start", 0)
+    root, _, _ = commit(start.state, binding, stock, authority, event("start", "start", start.time_receipt))
+    authority.works["astra:work:part"] = WorkView("astra:work:part", binding.campaign_id, ACTOR,
+        "astra:session:one", Fraction(0), Fraction(10), "astra:feedback:part")
+    authority.feedbacks["astra:feedback:part"] = FeedbackView("astra:feedback:part", binding.campaign_id,
+        ACTOR, "astra:session:one", "astra:work:part", "astra:target:visual", "astra:reference:one")
+    return app, root, binding, stock, authority, temporal
+
+
+def test_single_learner_cannot_borrow_another_actors_work_span():
+    _, root, binding, stock, authority, temporal = short_session()
+    prior = world_digest(root)
+    with pytest.raises(ValueError, match="learner"):
+        work_tick(root, binding, stock, authority, temporal, "part", 10, "astra:work:part",
+                  actor="astra:entity:other-actor")
+    assert world_digest(root) == prior
+    assert root.native_conditioning[0].stock.reserve == (8, 1)
+    assert root.logical_time_state.elapsed_si == (0, 1)
+    valid, _, _ = work_tick(root, binding, stock, authority, temporal, "part", 10, "astra:work:part")
+    assert valid.native_conditioning[0].sessions[0].work == ("astra:work:part",)
+    assert valid.native_conditioning[0].stock.reserve == (8, 1)
+
+
+def test_source_admission_receipt_cannot_be_consumed_by_a_second_well():
+    _, root, binding, _, _, _ = setup()
+    second = replace(binding, source_id="astra:component:second-well")
+    with pytest.raises(ValueError, match="admission"):
+        admit_world1_conditioning_source(state=root, binding=second,
+            receipt_id="astra:receipt:source-admitted", stock_authority=StockAuthority(second))
+    assert len(root.native_conditioning) == 1
+
+    class OtherSource(StockAuthority):
+        def verify_admission(self, binding, receipt_id):
+            assert binding == self.binding and receipt_id == "astra:receipt:other-source"
+            return B0Admission(binding, receipt_id, (100, 1), (0, 1))
+
+    distinct = admit_world1_conditioning_source(state=root, binding=second,
+        receipt_id="astra:receipt:other-source", stock_authority=OtherSource(second))
+    assert [g.stock.reserve for g in distinct.native_conditioning] == [(10, 1), (0, 1)]
+
+
+def checkpoint_handles(app, binding, stock, authority, temporal, tmp_path):
+    path = tmp_path / "training.json"
+
+    def save(root):
+        write_persistent_world_world1_checkpoint(state=root, checkpoint_path=path,
+            qualification_evidence=app.fixture.checkpoint_qualification)
+
+    def load():
+        return restore_persistent_world_world1_checkpoint(
+            checkpoint_path=path, expected_campaign_id=binding.campaign_id,
+            expected_initial_open_states=app.fixture.initial_object_open_states,
+            expected_initial_lit_states=app.fixture.initial_object_lit_states,
+            expected_initial_representation_digest=app.fixture.provenance.initial_state_digest,
+            expected_initial_representation=app.fixture.initial_state.representation,
+            qualified_provider=temporal, stock_authority=stock, conditioning_authority=authority)
+
+    return path, save, load
+
+
+@pytest.mark.parametrize("change", ["missing-work", "partial-feedback-span"])
+def test_replay_requires_the_same_complete_paid_work_interval(tmp_path, change):
+    import hashlib
+    app, start, binding, stock, authority, temporal = short_session()
+    path, save, load = checkpoint_handles(app, binding, stock, authority, temporal, tmp_path)
+    save(start)
+    prefix = json.loads(path.read_text())
+    assert world_digest(load()) == world_digest(start)
+    final, _, _ = work_tick(start, binding, stock, authority, temporal, "part", 10, "astra:work:part")
+    save(final)
+    assert world_digest(load()) == world_digest(final)
+    if change == "missing-work":
+        data = json.loads(path.read_text())
+        payload = data["authoritative_payload"]
+        payload["components"]["native_conditioning"] = (
+            prefix["authoritative_payload"]["components"]["native_conditioning"])
+        data["integrity_digest"] = hashlib.sha256(json.dumps(
+            payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False,
+        ).encode()).hexdigest()
+        path.write_text(json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=True))
+    else:
+        # Same work ID, same end, fewer seconds. Replaying a shorter work
+        # interval previously produced the same session and payment receipts.
+        authority.works["astra:work:part"] = replace(authority.works["astra:work:part"], start=Fraction(2))
+    before = path.read_bytes()
+    with pytest.raises(PersistentWorldCheckpointEvidenceError, match="conditioning"):
+        load()
+    assert path.read_bytes() == before
+
+
+def test_paused_time_is_not_a_missing_work_interval(tmp_path):
+    app, root, binding, stock, authority, temporal = short_session()
+    _, save, load = checkpoint_handles(app, binding, stock, authority, temporal, tmp_path)
+    first, boundary, _ = work_tick(root, binding, stock, authority, temporal, "part", 10, "astra:work:part")
+    paused, _, _ = commit(first, binding, stock, authority, event("pause", "rest", boundary))
+    rest = tick(paused, temporal, "rest", 20)
+    resumed, _, _ = commit(rest.state, binding, stock, authority, event("resume", "back", rest.time_receipt))
+    for candidate in (first, paused, rest.state, resumed):
+        save(candidate)
+        restored = load()
+        assert world_digest(restored) == world_digest(candidate)
+        assert restored.native_conditioning[0].stock.reserve == (8, 1)
+        assert len(restored.native_conditioning[0].stock.transitions) == 1
+
+
+def test_unjoined_time_cannot_be_written_over_a_valid_paid_prefix(tmp_path):
+    app, root, binding, stock, authority, temporal = short_session()
+    path, save, load = checkpoint_handles(app, binding, stock, authority, temporal, tmp_path)
+    save(root)
+    prefix = path.read_bytes()
+    final, _, _ = work_tick(root, binding, stock, authority, temporal, "part", 10, "astra:work:part")
+    unfinished = replace_persistent_world_runtime_logical_time_state(
+        state=root, logical_time_state=final.logical_time_state)
+    with pytest.raises(PersistentWorldCheckpointEvidenceError, match="conditioning"):
+        save(unfinished)
+    assert path.read_bytes() == prefix and world_digest(load()) == world_digest(root)

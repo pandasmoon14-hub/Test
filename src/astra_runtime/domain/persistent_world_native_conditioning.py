@@ -208,9 +208,14 @@ def _commit_conditioning(*, state, event, expected_digest, clock, stock_authorit
             payload = boundary.state_delta.payload
             if payload["provider_evidence"]["procedure_id"] != "dec599-conditioning-v1":
                 raise NativeConditioningError("time procedure does not qualify conditioning")
+            if payload["provider_evidence"]["actor_id"] != binding.actor_id:
+                raise NativeConditioningError("work requires the learner's qualified interval")
+            if any(b["kind"] != "due_activity" or b["owner_receipt_id"] != session.session_id
+                   for b in payload["reached_boundaries"]):
+                raise NativeConditioningError("unbound consequential conditioning boundary")
             start, end = Fraction(*payload["from_si"]), Fraction(*payload["to_si"])
-            if not (max(start, Fraction(*session.work_floor_si)) <= work.start < work.end <= end):
-                raise NativeConditioningError("work falls outside qualified time span")
+            if not (Fraction(*session.work_floor_si) <= start == work.start < work.end == end):
+                raise NativeConditioningError("work must cover the full qualified time span")
             for other in sessions.values():
                 for wid in other.work:
                     prior_work = reader.work(wid)
@@ -233,6 +238,46 @@ def _commit_conditioning(*, state, event, expected_digest, clock, stock_authorit
 
 def conditioning_reader(state, clock, authority):
     return _SessionReader(state, authority.reader(clock))
+
+
+def validate_conditioning_timeline(groups, clock):
+    """Check the join at a durable boundary, never on the time-only staging root.
+
+    Replaying just the submitted events cannot detect a missing final work
+    event. During an active session every positive WORLD-1 span must have
+    exactly the work required by the single-learner advancement procedure.
+    Pauses and zero-duration decisions do not consume a work interval.
+    """
+    by_boundary = {}
+    completions = set()
+    for group in groups:
+        for session in group.sessions:
+            if session.status == "complete":
+                if not session.work:
+                    raise NativeConditioningError("completion requires work")
+                completions.add((session.session_id, session.work[-1]))
+        for transition in group.transitions:
+            event = transition.event
+            by_boundary.setdefault(event.boundary_receipt_id, []).append(event)
+
+    active = set()
+    # The clock indexes by identity. Causal order is the logical ordinal,
+    # including when several ordered decisions share the same elapsed time.
+    for step in sorted(clock.committed_transitions, key=lambda t: t.receipt.post_position):
+        events = by_boundary.pop(step.receipt.receipt_id, ())
+        work = [e.session_id for e in events if e.kind == "work"]
+        if step.state_delta.payload["span_si"][0] and active:
+            if len(work) != 1 or active != set(work):
+                raise NativeConditioningError("missing or conflicting grouped conditioning work")
+        elif work:
+            raise NativeConditioningError("conditioning work without an active interval")
+        for event in events:
+            if event.kind in ("start", "resume"):
+                active.add(event.session_id)
+            elif event.kind == "pause" or (event.session_id, event.work_id) in completions:
+                active.discard(event.session_id)
+    if by_boundary:
+        raise NativeConditioningError("conditioning events without a clock boundary")
 
 
 def serialize_native_conditioning(state):

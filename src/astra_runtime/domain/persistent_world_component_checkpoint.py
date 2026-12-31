@@ -467,7 +467,13 @@ def serialize_persistent_world_world1_checkpoint_payload(state):
         )
     )
     if state.native_conditioning:
-        from astra_runtime.domain.persistent_world_native_conditioning import serialize_native_conditioning
+        from astra_runtime.domain.persistent_world_native_conditioning import (
+            serialize_native_conditioning, validate_conditioning_timeline,
+        )
+        try:
+            validate_conditioning_timeline(state.native_conditioning, state.logical_time_state)
+        except ValueError as exc:
+            raise PersistentWorldCheckpointEvidenceError("invalid native conditioning timeline") from exc
         payload["components"]["native_conditioning"] = [
             serialize_native_conditioning(group) for group in state.native_conditioning
         ]
@@ -591,7 +597,9 @@ def restore_persistent_world_world1_checkpoint(
         storage_state, logical_time_state=logical_time_state)
     if "native_conditioning" in components:
         from astra_runtime.domain.persistent_world_native_b0 import B0SourceBinding
-        from astra_runtime.domain.persistent_world_native_conditioning import restore_native_conditioning
+        from astra_runtime.domain.persistent_world_native_conditioning import (
+            restore_native_conditioning, validate_conditioning_timeline,
+        )
         from astra_runtime.domain.persistent_world_runtime_composition import (
             replace_persistent_world_runtime_native_conditioning,
         )
@@ -606,6 +614,7 @@ def restore_persistent_world_world1_checkpoint(
                     raise ValueError("foreign source campaign")
                 groups.append(restore_native_conditioning(raw, binding=binding, clock=logical_time_state,
                     stock_authority=stock_authority, authority=conditioning_authority))
+            validate_conditioning_timeline(groups, logical_time_state)
             state = replace_persistent_world_runtime_native_conditioning(state=state, groups=groups)
         except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise PersistentWorldCheckpointEvidenceError("invalid native conditioning checkpoint") from exc

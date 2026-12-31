@@ -127,6 +127,7 @@ class PersistentWorldRuntimeComposition:
         groups = tuple(self.native_conditioning)
         object.__setattr__(self, "native_conditioning", groups)
         sources, sessions, commands, active_actors, attempts = set(), set(), set(), set(), set()
+        admissions = set()
         actors = {e.entity_id for e in self.movement_state.representation.entities
                   if e.classification == "character_or_creature"}
         for group in groups:
@@ -142,6 +143,10 @@ class PersistentWorldRuntimeComposition:
             if key in sources:
                 raise ValueError("duplicate B0 source owner")
             sources.add(key)
+            admission = group.stock.admission.receipt_id
+            if admission in admissions:
+                raise ValueError("duplicate B0 source admission receipt")
+            admissions.add(admission)
             for session in group.sessions:
                 if session.session_id in sessions:
                     raise ValueError("duplicate conditioning session")
