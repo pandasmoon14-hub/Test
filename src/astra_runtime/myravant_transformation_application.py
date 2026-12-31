@@ -364,6 +364,18 @@ class TransformationApplication(ActorApplication):
                        logical_time_before=clock.logical_time_before,logical_time_after=clock.logical_time_after,
                        due_process_ref=clock.due_process_ref)
 
+    def look(self):
+        result = super().look()
+        if result.failure_class or result.view is None:
+            return result
+        here = self.current_place_id()
+        profile = self.transform_profile
+        if here not in {profile.barrier_place, profile.work_place} or not self._visible(profile.old):
+            return result
+        name = self.fixture.entity_name(profile.old)
+        hint = f"Diagnose {name} to check its fit. Compare it with a visible tool or part."
+        return replace(result, view=replace(result.view, description=result.view.description+"\n"+hint))
+
     def inspect(self,entity_reference):
         result=super().inspect(entity_reference)
         if result.failure_class:return result

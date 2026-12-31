@@ -27,7 +27,7 @@ def _work_options(app, target, other, method, visible):
         if (visible(profile.trestle) and
                 (support.relation_type, support.object_entity_id) != ("supported_by", profile.trestle)
                 and not (selected and selected.method == "replace" and selected.stage)):
-            yield f"Stage {name(target)} on {name(profile.trestle)} first."
+            yield f"Put {name(target)} on {name(profile.trestle)} first."
     for action, resource, place, label in methods:
         if (method and method != action) or (other and other != resource) or not visible(resource):
             continue
@@ -47,14 +47,22 @@ def _work_options(app, target, other, method, visible):
         try:
             app._qualified(task)
         except MaterialError as exc:
-            yield f"{prefix} — {exc}"
+            carried = placement(app.state.representation, resource)
+            if ((carried.relation_type, carried.object_entity_id) != ("carried_by", actor)
+                    and site == place):
+                yield f"{prefix} — carry {name(resource)} to do this work yourself."
+            else:
+                yield f"{prefix} — {exc}"
         else:
             if task.status == "paused":
                 yield f"{prefix} — resume the paused work first."
             elif task.status == "abandoned":
                 yield f"{prefix} — a new agreement is required."
             else:
-                yield f"{prefix} — ready for the next contribution."
+                if task is selected:
+                    yield f"{prefix} — ready. Work on {name(target)} for one stage."
+                else:
+                    yield f"{prefix} — ready. {action.capitalize()} {name(target)} with {name(resource)}."
 
 
 def _join_options(app, target, other, visible):
@@ -94,6 +102,8 @@ def _join_options(app, target, other, visible):
             details = f"{method} {endpoints} using {name(fastener)}"
             if reason:
                 yield f"Not connected — {details}. {reason}"
+            elif any(used[2] == fastener for used in links):
+                yield f"Not connected — {name(fastener)} is already in use."
             else:
                 yield f"Not connected — {details}. Place both ends and carry the fastener."
 
@@ -141,12 +151,19 @@ def examine_material(app, target, other=None, method=""):
         if fit:
             lines.append(f"Current fit — {fit}.")
             if target == app.transform_profile.spare:
-                lines.append("Replacement installed." if app._replacement_committed()
-                             else "A matching part still requires physical replacement work.")
+                current = placement(app.state.representation, target)
+                if not app._replacement_committed():
+                    lines.append("A matching part still requires physical replacement work.")
+                elif (current.relation_type, current.object_entity_id) == (
+                        "supported_by", app.transform_profile.trestle):
+                    lines.append("Replacement installed.")
+                else:
+                    lines.append("Replacement work completed. The spare is off its support.")
             task = state.work
             if task and task.target == target and task.actor == app.fixture.player_entity_id:
                 steps = 1 if task.method == "repurpose" else 2
-                lines.append(f"Your {task.method} is {task.status} at {task.stage}/{steps} stages.")
+                label = {"replace": "replacement", "refit": "refit", "repurpose": "repurposing"}[task.method]
+                lines.append(f"Your {label} is {task.status} at {task.stage}/{steps} stages.")
         if hasattr(app, "water_state") and target in dict(app.water_state.adhered):
             lines.append(f"Removable residue — {dict(app.water_state.adhered)[target]} unit(s).")
 
