@@ -1,6 +1,8 @@
 """Two-annex commission: actual custody, independent work and replay."""
 from pathlib import Path
+import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -98,3 +100,49 @@ def test_installed_commission_resume(tmp_path):
     after = App.restore(fixture=fixture, checkpoint_path=path)
     assert after.journal[:len(before.journal)] == before.journal
     assert stock(after) == stock(before)
+
+
+def test_public_launcher_commission_preserves_custody_and_rejects_wrong_profile(tmp_path):
+    launcher = shutil.which("myravant-play")
+    assert launcher
+    path = tmp_path / "commission.json"
+    trace = tmp_path / "first.jsonl"
+    flags = [launcher, "--locality", "generated-worksite", "--generated-case", "commission",
+             "--generated-scale", "2", "--generated-seed", "17", "--annex-exposed"]
+    fixture = create_generated_commission(seed=17, exposed=True)
+    brush = fixture.resolve_object_reference("brush")
+
+    def play(args, commands="exit\n"):
+        return subprocess.run(args, input=commands, text=True, capture_output=True, timeout=120)
+
+    for invalid in ([*flags, "--annex-local-brush"], [*flags[:-4], "3"]):
+        assert play([*invalid, "--checkpoint", str(path)]).returncode == 2
+        assert not path.exists()
+    first = play([*flags, "--checkpoint", str(path), "--trace", str(trace)],
+                 "take brush\ngo east\ngo east\ntake brush\ngo west\nsave\nexit\n")
+    assert first.returncode == 0, first.stderr
+    rows = [json.loads(line) for line in trace.read_text(encoding="utf-8").splitlines()]
+    assert rows[-1]["evidence_complete"]
+    attempts = [r for r in rows if r.get("raw_player_input", "").strip() == "take brush"]
+    assert len(attempts) == 2 and attempts[0]["failure_class"]
+    assert attempts[0]["pre_state_digest"] == attempts[0]["post_state_digest"]
+    assert attempts[1]["authoritative_changed"]
+    held = App.restore(fixture=fixture, checkpoint_path=path)
+    assert placement(held.state.representation, brush).object_entity_id == fixture.player_entity_id
+    assert not next(r for r in held.activity_records if r.program_key == "second annex upkeep").task_ids
+    prefix = path.read_bytes()
+    for invalid in ([*flags, "--checkpoint", str(path)],
+                    [*flags[:-1], "--load", str(path)],
+                    [*flags, "--load", str(path), "--trace", str(path)]):
+        assert play(invalid).returncode == 2
+        assert path.read_bytes() == prefix
+    second = play([*flags, "--load", str(path)],
+                  "go west\ngo south\ndrop brush\n" + "wait\n" * 12 + "look\nsave\nexit\n")
+    assert second.returncode == 0, second.stderr
+    resumed = App.restore(fixture=fixture, checkpoint_path=path)
+    assert resumed.journal[:len(held.journal)] == held.journal
+    assert stock(resumed) == stock(held)
+    worker = next(r for r in resumed.activity_records if r.program_key == "second annex upkeep")
+    jobs = [t for t in resumed.participation_state.records if t.task_id in worker.task_ids]
+    assert len([t for t in jobs if t.method == "scrub" and t.status == "completed"
+                and t.actor_id == worker.actor_id and brush in t.participants]) == 1

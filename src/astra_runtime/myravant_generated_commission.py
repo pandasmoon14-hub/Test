@@ -61,11 +61,10 @@ def create_generated_commission(*, seed=0, exposed=False):
 
 
 def main(argv=None):
+    """Keep the original module invocation on the installed terminal's save path."""
     import argparse
     from pathlib import Path
-    import sys
-    from astra_runtime.myravant_generated_community import route_request
-    from astra_runtime.myravant_terminal import run_terminal
+    from astra_runtime.myravant_terminal import main as play
 
     parser = argparse.ArgumentParser(description="Generated two-annex commission")
     parser.add_argument("--seed", type=int, default=0)
@@ -74,21 +73,12 @@ def main(argv=None):
     paths.add_argument("--checkpoint", type=Path)
     paths.add_argument("--load", type=Path)
     args = parser.parse_args(argv)
-    try:
-        fixture = create_generated_commission(seed=args.seed, exposed=args.exposed)
-        if args.load is not None:
-            app = GeneratedAnnexApplication.restore(fixture=fixture, checkpoint_path=args.load)
-        else:
-            if args.checkpoint.exists():
-                raise ValueError("Existing checkpoints must be opened with --load.")
-            app = GeneratedAnnexApplication.new(fixture=fixture, checkpoint_path=args.checkpoint)
-            saved = app.save()
-            if saved.failure_class:
-                raise ValueError(saved.message)
-    except (ValueError, OSError) as exc:
-        parser.exit(2, str(exc) + "\n")
-    return run_terminal(app, input_stream=sys.stdin, output_stream=sys.stdout,
-                        specialized_router=route_request, resumed=args.load is not None)
+    flags = ["--locality", "generated-worksite", "--generated-case", "commission",
+             "--generated-scale", "2", "--generated-seed", str(args.seed)]
+    if args.exposed:
+        flags.append("--annex-exposed")
+    return play([*flags, "--load" if args.load else "--checkpoint",
+                 str(args.load or args.checkpoint)])
 
 
 if __name__ == "__main__":

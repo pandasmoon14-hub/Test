@@ -43,6 +43,7 @@ class ParsedTerminalCommand:
     failure_class: str | None = None
 
 
+_COMMUNITY_CASES = ("community", "annex", "commission")
 _DEICTIC_TARGETS = frozenset({"it", "that", "this", "them", "these", "those"})
 _TARGET_ARTICLES = frozenset({"a", "an", "the"})
 _DIRECTION_ALIASES = {
@@ -1653,8 +1654,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Select a different declared structural corridor profile, not a ruleset or generated canon.",
     )
     parser.add_argument(
-        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES, "community", "annex"), default="access",
-        help="Select one admitted noncanonical generated worksite pressure family.",
+        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES, *_COMMUNITY_CASES),
+        default="access", help="The commission uses two annexes and one shared brush (--generated-scale 2).",
     )
     parser.add_argument(
         "--generated-seed", type=int, default=0,
@@ -1664,8 +1665,10 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--generated-scale", type=int, choices=(0, 1, 2, 3), default=0,
         help="Connected annex count (0 uses the core worksite; 1–3 add rooms on the same clock).",
     )
-    parser.add_argument("--annex-exposed", action="store_true")
-    parser.add_argument("--annex-local-brush", action="store_true")
+    parser.add_argument("--annex-exposed", action="store_true",
+                        help="Expose the first annex to drying in annex or commission play.")
+    parser.add_argument("--annex-local-brush", action="store_true",
+                        help="Place the brush locally in annex play. The commission fixes its starting place.")
     parser.add_argument(
         "--transformation-case", choices=("standard", "split-spare", *PASSAGE_WORK_CASES), default="standard",
         help="Select a version-bound transformation resource arrangement or passage worksite.",
@@ -1854,18 +1857,32 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": create_investigation_fixture(args.investigation_case)}
         execute_bounded_terminal_request = execute_investigation_request
 
-    if args.locality == "generated-worksite" and args.generated_case in {"community", "annex"}:
+    community = args.locality == "generated-worksite" and args.generated_case in _COMMUNITY_CASES
+    if args.annex_exposed and (not community or args.generated_case == "community"):
+        sys.stderr.write("Exposure requires an annex or commission worksite.\n")
+        return 2
+    if args.annex_local_brush and (not community or args.generated_case != "annex"):
+        sys.stderr.write("The local brush option requires an annex worksite.\n")
+        return 2
+    if community:
         from astra_runtime.myravant_generated_community import (
             GeneratedCommunityApplication, create_generated_community, route_request,
         )
         from astra_runtime.myravant_generated_annex import (
             GeneratedAnnexApplication, create_generated_annex,
         )
+        if args.generated_case == "commission" and args.generated_scale != 2:
+            sys.stderr.write("The two-annex commission requires --generated-scale 2.\n")
+            return 2
         if not (0 <= args.generated_seed <= 65535 and args.generated_scale in (1, 2, 3)):
-            sys.stderr.write("Community and annex require a seed from 0 to 65535 and scale 1 to 3.\n")
+            sys.stderr.write("Choose a seed from 0 to 65535 and a scale from 1 to 3.\n")
             return 2
         try:
-            if args.generated_case == "annex":
+            if args.generated_case == "commission":
+                from astra_runtime.myravant_generated_commission import create_generated_commission
+                fixture = create_generated_commission(seed=args.generated_seed, exposed=args.annex_exposed)
+                application_type = GeneratedAnnexApplication
+            elif args.generated_case == "annex":
                 fixture = create_generated_annex(seed=args.generated_seed, scale=args.generated_scale,
                     exposed=args.annex_exposed, local_brush=args.annex_local_brush)
                 application_type = GeneratedAnnexApplication
@@ -1878,7 +1895,7 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": fixture}
         execute_bounded_terminal_request = route_request
 
-    if args.locality == "generated-worksite" and args.generated_case not in {"community", "annex"}:
+    elif args.locality == "generated-worksite":
         from astra_runtime.myravant_generated_locality import (
             LocalityRecipe, SITUATED_CASES, create_generated_locality_fixture,
         )
@@ -1926,11 +1943,6 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("Activity variant requires --locality tarrow-activities.\n")
         return 2
 
-    if (args.annex_exposed or args.annex_local_brush) and (
-            args.locality != "generated-worksite" or args.generated_case != "annex"):
-        sys.stderr.write("Annex options require --locality generated-worksite --generated-case annex.\n")
-        return 2
-
     if args.locality != "generated-worksite" and (args.generated_case != "access" or args.generated_seed != 0 or args.generated_scale != 0):
         sys.stderr.write("Generated construction inputs require --locality generated-worksite.\n")
         return 2
@@ -1968,8 +1980,7 @@ def main(argv: list[str] | None = None) -> int:
             application, _preparation_receipts = build_investigation_case(
                 args.investigation_case, checkpoint_path
             )
-        elif (args.locality == "generated-worksite" and args.load is None
-              and args.generated_case in {"community", "annex"}):
+        elif community and args.load is None:
             application = application_type.new(checkpoint_path=checkpoint_path, **locality_args)
             saved = application.save()
             if saved.failure_class:
@@ -1999,8 +2010,7 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"Unable to restore checkpoint: {exc}\n")
         return 2
 
-    if (args.locality == "generated-worksite" and args.load is None
-            and args.generated_case in {"community", "annex"}):
+    if community and args.load is None:
         sys.stdout.write("Generated noncanonical community. Inspect local work and resources.\n")
     elif args.locality == "generated-worksite" and args.load is None:
         if generated_recipe.case in SITUATED_CASES:
