@@ -106,6 +106,41 @@ def test_release_requires_the_requested_method_and_current_target(tmp_path):
     assert "Screen Cord" not in rows[14]["player_visible_output"]
 
 
+def test_known_route_questions_and_directed_walks_match_real_travel(tmp_path):
+    _, _, standard = play(tmp_path, "ordinary", GEN, ("go west", "go west"))
+    _, _, rows = play(tmp_path, "travel", GEN, (
+        "I can go to the Entrance, right?", "Please proceed to the Entrance.",
+        "I can walk to the Store, correct?", "Let's set off for the Store!",
+        "Proceed without being seen", "Let's set off for the Entrance without Jun seeing us",
+    ))
+    for question, movement, exact in zip(rows[0:4:2], rows[1:4:2], standard, strict=True):
+        no_change(question)
+        assert "Known way" in question["player_visible_output"]
+        assert movement["receipt_id"] == exact["receipt_id"] and movement["receipt_id"]
+        assert movement["post_state_digest"] == exact["post_state_digest"]
+    for row in rows[-2:]:
+        no_change(row)
+
+
+def test_demonstrative_fastening_requires_current_unambiguous_evidence(tmp_path):
+    _, _, rows = play(tmp_path, "connected", GEN, (
+        "please untie this fastening", "inspect cord", "unfasten this fastening",
+        "please untie that fastening", "please untie that fastening",
+    ))
+    for i in (0, 2, 4):
+        no_change(rows[i])
+    assert rows[2]["failure_class"] == "material_opportunity_unavailable"
+    assert rows[3]["authoritative_changed"] and rows[3]["receipt_id"]
+    _, _, two = play(tmp_path, "two_links", ("--locality", "tarrow-material"), (
+        *_SCREEN, "inspect screen cloth", "please untie this fastening",
+        "the screen cord?", "please untie it?!", "please untie screen cord",
+    ))
+    for row in two[-4:-1]:
+        no_change(row)
+    assert two[-4]["failure_class"] == "intent_clarification"
+    assert two[-1]["authoritative_changed"]
+
+
 def test_installed_tarrow_two_paraphrases_match_canonical_exactly(tmp_path):
     canonical = (
         "go south", "go west", "inspect sorting board", "ask tali ren about sorting board residue",

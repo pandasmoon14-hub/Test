@@ -35,6 +35,7 @@ class Intent:
 # still use the installed router, and grounded proposals call the same owners.
 _MOVEMENT = {"go": "walk", "walk": "walk", "head": "walk", "return": "walk",
              "get": "walk", "make my way": "walk", "crawl": "crawl",
+             "proceed": "walk", "set off": "walk", "let's set off": "walk",
              "run": "run", "sprint": "run", "sneak": "sneak"}
 _OBJECT_ACTIONS = {
     "take": "pickup", "pick up": "pickup", "grab": "pickup",
@@ -112,6 +113,12 @@ def _proposal(text):
 
 
 def _unqualified_proposal(text):
+    confirmation = re.fullmatch(r"i can (.+?) (?:right|correct|can't i)", text)
+    if confirmation:
+        candidate = _proposal(confirmation[1])
+        if candidate and candidate.action == "travel":
+            return replace(candidate, speech="inquiry")
+        return Intent("unknown_question", speech="inquiry")
     inspect_fit = re.fullmatch(
         r"(?:diagnose|test(?: the fit of)?|check the fit of|what(?:'s| is) wrong with|"
         r"what can i use (?:on|with)|what fits) (.+)", text)
@@ -195,7 +202,7 @@ def _unqualified_proposal(text):
         verb, target = travel.groups()
         if verb in {"get", "run", "sprint", "sneak"} and not re.match(r"^(?:back|to|there)\b", target):
             return None
-        if verb == "head":
+        if verb in {"head", "set off", "let's set off"}:
             target = target.removeprefix("for ")
         target = re.sub(r"^(?:back (?:to |into )?|(?:over )?to |towards? |into )", "", target) or "back"
         return Intent("travel", target, method=_MOVEMENT[verb])
@@ -262,6 +269,9 @@ class IntentSession:
                 if classify_bounded_terminal_request(raw, fixture=self.app.fixture) is not None:
                     return None
             return (goal,)
+        if self.pending and "?" in original:
+            # A question about one of the options is not a choice to act.
+            self.pending = None
         if self.pending:
             reply = re.fullmatch(r"(?:no |actually |i meant |with |using )(.+)", text)
             if (reply is None and parsed.action in {"unsupported", "ambiguous", "uninterpretable"}
@@ -324,7 +334,7 @@ class IntentSession:
                     return None
                 return (Intent("unknown_question", speech="inquiry"),)
             return None
-        if original.endswith("?") and proposal.speech != "inquiry":
+        if "?" in original and proposal.speech != "inquiry":
             return (replace(proposal, speech="inquiry"),)
         if proposal.action in {"transform", "work_on", "material_inquiry"}:
             # Keep exact requests to a worker on the pre-existing route.
@@ -743,6 +753,22 @@ class IntentSession:
             context.subject = target
         return result
 
+    def _recalled_fastener(self, entries):
+        # Even when only one connection exists in the room, a demonstrative
+        # needs an actual referent. Do not pick the tool by the requested verb.
+        subject = self.context.subject
+        candidates = []
+        for link in getattr(self.app, "connections", ()):
+            parts = (link.left, link.right, link.fastener)
+            if subject in parts and all(x in entries and self.app._visible(x) for x in parts):
+                candidates.append(link.fastener)
+        if len(candidates) == 1:
+            return candidates[0]
+        if candidates:
+            names = ", ".join(self.app.fixture.entity_name(item) for item in candidates)
+            raise Clarification("target", f"Which fastening do you mean? {names}.")
+        raise ReferenceUnavailable("I can't identify a current fastening from that reference.")
+
     def execute(self, proposal):
         if isinstance(proposal, ConditionCommand):
             yield from self.goals.conditions.execute(proposal)
@@ -807,7 +833,11 @@ class IntentSession:
                                          *context.history.placements("reported"))
                 entries = tuple(dict.fromkeys((*entries, *context.seen,
                                                *(p.entity for p in remembered_placements))))
-            if proposal.basis == "local_only":
+            if (action in {"untie", "unfasten"} and
+                    reference(proposal.target) in {"this fastening", "that fastening",
+                                                   "this connection", "that connection"}):
+                target = self._recalled_fastener(entries)
+            elif proposal.basis == "local_only":
                 if context.subject not in entries:
                     raise ReferenceUnavailable("You don't know where to get that object from here.")
                 target = context.subject
