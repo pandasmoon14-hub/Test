@@ -81,20 +81,29 @@ class TransformationApplication(ActorApplication):
             raise ValueError("The actor has selected transformation work.")
         return super()._accept(actor,kind,method,participants,place,source)
 
-    def material_for_actor(self,actor_id,operation,*references):
-        if operation in {"tie","fasten"} and len(references)==3:
+    def connection_objection(self, left, right):
+        """Check fit only after the caller establishes participant visibility."""
+        p = self.transform_profile
+        if left == p.barrier_board and right == p.old and role(self.transform_state, p.old) != "fit":
+            return "This component is not qualified for barrier fastening."
+        if left == p.barrier_board and right == p.spare and not self._replacement_committed():
+            return "Complete the physical replacement before fastening this spare as the restored barrier."
+        if left == p.repair_board and right == p.old and role(self.transform_state, p.old) != "spacer":
+            return "That component has not been repurposed for this connection."
+        return None
+
+    def material_for_actor(self, actor_id, operation, *references):
+        if operation in {"tie", "fasten"} and len(references) == 3 and all(
+                isinstance(x, str) for x in references):
             try:
-                left,right,_=(self.fixture.resolve_object_reference(x) for x in references)
-                p=self.transform_profile
-                if left==p.barrier_board and right==p.old and role(self.transform_state,p.old)!="fit":
-                    return self._result("This component is not qualified for barrier fastening.",failure="component_unfit")
-                if left==p.barrier_board and right==p.spare and not self._replacement_committed():
-                    return self._result("Complete the physical replacement before fastening this spare as the restored barrier.",failure="component_unfit")
-                if left==p.repair_board and right==p.old and role(self.transform_state,p.old)!="spacer":
-                    return self._result("That component has not been repurposed for this connection.",failure="component_unfit")
+                left, right, _ = (self._resolve_visible_for_actor(actor_id, x) for x in references)
             except ValueError:
-                pass
-        return super().material_for_actor(actor_id,operation,*references)
+                pass  # Preserve the material owner's ordinary access refusal.
+            else:
+                reason = self.connection_objection(left, right)
+                if reason:
+                    return self._result(reason, failure="component_unfit")
+        return super().material_for_actor(actor_id, operation, *references)
 
     def _qualified(self,task):
         p=self.transform_profile
@@ -213,6 +222,17 @@ class TransformationApplication(ActorApplication):
     def transformation_status(self):
         task=self.transform_state.work
         if task is None:return self._result("No transformation is selected.")
+        player = self.fixture.player_entity_id
+        if task.actor != player:
+            if not knowledge.communication_route(self, player, task.actor, "status"):
+                return self._result("Current transformation status is unavailable here.",
+                                    failure="transformation_status_unavailable")
+            name = self.fixture.entity_name(task.actor)
+            return self._result(f"{name} reports {task.status} {task.method} work "
+                                f"with {task.stage} committed stage(s).")
+        if not self._visible_for_actor(player, task.target):
+            return self._result(f"Your {task.method} work is {task.status} with "
+                                f"{task.stage} committed stage(s). Inspect the component locally for its condition.")
         return self._result("Transformation: "+task.method+"; "+task.status+
             "; "+str(task.stage)+"/"+str(1 if task.method=="repurpose" else 2)+
             " contribution(s). Actual component fit: "+str(role(self.transform_state,self.transform_profile.old))+"."+
@@ -355,7 +375,7 @@ class TransformationApplication(ActorApplication):
             base=_render_inspection_view(result.view) if result.view is not None else result.message
             return replace(result,view=None,message=base+
                 "\nDeclared component fit: "+str(role(self.transform_state,obj))+
-                ". This is profile-specific fit, not strength or universal damage.")
+                ". Diagnose this component to compare the methods you can see here.")
         return result
 
 
@@ -544,20 +564,3 @@ class PassageWorkApplication(PassageReleaseMixin, TransformationApplication):
                     options.append(f"You can prepare to start {action} {target} {join_word} "
                                    f"{self.fixture.entity_name(resource)}. The performer must carry it.")
         return self._result("\n".join(options))
-
-    def transformation_status(self):
-        task = self.transform_state.work
-        if task is None:
-            return super().transformation_status()
-        player = self.fixture.player_entity_id
-        if task.actor != player:
-            if not knowledge.communication_route(self, player, task.actor, "status"):
-                return self._result("Current transformation status is unavailable here.",
-                                    failure="transformation_status_unavailable")
-            name = self.fixture.entity_name(task.actor)
-            return self._result(f"{name} reports {task.status} {task.method} work "
-                                f"with {task.stage} committed stage(s).")
-        if not self._visible_for_actor(player, task.target):
-            return self._result(f"Your {task.method} work is {task.status} with "
-                                f"{task.stage} committed stage(s). Inspect the component locally for its condition.")
-        return super().transformation_status()

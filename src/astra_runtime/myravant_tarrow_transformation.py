@@ -41,7 +41,10 @@ class TransformationFixture(ActorFixture):
             "Ask the worker about work for progress.\n"
             if self.passage_work is not None else ""
         )
-        return (passage + "Transformation: start refitting <component> using <tool>; "
+        return (passage + "Diagnose <component> to see local choices. Ask 'Can I refit <component> with <tool>?' "
+                "or choose refit, replace or repurpose with the matching item. Work on <component> for one stage. "
+                "Pause, resume or abandon work on <component>. Test it after a change.\n"
+                "Transformation: start refitting <component> using <tool>; "
                 "start replacing <component> with <spare>; "
                 "start repurposing <component> using <tool>; "
                 "ask <actor> to refit/replace/repurpose <component> using/with <resource>; "

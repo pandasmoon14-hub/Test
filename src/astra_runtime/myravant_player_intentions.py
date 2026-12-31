@@ -112,6 +112,21 @@ def _proposal(text):
 
 
 def _unqualified_proposal(text):
+    inspect_fit = re.fullmatch(
+        r"(?:diagnose|test(?: the fit of)?|check the fit of|what(?:'s| is) wrong with|"
+        r"what can i use (?:on|with)|what fits) (.+)", text)
+    if inspect_fit:
+        return Intent("material_inquiry", inspect_fit[1], speech="inquiry")
+    compare = re.fullmatch(r"compare (.+?) (?:with|to|and) (.+)", text)
+    if compare:
+        return Intent("material_inquiry", compare[1], instrument=compare[2], speech="inquiry")
+    transform = re.fullmatch(
+        r"(?:ask (.+?) to )?(refit|replace|repurpose) (.+?) (?:with|using) (.+)", text)
+    if transform:
+        return Intent("transform", transform[3], transform[2], transform[4], transform[1] or "")
+    work_on = re.fullmatch(r"(?:(pause|resume|abandon) )?work on (.+)", text)
+    if work_on:
+        return Intent("work_on", work_on[2], work_on[1] or "work")
     if re.fullmatch(r"(?:which way|how (?:do|can) i (?:get|go)) back", text):
         return Intent("travel", "back", speech="inquiry")
     if text in {"where can i go", "what ways out are there", "where do these exits lead"}:
@@ -311,6 +326,15 @@ class IntentSession:
             return None
         if original.endswith("?") and proposal.speech != "inquiry":
             return (replace(proposal, speech="inquiry"),)
+        if proposal.action in {"transform", "work_on", "material_inquiry"}:
+            # Keep exact requests to a worker on the pre-existing route.
+            # That worker may have a resource the player cannot handle.
+            if (proposal.person and not polite and proposal.speech == "attempt"
+                    and not proposal.constraint and original.casefold() == text
+                    and self._exact(proposal.person, "person")
+                    and self._exact(proposal.target, "thing") and self._exact(proposal.instrument, "thing")):
+                return None
+            return (proposal,)
         if (not polite and proposal.constraint.startswith("while ")
                 and reference(proposal.target) in {"north", "south", "east", "west"}):
             return None
@@ -677,6 +701,48 @@ class IntentSession:
             context.person = person
         return result
 
+    def _material_intent(self, proposal):
+        context = self.context
+        app = self.app
+        if not hasattr(app, "material_profile"):
+            return self._result("I can't check material work here.", "intent_missing_mechanic")
+        if proposal.action != "material_inquiry" and not hasattr(app, "transform_state"):
+            return self._result("There is no component fitting procedure here.", "intent_missing_mechanic")
+        entries = context.local("thing")
+        target = self._resolve(proposal.target, entries, "target", remembered=context.subject)
+        other = None
+        if proposal.instrument:
+            recalled = context.subject if reference(proposal.instrument) in _PRONOUNS else context.tool
+            other = self._resolve(proposal.instrument, entries, "instrument", remembered=recalled)
+
+        if proposal.action == "material_inquiry" or proposal.speech == "inquiry":
+            if proposal.person or proposal.action == "work_on":
+                return self._result("Ask the worker about work or inspect the component here.",
+                                    "intent_feasibility_unavailable")
+            from astra_runtime.myravant_material_inquiry import examine_material
+            result = examine_material(app, target, other, proposal.method)
+        elif proposal.action == "transform":
+            actor = self._person(proposal.person) if proposal.person else None
+            result = app.begin_transformation(
+                proposal.method, context.owner_reference(target), context.owner_reference(other),
+                context.owner_reference(actor, person=True) if actor else None,
+            )
+            if actor and not result.failure_class:
+                context.person = actor
+        else:
+            selected = app.transform_state.work
+            if (not selected or selected.actor != app.fixture.player_entity_id
+                    or selected.target != target):
+                return self._result("You have no selected work on that component.",
+                                    "transformation_work_unavailable")
+            if proposal.method == "work":
+                result = app.contribute_transformation()
+            else:
+                result = app.control_transformation(proposal.method)
+        if not result.failure_class:
+            context.subject = target
+        return result
+
     def execute(self, proposal):
         if isinstance(proposal, ConditionCommand):
             yield from self.goals.conditions.execute(proposal)
@@ -692,6 +758,9 @@ class IntentSession:
             if proposal.constraint:
                 yield self._result(f"I can't guarantee that constraint here ({proposal.constraint}).",
                                    "intent_constraint_unavailable")
+                return
+            if action in {"transform", "work_on", "material_inquiry"}:
+                yield self._material_intent(proposal)
                 return
             if action == "location":
                 yield self._location(proposal)

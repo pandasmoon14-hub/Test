@@ -64,6 +64,22 @@ class WaterApplication(MaterialApplication):
     def water(self, operation, *references, amount=None):
         return self.water_for_actor(self.fixture.player_entity_id, operation, *references, amount=amount)
 
+    def _prepare_water_action(self, actor_id, operation, participants, amount):
+        """Qualify a resolved local pair without installing state or creating receipts."""
+        tracked = {a.id for a in self.water_profile.assets}
+        if not set(participants) <= tracked:
+            raise WaterCleaningRefusal('That material method is not qualified for these participants.')
+        # Reach is narrower than visibility: no remote or contained manipulation.
+        for obj in participants:
+            if placement(self.state.representation,obj).relation_type not in {'located_at','supported_by','carried_by'}:
+                raise WaterCleaningRefusal('Take the participant out of its container before using it.')
+        carried = participants[0] if operation in {'pour','spill','empty','wring','rinse','collect','press'} else participants[1] if operation in {'soak','wipe','scrub','blot','scoop'} else None
+        if carried is not None:
+            r = placement(self.state.representation, carried)
+            if r.relation_type!='carried_by' or r.object_entity_id!=actor_id:
+                raise WaterCleaningRefusal('Carry the source vessel or working tool before using this method.')
+        return self._prepare_water_transition(operation, participants, amount)
+
     def water_for_actor(self, actor_id, operation, *references, amount=None):
         """Clock-free qualified execution; caller owns commitment and replay."""
         pre = self.authoritative_digest()
@@ -72,19 +88,7 @@ class WaterApplication(MaterialApplication):
                 raise WaterCleaningRefusal('Specify two accessible water or cleaning participants.')
             self._actor_place_id(actor_id)
             participants = tuple(self._resolve_visible_for_actor(actor_id,x) for x in references)
-            tracked = {a.id for a in self.water_profile.assets}
-            if not set(participants) <= tracked:
-                raise WaterCleaningRefusal('That material method is not qualified for these participants.')
-            # Reach is narrower than visibility: no remote or contained manipulation.
-            for obj in participants:
-                if placement(self.state.representation,obj).relation_type not in {'located_at','supported_by','carried_by'}:
-                    raise WaterCleaningRefusal('Take the participant out of its container before using it.')
-            carried = participants[0] if operation in {'pour','spill','empty','wring','rinse','collect','press'} else participants[1] if operation in {'soak','wipe','scrub','blot','scoop'} else None
-            if carried is not None:
-                r = placement(self.state.representation, carried)
-                if r.relation_type!='carried_by' or r.object_entity_id!=actor_id:
-                    raise WaterCleaningRefusal('Carry the source vessel or working tool before using this method.')
-            candidate, auxiliary = self._prepare_water_transition(operation,participants,amount)
+            candidate, auxiliary = self._prepare_water_action(actor_id, operation, participants, amount)
             command_id = (f'terminal-water-{len(self.journal)+1:06d}' if actor_id == self.fixture.player_entity_id
                           else f'actor-water-{digest(actor_id)[:12]}-{len(self.journal)+1:06d}')
             token = digest([command_id,pre,operation,participants,amount])[:28]

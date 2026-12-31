@@ -15,7 +15,8 @@ class MaterialFixture(TarrowFixture):
 
     @property
     def locality_help(self):
-        return ('Material arrangements: put <object> on <surface>; lift <object> from <surface>; '
+        return ('Diagnose <item>, compare <item> with <other item>, or test <item> to check visible connections and methods without doing the work.\n'
+                'Material arrangements: put <object> on <surface>; lift <object> from <surface>; '
                 'tie/fasten <left> to <right> using <fastener>; untie/unfasten <fastener>.\n'
                 'Workshop: Repair Board and Repair Peg on Workroom Bench, joined using Repair Cord (tie).\n'
                 'Passage: Barrier Board and Barrier Crossbar on Yard Work Trestle, joined using Barrier Cord (tie); blocks the sorting-bay passage.\n'
