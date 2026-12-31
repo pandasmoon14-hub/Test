@@ -26,6 +26,31 @@ def _symlink(link, target):
         raise
 
 
+@pytest.mark.parametrize("flag", ["--load", "--checkpoint"])
+def test_directory_as_save_file_refused_before_play(tmp_path, monkeypatch, capsys, flag):
+    trace = tmp_path / "observed.jsonl"
+    status, output = _launch(
+        monkeypatch, capsys, "--locality", "tarrow-material", flag, tmp_path,
+        "--trace", trace, commands="go east\nsave\nexit\n",
+    )
+    assert status == 2 and not output.out
+    assert "checkpoint" in output.err.lower() and "file" in output.err.lower()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("profile", ["tarrow-material", "generated-worksite"])
+def test_missing_source_does_not_start_another_campaign(
+    tmp_path, monkeypatch, capsys, profile,
+):
+    status, output = _launch(
+        monkeypatch, capsys, "--locality", profile, "--load", tmp_path / "missing.json",
+        "--checkpoint", tmp_path / "new.json", "--trace", tmp_path / "observed.jsonl",
+    )
+    assert status == 2 and not output.out
+    assert "Unable to restore checkpoint" in output.err
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize("protected", ["source", "destination"])
 @pytest.mark.parametrize("alias", ["direct", "symlink", "hardlink"])
 def test_trace_refused_before_play_preserves_both_saves(

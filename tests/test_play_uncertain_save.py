@@ -18,6 +18,26 @@ def _stock(app):
     return tuple(adhered[app.fixture.resolve_object_reference(name)] for name in ("brush", "tray"))
 
 
+@pytest.mark.parametrize("command", ["go east", "save"])
+def test_directory_appearing_during_play_halts_without_acknowledgment(tmp_path, command):
+    path = tmp_path / "play.json"
+    app = MaterialApplication.new(fixture=MaterialApplication.default_fixture(), checkpoint_path=path)
+    before = app.authoritative_digest()
+    path.mkdir()
+    output = StringIO()
+    commands = StringIO(f"{command}\nwait\nsave\nexit\n")
+    with pytest.raises(SystemExit) as closed:
+        run_terminal(app, input_stream=commands, output_stream=output)
+    assert closed.value.code == 3
+    assert commands.read() == "wait\nsave\nexit\n"
+    assert "restart" in output.getvalue().lower()
+    assert "Checkpoint written" not in output.getvalue()
+    assert "You move" not in output.getvalue()
+    assert app.authoritative_digest() == before and not app.journal
+    assert app.save().failure_class == app.wait().failure_class == "material_session_halted"
+    assert path.is_dir() and not list(path.iterdir())
+
+
 @pytest.mark.parametrize("after_replace", [False, True])
 def test_save_after_failed_collection_cannot_reverse_or_duplicate_it(
     tmp_path, monkeypatch, after_replace,
