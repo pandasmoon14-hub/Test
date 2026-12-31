@@ -204,13 +204,23 @@ def commit_native_b0(*, state, request, expected_digest, authority):
     pre = state.digest()
     if pre != expected_digest:
         raise NativeB0Conflict("stale B0 stock")
+    # A new command, attempt or time boundary does not create a new debt.
+    # The history is already scoped to this source. Exact retries returned above.
+    stage = (request.obligation_id, request.stage_id)
+    if request.operation in ("reserve", "settle") and any(
+        t.request.operation == "settle"
+        and (t.request.obligation_id, t.request.stage_id) == stage
+        for t in state.transitions
+    ):
+        raise NativeB0Conflict("obligation stage already settled")
     amount = _quantity(request.amount)
     reserve = _quantity(state.reserve)
     available = _quantity(state.available)
     holds = {h.hold_id: h for h in state.holds}
-    used_holds = {t.request.hold_id for t in state.transitions if t.request.hold_id}
+    stage_held = any((h.obligation_id, h.stage_id) == stage for h in state.holds)
     if request.operation == "reserve":
-        if not request.hold_id or request.hold_id in used_holds or amount <= 0 or amount > available:
+        if (stage_held or not request.hold_id or amount <= 0 or amount > available
+                or any(t.request.hold_id == request.hold_id for t in state.transitions)):
             raise NativeB0Error("reservation unavailable or identity reused")
         holds[request.hold_id] = B0Hold(request.hold_id, request.attempt_id,
                                         request.obligation_id, request.stage_id, request.amount)
@@ -228,6 +238,8 @@ def commit_native_b0(*, state, request, expected_digest, authority):
             del holds[request.hold_id]
         elif request.operation == "cancel":
             raise NativeB0Error("cancellation requires a reservation")
+        elif stage_held:
+            raise NativeB0Error("settlement must use the existing reservation")
         elif amount > available:
             raise NativeB0Error("insufficient unreserved B0")
         if request.operation == "settle":
