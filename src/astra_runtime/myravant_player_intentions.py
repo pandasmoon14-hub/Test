@@ -41,7 +41,7 @@ _OBJECT_ACTIONS = {
     "drop": "drop", "set down": "drop", "inspect": "inspect", "examine": "inspect",
     "check": "inspect", "look at": "inspect", "look closely at": "inspect",
     "open": "open", "unlatch": "open", "close": "close", "shut": "close",
-    "untie": "untie", "unfasten": "untie",
+    "untie": "untie", "unfasten": "unfasten",
 }
 _CLEANING = {"clean": "", "wash": "wash", "wipe": "wipe", "scrub": "scrub", "brush": "scrub"}
 _CONDITIONS = {"wet": ("moisture", "wet"), "damp": ("moisture", "wet"),
@@ -348,8 +348,10 @@ class IntentSession:
         if proposal.action == "clean":
             return (text.startswith(("wipe ", "scrub ")) and bool(proposal.instrument)
                     and all(self._exact(value, "thing") for value in (proposal.target, proposal.instrument)))
-        if proposal.action == "untie":
-            return self._exact(proposal.target, "thing")
+        if proposal.action in {"untie", "unfasten"}:
+            # The material grammar accepts an exact name, not the article
+            # or punctuation removed by conversational reference matching.
+            return proposal.target == reference(proposal.target) and self._exact(proposal.target, "thing")
         if proposal.action in _OBJECT_ACTIONS.values() and parsed.action == proposal.action:
             return self._exact(proposal.target, "thing") or (
                 proposal.action == "inspect" and self._exact(proposal.target, "person"))
@@ -772,10 +774,10 @@ class IntentSession:
                 else:
                     result = self._result("Placing objects on supports has no implemented method here.",
                                           "intent_missing_mechanic")
-            elif action == "untie":
+            elif action in {"untie", "unfasten"}:
                 owner = getattr(self.app, "material", None)
-                result = (owner("untie", name) if owner else
-                          self._result("This locality has no qualified untying method.", "intent_missing_mechanic"))
+                result = (owner(action, name) if owner else
+                          self._result(f"There is no way to {action} that here.", "intent_missing_mechanic"))
             else:
                 method = {"open": "open_object", "close": "close_object", "condition": "inspect"}.get(action, action)
                 result = getattr(self.app, method)(name)

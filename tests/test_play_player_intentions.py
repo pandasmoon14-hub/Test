@@ -45,6 +45,67 @@ def no_change(row):
     assert row["pre_state_digest"] == row["post_state_digest"]
 
 
+_SCREEN = (
+    "go east", "go east", "take screen cloth", "put screen cloth on document box",
+    "take screen cord", "tie screen cloth to notice board using screen cord",
+    "take screen tie", "fasten screen cloth to notice board using screen tie",
+)
+
+
+def test_connection_methods_survive_wording_and_restore(tmp_path):
+    flags = ("--locality", "tarrow-material")
+    baseline, _, direct = play(tmp_path, "direct", flags, (
+        *_SCREEN, "unfasten screen cord", "unfasten screen tie", "untie screen cord",
+    ))
+    assert all(row["receipt_id"] for row in direct[:len(_SCREEN)])
+    no_change(direct[-3])
+    assert all(row["authoritative_changed"] for row in direct[-2:])
+    path, _, staged = play(tmp_path, "staged", flags, _SCREEN)
+    assert staged[-1]["post_state_digest"] == direct[-3]["pre_state_digest"]
+    _, _, rows = play(tmp_path, "polite", flags, (
+        "please unfasten screen cord", "please untie screen tie",
+        "PLEASE, UNFASTEN the Screen Tie!", "I'd like to untie the Screen Cord.",
+    ), load=path)
+    for row in rows[:2]:
+        assert row["failure_class"] == "material_opportunity_unavailable"
+        no_change(row)
+    assert [row["parsed_action"] for row in rows] == [
+        "intent_unfasten", "intent_untie", "intent_unfasten", "intent_untie",
+    ]
+    for row, exact in zip(rows[-2:], direct[-2:], strict=True):
+        assert row["receipt_id"] == exact["receipt_id"]
+        assert row["post_state_digest"] == exact["post_state_digest"]
+    _, _, resumed = play(tmp_path, "recovered", flags, (
+        "unfasten screen tie, please", "untie the screen cord",
+    ), load=path)
+    assert resumed[0]["pre_state_digest"] == direct[-1]["post_state_digest"]
+    for row in resumed:
+        no_change(row)
+    assert baseline.read_bytes() == path.read_bytes()
+
+
+def test_release_requires_the_requested_method_and_current_target(tmp_path):
+    _, _, trace = play(tmp_path, "distinctions", ("--locality", "tarrow-material"), (
+        *_SCREEN, "unlock screen tie", "open screen tie", "detach screen tie",
+        "remove screen tie", "loosen screen tie", "don't unfasten screen tie",
+        "can I unfasten the screen tie?", "unfasten screen tie without touching it",
+        "please unfasten screen tie using the peg", "please unfasten the screen",
+        "the screen tie", "inspect screen cord", "unfasten it, please",
+        "go west", "please untie it",
+    ))
+    rows = trace[len(_SCREEN):]
+    for row in rows[:10]:
+        no_change(row)
+    assert rows[9]["failure_class"] == "intent_clarification"
+    assert rows[10]["parsed_action"] == "intent_unfasten"
+    assert "unfasten and recover Screen Tie" in rows[10]["player_visible_output"]
+    assert rows[12]["failure_class"] == "material_opportunity_unavailable"
+    no_change(rows[12])
+    assert rows[13]["authoritative_changed"]
+    no_change(rows[14])
+    assert "Screen Cord" not in rows[14]["player_visible_output"]
+
+
 def test_installed_tarrow_two_paraphrases_match_canonical_exactly(tmp_path):
     canonical = (
         "go south", "go west", "inspect sorting board", "ask tali ren about sorting board residue",
