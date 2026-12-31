@@ -22,40 +22,49 @@ def test_a14_required_sections_present():
         assert heading in text
 
 
+def _assert_grammar_group(group, expected):
+    # Secondary examples and prose must never satisfy a missing list entry.
+    section = read_utf8(A14_PATH).partition("## 2. What this file owns")[2].partition("## 3.")[0]
+    lines = [line.strip() for line in section.splitlines() if line.strip()]
+    heading = f"Required {group} grammar group (exact, complete set):"
+    assert lines.count(heading) == 1, heading
+    terms = []
+    for line in lines[lines.index(heading) + 1:]:
+        if not line.startswith("- "):
+            break
+        terms.append(line[2:].rstrip(";.").strip().lower())
+    # Sorting allows presentation changes while keeping duplicates visible.
+    assert sorted(terms) == sorted(expected), group
+
+
 def test_a14_required_travel_scale_grammar_terms_present():
-    lowered = read_utf8(A14_PATH).lower()
-    for phrase in [
+    _assert_grammar_group("travel scale", [
         "travel construct", "travel scale construct", "local travel construct", "regional travel construct",
         "planetary travel construct", "orbital travel construct", "stellar travel construct", "void travel construct",
         "planar travel construct", "dimensional travel construct", "scale-transition construct",
         "source-local travel construct", "quarantined travel construct", "escalated travel-scale problem",
-    ]:
-        assert phrase in lowered
+    ])
 
 
 def test_a14_required_route_and_transition_grammar_terms_present():
-    lowered = read_utf8(A14_PATH).lower()
-    for phrase in [
+    _assert_grammar_group("route and transition", [
         "route construct", "path construct", "corridor construct", "gate construct", "portal construct",
         "jump construct", "transit-vector construct", "route-stability claim", "route-instability claim",
         "transition-cost claim", "transition-constraint claim", "access-precondition claim",
         "arrival-consequence claim", "travel-risk claim", "travel-hazard claim", "source-field transit claim",
         "asset-mediated transit claim", "source-local route only", "quarantined transition claim",
         "escalated transition contradiction",
-    ]:
-        assert phrase in lowered
+    ])
 
 
 def test_a14_required_exploration_and_site_grammar_terms_present():
-    lowered = read_utf8(A14_PATH).lower()
-    for phrase in [
+    _assert_grammar_group("exploration and site", [
         "exploration construct", "discovery claim", "survey claim", "navigation claim", "route-finding claim",
         "wilderness-exploration claim", "urban-exploration claim", "void-exploration claim",
         "planar-exploration claim", "ruin construct", "megastructure construct", "exploration-hazard claim",
         "exploration-consequence claim", "provenance-bearing site claim", "hidden-site claim",
         "source-local exploration only", "quarantined exploration claim", "escalated exploration contradiction",
-    ]:
-        assert phrase in lowered
+    ])
 
 
 def test_a14_must_not_own_boundaries_present():
