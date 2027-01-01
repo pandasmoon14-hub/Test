@@ -22,7 +22,8 @@ class WaterFixture(MaterialFixture):
 
     @property
     def locality_help(self):
-        return ('Water and cleaning: pour <N> units from <vessel> into <vessel>; fill <vessel> from <vessel>; '
+        return ('Ask "How do I clean <item>?" to check the methods and supplies visible here.\n'
+                'Water and cleaning: pour <N> units from <vessel> into <vessel>; fill <vessel> from <vessel>; '
                 'empty <vessel> into <vessel>; soak <cloth> from <vessel>; wipe <surface> using <cloth>; '
                 'scrub <surface> using <brush>; rinse <tool> in <vessel>; wring <cloth> into <vessel>; '
                 'collect residue from <tool> into <tray>.\n'

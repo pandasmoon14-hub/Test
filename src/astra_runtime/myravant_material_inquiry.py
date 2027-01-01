@@ -22,18 +22,23 @@ def _work_options(app, target, other, method, visible):
         ("replace", profile.spare, profile.barrier_place, "Whole replacement"),
         ("repurpose", profile.tool, profile.work_place, "Repurpose as a spacer"),
     )
-    if not method and not other and role(state, target) == "unfit" and site == profile.barrier_place:
+    condition = role(state, target)
+    if method == "repair" and condition == "fit":
+        yield f"{name(target)} is already fit."
+        return
+    if (method in ("", "refit", "replace", "repair") and not other
+            and condition == "unfit" and site == profile.barrier_place):
         support = placement(app.state.representation, target)
         if (visible(profile.trestle) and
                 (support.relation_type, support.object_entity_id) != ("supported_by", profile.trestle)
                 and not (selected and selected.method == "replace" and selected.stage)):
             yield f"Put {name(target)} on {name(profile.trestle)} first."
     for action, resource, place, label in methods:
-        if (method and method != action) or (other and other != resource) or not visible(resource):
+        if method == "repair" and action == "repurpose":
             continue
-        if not method and site != place:
+        if method not in ("", "repair", action) or (other and other != resource) or not visible(resource):
             continue
-        if not method and role(state, target) not in {"unfit", "prepared"}:
+        if method in ("", "repair") and (site != place or condition not in {"unfit", "prepared"}):
             continue
         task = TransformationWork(actor, action, target, resource)
         prefix = f"{label} with {name(resource)}"
@@ -65,11 +70,11 @@ def _work_options(app, target, other, method, visible):
                     yield f"{prefix} — ready. {action.capitalize()} {name(target)} with {name(resource)}."
 
 
-def _join_options(app, target, other, visible):
+def _join_options(app, target, other, visible, *, connected_only=False):
     name = app.fixture.entity_name
     rep = app.state.representation
     for obj, surface in app.material_profile.support_pairs:
-        if obj == target and visible(surface) and other in (None, surface):
+        if not connected_only and obj == target and visible(surface) and other in (None, surface):
             support = placement(rep, obj)
             if (support.relation_type, support.object_entity_id) == ("supported_by", surface):
                 yield f"Resting on {name(surface)}."
@@ -96,7 +101,7 @@ def _join_options(app, target, other, visible):
                     yield f"This assembly blocks movement {effect.direction}."
                 elif effect.kind == "sight":
                     yield "This assembly blocks sight through the screen."
-        else:
+        elif not connected_only:
             objection = getattr(app, "connection_objection", None)
             reason = objection(left, right) if objection else None
             details = f"{method} {endpoints} using {name(fastener)}"
@@ -108,13 +113,17 @@ def _join_options(app, target, other, visible):
                 yield f"Not connected — {details}. Place both ends and carry the fastener."
 
 
-def _cleaning_options(app, target, other, visible):
+def _cleaning_options(app, target, other, visible, *, clean_target=False):
     water = getattr(app, "water_profile", None)
     if water is None:
         return
     name = app.fixture.entity_name
     for method, source, tool in water.allowed_pairs:
         if method not in {"wipe", "scrub", "rinse", "soak", "collect", "wring"}:
+            continue
+        # Cleaning an item removes residue from it. Using a brush on a
+        # different surface, soaking or wringing do not do that.
+        if clean_target and (target != source or method in {"soak", "wring"}):
             continue
         if (target not in (source, tool) or (other and other not in (source, tool))
                 or not visible(source) or not visible(tool)):
@@ -167,10 +176,13 @@ def examine_material(app, target, other=None, method=""):
         if hasattr(app, "water_state") and target in dict(app.water_state.adhered):
             lines.append(f"Removable residue — {dict(app.water_state.adhered)[target]} unit(s).")
 
-    options = list(_work_options(app, target, other, method, visible))
-    if not method:
-        options.extend(_join_options(app, target, other, visible))
-        options.extend(_cleaning_options(app, target, other, visible))
+    options = []
+    if method in ("", "repair", "refit", "replace", "repurpose"):
+        options.extend(_work_options(app, target, other, method, visible))
+    if method in ("", "disconnect"):
+        options.extend(_join_options(app, target, other, visible, connected_only=method == "disconnect"))
+    if method in ("", "clean"):
+        options.extend(_cleaning_options(app, target, other, visible, clean_target=method == "clean"))
     if not options and not lines:
         lines.append("No compatible method is evident for that combination here."
                      if other else "I can't establish a working method from what's visible here.")

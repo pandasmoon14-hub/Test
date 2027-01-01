@@ -18,6 +18,8 @@ class MaterialFixture(TarrowFixture):
         return ('Diagnose <item>, compare <item> with <other item>, or test <item> to check visible connections and methods without doing the work.\n'
                 'Material arrangements: put <object> on <surface>; lift <object> from <surface>; '
                 'tie/fasten <left> to <right> using <fastener>; untie/unfasten <fastener>.\n'
+                'Ask "How do I disconnect <item>?" For a visible pair, say "untie <item> from <other item>" '
+                'or "unfasten <item> from <other item>" to match the connection.\n'
                 'Workshop: Repair Board and Repair Peg on Workroom Bench, joined using Repair Cord (tie).\n'
                 'Passage: Barrier Board and Barrier Crossbar on Yard Work Trestle, joined using Barrier Cord (tie); blocks the sorting-bay passage.\n'
                 'Screen: Screen Cloth on Document Box, joined to Notice Board using Screen Cord (tie); blocks the threshold sightline, not movement. Screen Tie (fasten) is an independent optional connection.\n'

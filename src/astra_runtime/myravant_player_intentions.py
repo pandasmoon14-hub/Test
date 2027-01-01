@@ -123,7 +123,16 @@ def _unqualified_proposal(text):
         r"(?:diagnose|test(?: the fit of)?|check the fit of|what(?:'s| is) wrong with|"
         r"what can i use (?:on|with)|what fits) (.+)", text)
     if inspect_fit:
+        # An embedded proposition asks us to establish a fact. It is not
+        # the name of equipment to inspect, even if it mentions a local item.
+        if re.match(r"(?:whether|if|that|how|why|when|where)\b", inspect_fit[1]):
+            return None
         return Intent("material_inquiry", inspect_fit[1], speech="inquiry")
+    advice = re.fullmatch(
+        r"(?:how (?:do|can|could) i|what do i need to) "
+        r"(repair|refit|replace|repurpose|clean|disconnect) (.+)", text)
+    if advice:
+        return Intent("material_inquiry", advice[2], method=advice[1], speech="inquiry")
     compare = re.fullmatch(r"compare (.+?) (?:with|to|and) (.+)", text)
     if compare:
         return Intent("material_inquiry", compare[1], instrument=compare[2], speech="inquiry")
@@ -216,6 +225,9 @@ def _unqualified_proposal(text):
     object_action = _PHYSICAL.fullmatch(text)
     if object_action:
         verb, target = object_action.groups()
+        if verb in {"untie", "unfasten"} and " from " in target:
+            first, _, second = target.partition(" from ")
+            return Intent(verb, first, instrument=second)
         if verb == "check" and target.startswith(("if ", "whether ", "how ", "why ")):
             return None
         return Intent(_OBJECT_ACTIONS[verb], target)
@@ -336,6 +348,12 @@ class IntentSession:
             return None
         if "?" in original and proposal.speech != "inquiry":
             return (replace(proposal, speech="inquiry"),)
+        from astra_runtime.myravant_terminal_capabilities import classify_bounded_terminal_request
+        if proposal.action == "work_on" and not polite and not proposal.constraint:
+            # A named undertaking already has an owner. Leave its precise
+            # command intact instead of treating the goal as a component.
+            if classify_bounded_terminal_request(raw, fixture=self.app.fixture) == "bounded_work":
+                return None
         if proposal.action in {"transform", "work_on", "material_inquiry"}:
             # Keep exact requests to a worker on the pre-existing route.
             # That worker may have a resource the player cannot handle.
@@ -352,7 +370,6 @@ class IntentSession:
             return None
         if polite or proposal.constraint or proposal.basis or proposal.action == "location" or text != words(original):
             return (proposal,)
-        from astra_runtime.myravant_terminal_capabilities import classify_bounded_terminal_request
         legacy = classify_bounded_terminal_request(raw, fixture=self.app.fixture)
         if legacy is not None and legacy not in {"water", "material"}:
             return None
@@ -385,7 +402,8 @@ class IntentSession:
         if proposal.action in {"untie", "unfasten"}:
             # The material grammar accepts an exact name, not the article
             # or punctuation removed by conversational reference matching.
-            return proposal.target == reference(proposal.target) and self._exact(proposal.target, "thing")
+            return (not proposal.instrument and proposal.target == reference(proposal.target)
+                    and self._exact(proposal.target, "thing"))
         if proposal.action in _OBJECT_ACTIONS.values() and parsed.action == proposal.action:
             return self._exact(proposal.target, "thing") or (
                 proposal.action == "inspect" and self._exact(proposal.target, "person"))
@@ -753,14 +771,32 @@ class IntentSession:
             context.subject = target
         return result
 
+    def _visible_links(self, entries):
+        for link in getattr(self.app, "connections", ()):
+            if all(x in entries and self.app._visible(x) for x in (link.left, link.right, link.fastener)):
+                yield link
+
+    def _release_target(self, proposal, entries):
+        # Resolve both endpoints against the current scene. A cord must not
+        # release a fastening or vice versa, even if the endpoints coincide.
+        left = self._resolve(proposal.target, entries, "target", remembered=self.context.subject)
+        right = self._resolve(proposal.instrument, entries, "instrument", remembered=self.context.subject)
+        operation = {"untie": "tie", "unfasten": "fasten"}[proposal.action]
+        matches = [link.fastener for link in self._visible_links(entries)
+                   if link.method == operation and {link.left, link.right} == {left, right}]
+        if len(matches) != 1:
+            raise ReferenceUnavailable(
+                f"I can't identify a single connection to {proposal.action} between those parts. "
+                "Name the fastener or examine the parts here.")
+        return matches[0]
+
     def _recalled_fastener(self, entries):
         # Even when only one connection exists in the room, a demonstrative
         # needs an actual referent. Do not pick the tool by the requested verb.
         subject = self.context.subject
         candidates = []
-        for link in getattr(self.app, "connections", ()):
-            parts = (link.left, link.right, link.fastener)
-            if subject in parts and all(x in entries and self.app._visible(x) for x in parts):
+        for link in self._visible_links(entries):
+            if subject in (link.left, link.right, link.fastener):
                 candidates.append(link.fastener)
         if len(candidates) == 1:
             return candidates[0]
@@ -833,7 +869,9 @@ class IntentSession:
                                          *context.history.placements("reported"))
                 entries = tuple(dict.fromkeys((*entries, *context.seen,
                                                *(p.entity for p in remembered_placements))))
-            if (action in {"untie", "unfasten"} and
+            if action in {"untie", "unfasten"} and proposal.instrument:
+                target = self._release_target(proposal, entries)
+            elif (action in {"untie", "unfasten"} and
                     reference(proposal.target) in {"this fastening", "that fastening",
                                                    "this connection", "that connection"}):
                 target = self._recalled_fastener(entries)
