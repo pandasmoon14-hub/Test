@@ -1,3 +1,5 @@
+import pytest
+
 from tests.helpers import ROOT, read_utf8, registry_records_by_id
 
 A14_PATH = ROOT / "docs" / "doctrine" / "world" / "A14_travel_exploration_and_scale_transition_doctrine.md"
@@ -22,19 +24,50 @@ def test_a14_required_sections_present():
         assert heading in text
 
 
-def _assert_grammar_group(group, expected):
-    # Secondary examples and prose must never satisfy a missing list entry.
-    section = read_utf8(A14_PATH).partition("## 2. What this file owns")[2].partition("## 3.")[0]
-    lines = [line.strip() for line in section.splitlines() if line.strip()]
+def _grammar_terms(text, group):
+    section = text.partition("## 2. What this file owns")[2].partition("## 3.")[0]
+    lines = section.splitlines()
     heading = f"Required {group} grammar group (exact, complete set):"
-    assert lines.count(heading) == 1, heading
-    terms = []
-    for line in lines[lines.index(heading) + 1:]:
-        if not line.startswith("- "):
+    starts = [i for i, line in enumerate(lines) if line.strip() == heading]
+    assert len(starts) == 1, heading
+    # These are three explicit lists in section 2. Prose does not terminate
+    # a group, and a nested example cannot replace a required sibling.
+    bullets = []
+    for line in lines[starts[0] + 1:]:
+        label = line.strip()
+        if (label.startswith("Secondary ") and label.endswith(" retained for continuity:")
+                or label.startswith("Required ") and label.endswith(" grammar group (exact, complete set):")):
             break
-        terms.append(line[2:].rstrip(";.").strip().lower())
+        if label.startswith(("- ", "* ", "+ ")):
+            indent = len(line) - len(line.lstrip(" "))
+            if indent < 4 and line[indent:] == line.lstrip():
+                bullets.append((indent, label[2:].rstrip(";.").strip().lower()))
+    outer = min((indent for indent, _ in bullets), default=0)
+    return [term for indent, term in bullets if indent == outer]
+
+
+def _assert_grammar_group(group, expected):
     # Sorting allows presentation changes while keeping duplicates visible.
-    assert sorted(terms) == sorted(expected), group
+    assert sorted(_grammar_terms(read_utf8(A14_PATH), group)) == sorted(expected), group
+
+
+@pytest.mark.parametrize("group, term", [
+    ("travel scale", "travel scale construct"),
+    ("route and transition", "path construct"),
+    ("exploration and site", "discovery claim"),
+])
+def test_a14_only_sibling_entries_count_across_prose(group, term):
+    text = read_utf8(A14_PATH)
+    entry = f"- {term};"
+    original = _grammar_terms(text, group)
+    assert original.count(term) == 1
+    nested = text.replace(entry, "  " + entry, 1)
+    assert term not in _grammar_terms(nested, group)
+    note = "\nA note about these terms.\n\n"
+    annotated = text.replace(entry, note + entry, 1)
+    assert _grammar_terms(annotated, group) == original
+    extra = text.replace("\n\nSecondary ", note + "- unexpected entry.\n\nSecondary ")
+    assert _grammar_terms(extra, group) == original + ["unexpected entry"]
 
 
 def test_a14_required_travel_scale_grammar_terms_present():
