@@ -261,6 +261,11 @@ def test_spare_cannot_bypass_committed_replacement_barrier(tmp_path):
     assert app.material("put_on","Barrier Board","Yard Work Trestle").authoritative_changed
     assert app.pickup("Barrier Cord").authoritative_changed
     before=app.authoritative_digest()
+    staged = app.material_for_actor(
+        app.fixture.player_entity_id, "tie", "Barrier Board", "Barrier Spare", "Barrier Cord",
+    )
+    assert not staged.authoritative_changed and not staged.receipt_id
+    assert staged.failure_class == "component_unfit" and app.authoritative_digest() == before
     unqualified=app.material("tie","Barrier Board","Barrier Spare","Barrier Cord")
     assert unqualified.failure_class=="component_unfit"
     assert app.authoritative_digest()==before
