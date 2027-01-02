@@ -18,7 +18,10 @@ from astra_runtime.domain.persistent_world_material import (
 )
 from astra_runtime.domain.persistent_world_entity_location_representation import serialize_persistent_world_entity_location_representation
 from astra_runtime.domain.persistent_world_component_checkpoint import _write_envelope
-from astra_runtime.domain.persistent_world_local_checkpoint_restore import PersistentWorldCheckpointWriteError
+from astra_runtime.domain.persistent_world_local_checkpoint_restore import (
+    InvalidPersistentWorldCheckpointRequestError,
+    PersistentWorldCheckpointWriteError,
+)
 
 FORMAT = 'myravant.material-owner-journal'
 
@@ -181,6 +184,8 @@ class MaterialApplication(MyravantPlayApplication):
 
     def material_for_actor(self, actor_id, operation, *references):
         """Clock-free owner execution; caller owns commitment and replay boundary."""
+        if self._durability_failed:
+            return self._halted_result()
         pre=self.authoritative_digest()
         try:
             arities={'put_on':2,'lift_from':2,'tie':3,'fasten':3,'untie':1,'unfasten':1}
@@ -309,14 +314,33 @@ class MaterialApplication(MyravantPlayApplication):
             result=replace(result,view=replace(result.view,description=result.view.description+'\nSupported objects: '+', '.join(extra)+'.'))
         return result
 
+    def _halted_result(self):
+        return self._result(
+            'Durability failed. Restart from a validated checkpoint before making further changes.',
+            failure='material_session_halted',
+        )
+
     def save(self):
+        # A failed replacement may already be on disk. Never overwrite it
+        # with the rolled-back in-memory journal, even on an explicit save.
+        if self._durability_failed:
+            return self._halted_result()
         if self.checkpoint_path is None:
             return self._result('A checkpoint path is required.',failure='checkpoint_path_required')
         d=self.authoritative_digest()
         payload={'campaign':self.fixture.campaign_id,'profile':self._checkpoint_profile(),
                  'root':self.fixture.provenance.initial_state_digest,'journal':list(self.journal),'final':d}
         envelope={'format_identity':self.checkpoint_format,'format_version':1,'payload':payload,'integrity_digest':digest(payload)}
-        checkpoint_digest=_write_envelope(envelope=envelope,checkpoint_path=self.checkpoint_path)
+        try:
+            checkpoint_digest=_write_envelope(envelope=envelope,checkpoint_path=self.checkpoint_path)
+        except InvalidPersistentWorldCheckpointRequestError as exc:
+            # The destination can change after startup. Signal a write failure
+            # to both the explicit save and the implicit transaction boundary.
+            self._durability_failed = True
+            raise PersistentWorldCheckpointWriteError(str(exc)) from exc
+        except (OSError, PersistentWorldCheckpointWriteError):
+            self._durability_failed = True
+            raise
         return PlayApplicationResult(result_type='checkpoint_written',message='Checkpoint written.',pre_state_digest=d,post_state_digest=d,checkpoint_digest=checkpoint_digest)
 
     @classmethod
@@ -353,7 +377,7 @@ def _transaction(method, name):
     @wraps(method)
     def run(self,*args,**kwargs):
         if self._durability_failed:
-            return self._result('Durability failed. Restart from a validated checkpoint before making further changes.',failure='material_session_halted')
+            return self._halted_result()
         if self._in_transaction:
             return method(self,*args,**kwargs)
         before=self.authoritative_digest()

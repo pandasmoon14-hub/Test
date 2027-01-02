@@ -58,6 +58,8 @@ from astra_runtime.domain.persistent_world_object_displacement import (
 from astra_runtime.domain.persistent_world_logical_time import (
     InvalidPersistentWorldLogicalTimeRequestError,
     restore_persistent_world_logical_time_state,
+    QUALIFIED_WORLD1_PROFILE_ID,
+    QualifiedTemporalEvidence,
     serialize_persistent_world_logical_time_state,
 )
 from astra_runtime.domain.persistent_world_object_lit_state import (
@@ -69,12 +71,15 @@ from astra_runtime.domain.persistent_world_object_open_close import (
 from astra_runtime.domain.persistent_world_object_storage_transfer import (
     PersistentWorldObjectStorageCommitReceipt,
     PersistentWorldObjectStorageRuntimeState,
+    digest_persistent_world_object_storage_runtime_state,
     replay_persistent_world_object_storage,
 )
 from astra_runtime.domain.persistent_world_runtime_composition import (
     PersistentWorldRuntimeComposition,
     compose_persistent_world_storage_state,
     create_persistent_world_runtime_composition_from_storage_state,
+    digest_persistent_world_runtime_composition,
+    _digest_world1_components,
 )
 from astra_runtime.kernel.state_delta import StateDeltaEnvelope
 from astra_runtime.kernel.transaction_preview import TransactionPreview
@@ -84,6 +89,9 @@ COMPONENT_CHECKPOINT_FORMAT_IDENTITY = (
 )
 COMPONENT_CHECKPOINT_FORMAT_VERSION = 1
 WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION = 2
+QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION = 5
+NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION = 6
+NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION = 7
 COMP3_COMPONENT_CHECKPOINT_FORMAT_VERSION = 3
 VSM6_COMPONENT_CHECKPOINT_FORMAT_VERSION = 4
 
@@ -449,19 +457,54 @@ def restore_persistent_world_component_checkpoint(
     )
 
 
+def _validate_inert_qualified_checkpoint(state, storage_state):
+    # Version 5 deliberately admits inert spans only. No grouped owner
+    # boundary transaction or interleaved storage replay is installed here.
+    if state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID:
+        return
+    storage_digest = digest_persistent_world_object_storage_runtime_state(storage_state)
+    for transition in state.committed_transitions:
+        payload = transition.state_delta.payload
+        if payload.get("reached_boundaries") != []:
+            raise PersistentWorldCheckpointEvidenceError(
+                "consequential time requires a grouped semantic-owner transaction"
+            )
+        expected = _digest_world1_components(storage_digest, transition.receipt.pre_state_digest)
+        if payload.get("provider_evidence", {}).get("owner_state_digest") != expected:
+            raise PersistentWorldCheckpointEvidenceError(
+                "qualified time is not bound to the inert WORLD-1 root"
+            )
+
+
 def serialize_persistent_world_world1_checkpoint_payload(state):
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "WORLD-1 checkpoint state must be PersistentWorldRuntimeComposition"
         )
-    payload = serialize_persistent_world_component_checkpoint_payload(
-        compose_persistent_world_storage_state(state)
-    )
+    storage_state = compose_persistent_world_storage_state(state)
+    if not state.native_conditioning and not state.native_competencies:
+        _validate_inert_qualified_checkpoint(state.logical_time_state, storage_state)
+    payload = serialize_persistent_world_component_checkpoint_payload(storage_state)
     payload["components"]["logical_time"] = (
         serialize_persistent_world_logical_time_state(
             state.logical_time_state
         )
     )
+    if state.native_conditioning or state.native_competencies:
+        from astra_runtime.domain.persistent_world_native_conditioning import (
+            serialize_native_conditioning, validate_conditioning_timeline,
+        )
+        try:
+            validate_conditioning_timeline(state.native_conditioning, state.logical_time_state)
+        except ValueError as exc:
+            raise PersistentWorldCheckpointEvidenceError("invalid native conditioning timeline") from exc
+    if state.native_conditioning:
+        payload["components"]["native_conditioning"] = [
+            serialize_native_conditioning(group) for group in state.native_conditioning
+        ]
+    if state.native_competencies:
+        from astra_runtime.domain.persistent_world_native_competency import serialize_native_competency
+        payload["components"]["native_competencies"] = [serialize_native_competency(c) for c in state.native_competencies]
     return payload
 
 
@@ -471,7 +514,11 @@ def build_persistent_world_world1_checkpoint_envelope(
     payload = serialize_persistent_world_world1_checkpoint_payload(state)
     return {
         "format_identity": COMPONENT_CHECKPOINT_FORMAT_IDENTITY,
-        "format_version": WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION,
+        "format_version": (NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION if state.native_competencies
+                           else NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION if state.native_conditioning
+                           else QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION
+                           if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+                           else WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION),
         "campaign_identity": state.movement_state.representation.campaign_id,
         "authoritative_payload": payload,
         "integrity_digest": _sha256_bytes(_canonical_bytes(payload)),
@@ -512,6 +559,10 @@ def restore_persistent_world_world1_checkpoint(
     expected_initial_lit_states,
     expected_initial_representation_digest,
     expected_initial_representation=None,
+    qualified_provider=None,
+    stock_authority=None,
+    conditioning_authority=None,
+    competency_authority=None,
 ):
     path = _checkpoint_path(checkpoint_path)
     expected_campaign_id = _require_record_id(
@@ -521,11 +572,19 @@ def restore_persistent_world_world1_checkpoint(
     payload = _validate_envelope_common(
         envelope=envelope,
         expected_campaign_id=expected_campaign_id,
-        expected_version=WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION,
+        expected_version=(envelope.get("format_version")
+                          if envelope.get("format_version") in (
+                              QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION,
+                              NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION, NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION)
+                          else WORLD1_COMPONENT_CHECKPOINT_FORMAT_VERSION),
     )
     components = _require_exact_dict(
         payload["components"],
-        expected_keys=WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS,
+        expected_keys=(WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS | {"native_competencies"} | ({"native_conditioning"} if "native_conditioning" in payload["components"] else set())
+                       if envelope["format_version"] == NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION
+                       else WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS | {"native_conditioning"}
+                       if envelope["format_version"] == NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION
+                       else WORLD1_COMPONENT_CHECKPOINT_COMPONENT_KEYS),
         name="WORLD-1 checkpoint components",
         error_cls=PersistentWorldCheckpointEvidenceError,
     )
@@ -533,7 +592,7 @@ def restore_persistent_world_world1_checkpoint(
         "components": {
             key: value
             for key, value in components.items()
-            if key != "logical_time"
+            if key not in {"logical_time", "native_conditioning", "native_competencies"}
         }
     }
     storage_state = _restore_persistent_world_object_storage_payload(
@@ -547,17 +606,83 @@ def restore_persistent_world_world1_checkpoint(
         ),
     )
     try:
+        provider = qualified_provider
+        if envelope["format_version"] == QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION:
+            qualify_world = getattr(provider, "qualify_world", None)
+            if not callable(qualify_world):
+                raise InvalidPersistentWorldLogicalTimeRequestError(
+                    "qualified WORLD-1 restore requires a world-root provider"
+                )
+
+            class RootBoundProvider:
+                def qualify(self, *, state, command):
+                    root = create_persistent_world_runtime_composition_from_storage_state(
+                        storage_state, logical_time_state=state
+                    )
+                    evidence = qualify_world(state=root, command=command)
+                    if (not isinstance(evidence, QualifiedTemporalEvidence)
+                            or evidence.owner_state_digest != digest_persistent_world_runtime_composition(root)):
+                        raise InvalidPersistentWorldLogicalTimeRequestError(
+                            "restored provider world root binding mismatch"
+                        )
+                    return evidence
+
+            provider = RootBoundProvider()
         logical_time_state = restore_persistent_world_logical_time_state(
-            components["logical_time"]
+            components["logical_time"], qualified_provider=provider,
+            expected_campaign_id=expected_campaign_id,
         )
+        if envelope["format_version"] == QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION:
+            _validate_inert_qualified_checkpoint(logical_time_state, storage_state)
+        qualified = logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+        if qualified != (envelope["format_version"] in (
+            QUALIFIED_WORLD1_CHECKPOINT_FORMAT_VERSION, NATIVE_CONDITIONING_CHECKPOINT_FORMAT_VERSION, NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION)):
+            raise InvalidPersistentWorldLogicalTimeRequestError("time profile and checkpoint version disagree")
     except InvalidPersistentWorldLogicalTimeRequestError as exc:
         raise PersistentWorldCheckpointEvidenceError(
             "WORLD-1 logical-time checkpoint component is invalid"
         ) from exc
-    return create_persistent_world_runtime_composition_from_storage_state(
-        storage_state,
-        logical_time_state=logical_time_state,
-    )
+    state = create_persistent_world_runtime_composition_from_storage_state(
+        storage_state, logical_time_state=logical_time_state)
+    if "native_conditioning" in components:
+        from astra_runtime.domain.persistent_world_native_b0 import B0SourceBinding
+        from astra_runtime.domain.persistent_world_native_conditioning import (
+            restore_native_conditioning, validate_conditioning_timeline,
+        )
+        from astra_runtime.domain.persistent_world_runtime_composition import (
+            replace_persistent_world_runtime_native_conditioning,
+        )
+        try:
+            raw_groups = components["native_conditioning"]
+            if not isinstance(raw_groups, list) or not raw_groups or stock_authority is None or conditioning_authority is None:
+                raise ValueError("native checkpoint requires bound owner authorities")
+            groups = []
+            for raw in raw_groups:
+                binding = B0SourceBinding(**raw["stock"]["admission"]["binding"])
+                if binding.campaign_id != expected_campaign_id:
+                    raise ValueError("foreign source campaign")
+                groups.append(restore_native_conditioning(raw, binding=binding, clock=logical_time_state,
+                    stock_authority=stock_authority, authority=conditioning_authority))
+            validate_conditioning_timeline(groups, logical_time_state)
+            state = replace_persistent_world_runtime_native_conditioning(state=state, groups=groups)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise PersistentWorldCheckpointEvidenceError("invalid native conditioning checkpoint") from exc
+    if envelope["format_version"] == NATIVE_COMPETENCY_CHECKPOINT_FORMAT_VERSION:
+        from astra_runtime.domain.persistent_world_native_competency import restore_native_competency
+        from astra_runtime.domain.persistent_world_runtime_composition import replace_persistent_world_runtime_native_competencies
+        from astra_runtime.domain.persistent_world_native_conditioning import validate_conditioning_timeline
+        try:
+            if "native_conditioning" not in components:
+                validate_conditioning_timeline((), logical_time_state)
+            raw_competencies = components["native_competencies"]
+            if not isinstance(raw_competencies, list) or not raw_competencies or competency_authority is None:
+                raise ValueError("native competency authority required")
+            competencies = [restore_native_competency(raw, campaign_id=expected_campaign_id,
+                actor_id=raw["actor_id"], authority=competency_authority) for raw in raw_competencies]
+            state = replace_persistent_world_runtime_native_competencies(state=state, competencies=competencies)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise PersistentWorldCheckpointEvidenceError("invalid native competency checkpoint") from exc
+    return state
 def _serialize_object_displacement_transition(transition):
     if not isinstance(
         transition,
@@ -580,6 +705,8 @@ def _serialize_object_displacement_transition(transition):
 
 
 def serialize_persistent_world_comp3_checkpoint_payload(state):
+    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "COMP-3 checkpoint state must be PersistentWorldRuntimeComposition"
@@ -1052,6 +1179,8 @@ def _serialize_actor_object_handoff_transition(transition):
 
 
 def serialize_persistent_world_vsm6_checkpoint_payload(state):
+    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "VSM-6 checkpoint state must be PersistentWorldRuntimeComposition"

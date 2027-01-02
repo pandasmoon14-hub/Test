@@ -9,10 +9,11 @@ import sys
 import uuid
 from pathlib import Path
 from dataclasses import dataclass
-from typing import Callable, TextIO
+from typing import Callable, NoReturn, TextIO
 
 from astra_runtime.domain.persistent_world_local_checkpoint_restore import (
     PersistentWorldCheckpointError,
+    PersistentWorldCheckpointWriteError,
 )
 from astra_runtime.myravant_live_play_evidence import (
     LivePlayEvidenceError,
@@ -42,6 +43,7 @@ class ParsedTerminalCommand:
     failure_class: str | None = None
 
 
+_COMMUNITY_CASES = ("community", "annex", "commission")
 _DEICTIC_TARGETS = frozenset({"it", "that", "this", "them", "these", "those"})
 _TARGET_ARTICLES = frozenset({"a", "an", "the"})
 _DIRECTION_ALIASES = {
@@ -288,6 +290,20 @@ def parse_terminal_command(raw_text: str, *, fixture=None) -> ParsedTerminalComm
     stripped = raw_text.strip()
     if not stripped:
         return ParsedTerminalCommand(action="empty", raw_text=raw_text)
+
+    # A narrow first-person request may use an already supported action.
+    # Questions, quotation, negation and unsupported verbs keep their original
+    # interpretation. This is routing only and grants no world facts.
+    if not any(mark in stripped for mark in ('?', '"', '“', '”', ';')):
+        match = re.match(r"^(?:i want to|i would like to|i'd like to)\s+(.+)$", stripped, re.IGNORECASE)
+        if match:
+            requested = match.group(1)
+            if (not re.search(r"\b(?:not|never|don't|do not|without)\b", requested, re.IGNORECASE)
+                    and not re.match(r"^(?:i want to|i would like to|i'd like to)\s+", requested, re.IGNORECASE)):
+                candidate = parse_terminal_command(requested, fixture=fixture)
+                if candidate.action in {"look", "look_direction", "focused_observation", "inspect", "inspect_self", "move", "move_crawl", "move_to", "pickup", "drop", "open", "close", "light", "extinguish", "wait"}:
+                    return ParsedTerminalCommand(action=candidate.action, argument=candidate.argument,
+                        raw_text=raw_text, failure_class=candidate.failure_class)
 
     parts = _action_tokens(stripped.split())
     if not parts:
@@ -759,6 +775,16 @@ def _write_result(
     return f"{visible}\n" if visible else ""
 
 
+def _close_uncertain_session(output: TextIO) -> NoReturn:
+    output.write(
+        "Action could not be durably acknowledged. "
+        "Session closed to prevent use of uncertain state. "
+        "Restart from a validated checkpoint.\n"
+    )
+    output.flush()
+    raise SystemExit(3)
+
+
 def _write_durable_result(
     output: TextIO,
     application: MyravantPlayApplication,
@@ -773,6 +799,8 @@ def _write_durable_result(
     until the terminal successfully writes the current authoritative snapshot.
     A failed save is fail-closed: no success text, no more commands accepted.
     """
+    if result.failure_class in {"material_checkpoint_write_failed", "material_session_halted"}:
+        _close_uncertain_session(output)
     if result.authoritative_changed:
         generated_path = None
         if application.checkpoint_path is None:
@@ -793,13 +821,8 @@ def _write_durable_result(
             acknowledgement = application.save()
             if not acknowledgement.checkpoint_digest:
                 raise RuntimeError("checkpoint writer returned no durable digest")
-        except Exception as exc:
-            output.write(
-                "Action could not be durably acknowledged. "
-                "Session closed to prevent use of uncertain state.\n"
-            )
-            output.flush()
-            raise SystemExit(3) from exc
+        except Exception:
+            _close_uncertain_session(output)
         if generated_path is not None:
             output.write(f"Recovery checkpoint: {generated_path}\n")
     visible = _write_result(output, result, debug=debug)
@@ -1316,6 +1339,12 @@ def run_terminal(
     ] | None = None,
     resumed: bool = False,
 ) -> int:
+    from astra_runtime.myravant_native import NativeFixture, route_native_request, validate_native_calibration
+
+    # Direct callers can supply an already restored WORLD-1 application.
+    # Reject foreign history before the arrival view or a session-only save.
+    if isinstance(application.fixture, NativeFixture):
+        validate_native_calibration(application)
     intentions = IntentSession(application)
     output_stream.write("Myravant\n\n")
     arrival = application.look()
@@ -1324,7 +1353,9 @@ def run_terminal(
     signs = intentions.context.route_labels()
     if signs:
         output_stream.write(signs + "\n")
-    if resumed:
+    if resumed and isinstance(application.fixture, NativeFixture):
+        output_stream.write("Calibration room restored. Checks have no saved actions or observations.\n")
+    elif resumed:
         output_stream.write("Recorded sightings, exchanges and traveled routes can still be used. Earlier input clarifications have expired. Restate an unfinished goal and its limits to continue from recorded progress.\n")
 
     while True:
@@ -1352,6 +1383,16 @@ def run_terminal(
                 error_stream=evidence_error_stream,
             )
             return 0
+        if isinstance(application.fixture, NativeFixture) and parsed.action != "save":
+            if parsed.action == "help":
+                output_stream.write(application.fixture.locality_help + "\n")
+                continue
+            action, argument, result = route_native_request(application, raw)
+            parsed = ParsedTerminalCommand(action=action, argument=argument, raw_text=raw)
+            visible = _write_durable_result(output_stream, application, result, debug=debug)
+            _record_result(evidence_recorder, parsed=parsed, visible_output=visible,
+                           result=result, error_stream=evidence_error_stream)
+            continue
         if parsed.action == "help":
             if parsed.argument in {"travel", "movement", "input"}:
                 output_stream.write("Use a destination on a sign or a route you know. Try \"Take me back to where I saw the brush\" or \"Where is the brush now?\" You can name a visible tool or answer a question with the missing detail.\n")
@@ -1475,6 +1516,8 @@ def run_terminal(
         if parsed.action == "save":
             try:
                 result = application.save()
+            except (OSError, PersistentWorldCheckpointWriteError):
+                _close_uncertain_session(output_stream)
             except CheckpointPathRequiredError as exc:
                 visible = f"Save unavailable: {exc}\n"
                 output_stream.write(visible)
@@ -1577,9 +1620,11 @@ def build_argument_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
-        "--locality", choices=("development", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
+        "--locality", choices=("development", "native", "tarrow", "tarrow-depth", "tarrow-material", "tarrow-water", "tarrow-time", "tarrow-actors", "tarrow-service", "tarrow-surface-water", "tarrow-structures", "tarrow-activities", "tarrow-shared", "tarrow-investigation", "tarrow-transformation", "generated-worksite"), default="development",
         help="Select a qualified locality; saved campaigns are not converted.",
     )
+    parser.add_argument("--native-player", choices=("Ilen", "Senn"))
+    parser.add_argument("--native-seed", type=int, help="Generate a development pairing. Odd seeds swap roles.")
     parser.add_argument(
         "--development-body", choices=tuple(DEVELOPMENT_BODIES),
         help="Choose a noncanonical development body. Repeat this choice on --load.",
@@ -1601,7 +1646,7 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Select ordered opt-in surface-water actor profile variation.",
     )
     parser.add_argument(
-        "--activity-case", choices=("standard", "contended", "reference"), default="standard",
+        "--activity-case", choices=("standard", "contended", "reference", "independent", "independent-disrupted"), default="standard",
         help="Select declared local actor activity variation.",
     )
     parser.add_argument(
@@ -1609,8 +1654,8 @@ def build_argument_parser() -> argparse.ArgumentParser:
         help="Select a different declared structural corridor profile, not a ruleset or generated canon.",
     )
     parser.add_argument(
-        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES), default="access",
-        help="Select one admitted noncanonical generated worksite pressure family.",
+        "--generated-case", choices=("access", "resources", "evidence", *SITUATED_CASES, *_COMMUNITY_CASES),
+        default="access", help="The commission uses two annexes and one shared brush (--generated-scale 2).",
     )
     parser.add_argument(
         "--generated-seed", type=int, default=0,
@@ -1620,6 +1665,10 @@ def build_argument_parser() -> argparse.ArgumentParser:
         "--generated-scale", type=int, choices=(0, 1, 2, 3), default=0,
         help="Connected annex count (0 uses the core worksite; 1–3 add rooms on the same clock).",
     )
+    parser.add_argument("--annex-exposed", action="store_true",
+                        help="Expose the first annex to drying in annex or commission play.")
+    parser.add_argument("--annex-local-brush", action="store_true",
+                        help="Place the brush locally in annex play. The commission fixes its starting place.")
     parser.add_argument(
         "--transformation-case", choices=("standard", "split-spare", *PASSAGE_WORK_CASES), default="standard",
         help="Select a version-bound transformation resource arrangement or passage worksite.",
@@ -1652,8 +1701,38 @@ def build_argument_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _trace_aliases_checkpoint(trace: Path, checkpoint: Path) -> bool:
+    # Check the future filename (including a dangling symlink) as well as
+    # existing file identity. Different names can be hard links to one save.
+    if trace.resolve() == checkpoint.resolve():
+        return True
+    try:
+        return trace.samefile(checkpoint)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_argument_parser().parse_args(argv)
+
+    # A separate save destination must not unprotect the restore source.
+    # Some profiles write their first checkpoint while preparing the session.
+    protected_paths = tuple(path for path in (args.load, args.checkpoint) if path is not None)
+    try:
+        if any(path.exists() and not path.is_file() for path in protected_paths):
+            sys.stderr.write("Checkpoint paths must identify files.\n")
+            return 2
+    except OSError:
+        sys.stderr.write("Unable to check checkpoint files.\n")
+        return 2
+    if args.trace is not None:
+        try:
+            if any(_trace_aliases_checkpoint(args.trace, path) for path in protected_paths):
+                sys.stderr.write("Trace path and checkpoint path must be different files.\n")
+                return 2
+        except (OSError, RuntimeError):
+            sys.stderr.write("Unable to verify separate trace and checkpoint paths.\n")
+            return 2
 
     # The installed command and `python -m` share the latest playable lane.
     # Keep imports here to avoid a circular dependency with VSM terminal modules.
@@ -1680,6 +1759,19 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": create_development_embodiment_fixture(
             args.development_body, args.development_course or "orchard",
         )}
+    if args.locality == "native":
+        from astra_runtime.myravant_native import create_native_fixture, validate_native_calibration
+        if args.load is None and checkpoint_path is not None and checkpoint_path.exists():
+            sys.stderr.write("That checkpoint already exists. Use --load to continue it.\n")
+            return 2
+        if args.native_seed is not None and not 0 <= args.native_seed < 2**32:
+            sys.stderr.write("Use an unsigned 32-bit seed.\n")
+            return 2
+        application_type = MyravantPlayApplication
+        locality_args = {"fixture": create_native_fixture(args.native_player or "Ilen", args.native_seed)}
+    elif args.native_player or args.native_seed is not None:
+        sys.stderr.write("Native profiles require --locality native.\n")
+        return 2
     if args.locality in {"tarrow", "tarrow-depth", "tarrow-material"}:
         from astra_runtime.myravant_tarrow import create_tarrow_fixture, execute_tarrow_request
         application_type = MyravantPlayApplication
@@ -1745,6 +1837,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.activity_case == "reference":
             sys.stderr.write("Reference activity requires --locality tarrow-activities.\n")
             return 2
+        if args.activity_case in {"independent", "independent-disrupted"}:
+            sys.stderr.write("Independent activity requires --locality tarrow-activities.\n")
+            return 2
         from astra_runtime.myravant_shared_campaign_application import (
             SharedCampaignApplication, execute_shared_campaign_request,
         )
@@ -1769,7 +1864,45 @@ def main(argv: list[str] | None = None) -> int:
         locality_args = {"fixture": create_investigation_fixture(args.investigation_case)}
         execute_bounded_terminal_request = execute_investigation_request
 
-    if args.locality == "generated-worksite":
+    community = args.locality == "generated-worksite" and args.generated_case in _COMMUNITY_CASES
+    if args.annex_exposed and (not community or args.generated_case == "community"):
+        sys.stderr.write("Exposure requires an annex or commission worksite.\n")
+        return 2
+    if args.annex_local_brush and (not community or args.generated_case != "annex"):
+        sys.stderr.write("The local brush option requires an annex worksite.\n")
+        return 2
+    if community:
+        from astra_runtime.myravant_generated_community import (
+            GeneratedCommunityApplication, create_generated_community, route_request,
+        )
+        from astra_runtime.myravant_generated_annex import (
+            GeneratedAnnexApplication, create_generated_annex,
+        )
+        if args.generated_case == "commission" and args.generated_scale != 2:
+            sys.stderr.write("The two-annex commission requires --generated-scale 2.\n")
+            return 2
+        if not (0 <= args.generated_seed <= 65535 and args.generated_scale in (1, 2, 3)):
+            sys.stderr.write("Choose a seed from 0 to 65535 and a scale from 1 to 3.\n")
+            return 2
+        try:
+            if args.generated_case == "commission":
+                from astra_runtime.myravant_generated_commission import create_generated_commission
+                fixture = create_generated_commission(seed=args.generated_seed, exposed=args.annex_exposed)
+                application_type = GeneratedAnnexApplication
+            elif args.generated_case == "annex":
+                fixture = create_generated_annex(seed=args.generated_seed, scale=args.generated_scale,
+                    exposed=args.annex_exposed, local_brush=args.annex_local_brush)
+                application_type = GeneratedAnnexApplication
+            else:
+                fixture = create_generated_community(seed=args.generated_seed, scale=args.generated_scale)
+                application_type = GeneratedCommunityApplication
+        except ValueError as exc:
+            sys.stderr.write(f"Unable to admit generated worksite: {exc}\n")
+            return 2
+        locality_args = {"fixture": fixture}
+        execute_bounded_terminal_request = route_request
+
+    elif args.locality == "generated-worksite":
         from astra_runtime.myravant_generated_locality import (
             LocalityRecipe, SITUATED_CASES, create_generated_locality_fixture,
         )
@@ -1821,22 +1954,17 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("Generated construction inputs require --locality generated-worksite.\n")
         return 2
 
+    if (args.locality == "generated-worksite" and args.load is None
+            and args.checkpoint is not None and args.checkpoint.exists()):
+        sys.stderr.write("That checkpoint already exists. Use --load to continue it.\n")
+        return 2
+
     if args.locality == "generated-worksite" and args.load is None and args.checkpoint is None:
         sys.stderr.write("A new generated worksite requires --checkpoint; restore with --load.\n")
         return 2
 
     if args.locality != "tarrow-transformation" and args.transformation_case != "standard":
         sys.stderr.write("A transformation case requires --locality tarrow-transformation.\n")
-        return 2
-
-    if (
-        args.trace is not None
-        and checkpoint_path is not None
-        and args.trace.resolve() == checkpoint_path.resolve()
-    ):
-        sys.stderr.write(
-            "Trace path and checkpoint path must be different files.\n"
-        )
         return 2
 
     # Noncanonical case preparation is a deliberate fresh-start choice, never
@@ -1859,6 +1987,11 @@ def main(argv: list[str] | None = None) -> int:
             application, _preparation_receipts = build_investigation_case(
                 args.investigation_case, checkpoint_path
             )
+        elif community and args.load is None:
+            application = application_type.new(checkpoint_path=checkpoint_path, **locality_args)
+            saved = application.save()
+            if saved.failure_class:
+                raise ValueError(saved.message)
         elif args.locality == "generated-worksite" and args.load is None:
             from astra_runtime.myravant_generated_locality import build_generated_locality
             application, _generation_receipts = build_generated_locality(
@@ -1867,13 +2000,15 @@ def main(argv: list[str] | None = None) -> int:
             application = application_type.restore(
                 checkpoint_path=args.load, **locality_args
             )
+            if args.locality == "native":
+                validate_native_calibration(application)
             if checkpoint_path is not None:
                 application.checkpoint_path = checkpoint_path
         else:
             application = application_type.new(
                 checkpoint_path=checkpoint_path, **locality_args
             )
-    except (PersistentWorldCheckpointError, ValueError) as exc:
+    except (OSError, PersistentWorldCheckpointError, ValueError) as exc:
         # Preserve the long-standing restore failure contract for every older
         # locality; the new explicit preparation branch has its own label.
         if args.prepare_investigation:
@@ -1882,7 +2017,9 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"Unable to restore checkpoint: {exc}\n")
         return 2
 
-    if args.locality == "generated-worksite" and args.load is None:
+    if community and args.load is None:
+        sys.stdout.write("Generated noncanonical community. Inspect local work and resources.\n")
+    elif args.locality == "generated-worksite" and args.load is None:
         if generated_recipe.case in SITUATED_CASES:
             sys.stdout.write("Generated noncanonical worksite. Inspect worksite for local methods.\n")
         else:
@@ -1901,6 +2038,14 @@ def main(argv: list[str] | None = None) -> int:
     recorder = None
 
     if args.trace is not None:
+        def current_save_paths() -> tuple[Path, ...]:
+            # A session without --checkpoint can acquire a recovery file
+            # after the trace header, on its first committed action.
+            current = application.checkpoint_path
+            if current is None or current in protected_paths:
+                return protected_paths
+            return (*protected_paths, Path(current))
+
         try:
             header = build_live_play_session_header(
                 campaign_id=application.fixture.campaign_id,
@@ -1914,6 +2059,7 @@ def main(argv: list[str] | None = None) -> int:
             recorder = LivePlayEvidenceRecorder(
                 trace_path=args.trace,
                 header=header,
+                protected_paths=current_save_paths,
             )
         except LivePlayEvidenceError as exc:
             sys.stderr.write(f"Trace evidence unavailable: {exc}\n")

@@ -12,8 +12,10 @@ import json
 from dataclasses import dataclass, field
 from typing import Sequence
 
+from astra_runtime.domain.persistent_world_native_conditioning import NativeConditioningState
 from astra_runtime.domain.persistent_world_logical_time import (
     PersistentWorldLogicalTimeState,
+    QUALIFIED_WORLD1_PROFILE_ID,
     create_persistent_world_logical_time_state,
     digest_persistent_world_logical_time_state,
 )
@@ -72,6 +74,8 @@ class PersistentWorldRuntimeComposition:
     committed_actor_object_handoff_transitions: tuple[
         PersistentWorldActorObjectHandoffCommittedTransition, ...
     ] = ()
+    native_conditioning: tuple[NativeConditioningState, ...] = ()
+    native_competencies: tuple = ()
     logical_time_state: PersistentWorldLogicalTimeState = field(
         default_factory=create_persistent_world_logical_time_state
     )
@@ -115,6 +119,63 @@ class PersistentWorldRuntimeComposition:
             raise TypeError(
                 "logical_time_state must be PersistentWorldLogicalTimeState"
             )
+
+        if (self.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+            and self.logical_time_state.campaign_id != self.movement_state.representation.campaign_id):
+            raise ValueError("qualified time belongs to another campaign")
+
+        groups = tuple(self.native_conditioning)
+        object.__setattr__(self, "native_conditioning", groups)
+        sources, sessions, commands, active_actors, attempts = set(), set(), set(), set(), set()
+        admissions = set()
+        actors = {e.entity_id for e in self.movement_state.representation.entities
+                  if e.classification == "character_or_creature"}
+        for group in groups:
+            if not isinstance(group, NativeConditioningState):
+                raise TypeError("native conditioning must contain owner state")
+            binding = group.stock.admission.binding
+            if (self.logical_time_state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID
+                or binding.campaign_id != self.logical_time_state.campaign_id):
+                raise ValueError("conditioning requires the matching qualified campaign")
+            if binding.actor_id not in actors:
+                raise ValueError("conditioning actor is not an admitted world actor")
+            key = binding.source_id
+            if key in sources:
+                raise ValueError("duplicate B0 source owner")
+            sources.add(key)
+            admission = group.stock.admission.receipt_id
+            if admission in admissions:
+                raise ValueError("duplicate B0 source admission receipt")
+            admissions.add(admission)
+            for session in group.sessions:
+                if session.session_id in sessions:
+                    raise ValueError("duplicate conditioning session")
+                sessions.add(session.session_id)
+                if session.attempt_id in attempts:
+                    raise ValueError("duplicate conditioning attempt")
+                attempts.add(session.attempt_id)
+                if session.status in ("active", "paused"):
+                    if binding.actor_id in active_actors:
+                        raise ValueError("learner already has a viable session")
+                    active_actors.add(binding.actor_id)
+            for transition in group.transitions:
+                if transition.event.command_id in commands:
+                    raise ValueError("duplicate conditioning command")
+                commands.add(transition.event.command_id)
+
+        from astra_runtime.domain.persistent_world_native_competency import NativeCompetencyState
+        competencies = tuple(self.native_competencies)
+        object.__setattr__(self, "native_competencies", competencies)
+        seen = set()
+        for item in competencies:
+            if not isinstance(item, NativeCompetencyState) or item.receipt is None:
+                raise ValueError("committed native competency required")
+            if (self.logical_time_state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID
+                or item.campaign_id != self.logical_time_state.campaign_id or item.actor_id not in actors):
+                raise ValueError("foreign native competency actor or campaign")
+            if item.actor_id in seen:
+                raise ValueError("duplicate native competency actor")
+            seen.add(item.actor_id)
 
         storage_state = _compose_storage_state_unchecked(self)
         object.__setattr__(
@@ -362,19 +423,25 @@ def compose_persistent_world_actor_object_handoff_state(state):
 def digest_persistent_world_runtime_composition(state) -> str:
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise TypeError("state must be PersistentWorldRuntimeComposition")
+    return _digest_world1_components(
+        digest_persistent_world_object_storage_runtime_state(
+            _compose_storage_state_unchecked(state)
+        ),
+        digest_persistent_world_logical_time_state(state.logical_time_state),
+        state.native_conditioning, state.native_competencies,
+    )
+
+
+def _digest_world1_components(storage_digest, time_digest, native_conditioning=(), native_competencies=()):
     material = {
         "state_family": "persistent_world_runtime_composition_world1",
-        "storage_world_state_digest": (
-            digest_persistent_world_object_storage_runtime_state(
-                _compose_storage_state_unchecked(state)
-            )
-        ),
-        "logical_time_state_digest": (
-            digest_persistent_world_logical_time_state(
-                state.logical_time_state
-            )
-        ),
+        "storage_world_state_digest": storage_digest,
+        "logical_time_state_digest": time_digest,
     }
+    if native_conditioning:
+        material["native_conditioning"] = [g.digest() for g in native_conditioning]
+    if native_competencies:
+        material["native_competencies"] = [g.digest() for g in native_competencies]
     canonical = json.dumps(
         material,
         sort_keys=True,
@@ -405,6 +472,8 @@ def _copy(state, **changes):
             state.committed_actor_object_handoff_transitions
         ),
         "logical_time_state": state.logical_time_state,
+        "native_conditioning": state.native_conditioning,
+        "native_competencies": state.native_competencies,
     }
     values.update(changes)
     return PersistentWorldRuntimeComposition(**values)
@@ -567,3 +636,11 @@ def replace_persistent_world_runtime_logical_time_state(
     *, state, logical_time_state
 ):
     return _copy(state, logical_time_state=logical_time_state)
+
+
+def replace_persistent_world_runtime_native_conditioning(*, state, groups):
+    return _copy(state, native_conditioning=tuple(groups))
+
+
+def replace_persistent_world_runtime_native_competencies(*, state, competencies):
+    return _copy(state, native_competencies=tuple(competencies))
