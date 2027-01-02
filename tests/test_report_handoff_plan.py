@@ -1,6 +1,8 @@
 from __future__ import annotations
-import json, subprocess, sys
+import json
 from pathlib import Path
+
+from tests.helpers import run_repo_python
 
 
 def _write_json(path: Path, obj):
@@ -23,7 +25,7 @@ def test_report_outputs_and_counts(tmp_path: Path):
     _write_json(root/'p2'/'packet_validation_report.json',{"packet_id":"p2","valid":False,"errors":["bad"],"warnings":[],"counts":{"queue_records_by_queue":{"map_diagram_queue":2,"repair_queue":1,"statblock_queue":1}}})
 
     out=tmp_path/'out'
-    subprocess.run([sys.executable,'scripts/handoff/report_handoff_plan.py','--plan-file',str(planf),'--packet-root',str(root),'--output-dir',str(out)],check=True)
+    run_repo_python('scripts/handoff/report_handoff_plan.py','--plan-file',str(planf),'--packet-root',str(root),'--output-dir',str(out),check=True)
     assert (out/'handoff_plan_review_report.json').exists()
     assert (out/'handoff_plan_review_report.md').exists()
     assert (out/'packet_review_table.csv').exists()
@@ -42,6 +44,6 @@ def test_bom_plan_and_missing_batch_summary(tmp_path: Path):
     planf=tmp_path/'plan_bom.json'; planf.write_text(json.dumps(plan),encoding='utf-8-sig')
     root=tmp_path/'packets'; root.mkdir(); (root/'p1').mkdir()
     out=tmp_path/'out'
-    subprocess.run([sys.executable,'scripts/handoff/report_handoff_plan.py','--plan-file',str(planf),'--packet-root',str(root),'--output-dir',str(out)],check=True)
+    run_repo_python('scripts/handoff/report_handoff_plan.py','--plan-file',str(planf),'--packet-root',str(root),'--output-dir',str(out),check=True)
     rep=json.loads((out/'handoff_plan_review_report.json').read_text())
     assert 'missing_batch_validation_summary' in rep['warnings']

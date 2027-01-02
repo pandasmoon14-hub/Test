@@ -1,27 +1,24 @@
 from __future__ import annotations
-import json, subprocess, sys
+import json
 from pathlib import Path
 import pytest
+
+from tests.handoff_helpers import make_book_dir, write_jsonl
+from tests.helpers import run_repo_python
 
 pytest.importorskip('jsonschema')
 
 
-def _write_jsonl(path: Path, rows):
-    path.write_text("\n".join(json.dumps(r) for r in rows)+"\n", encoding='utf-8')
-
-
 def _mk_book(root: Path, name: str):
-    d=root/name; d.mkdir(parents=True)
+    d = make_book_dir(root, name)
     (d/'x.md').write_text("<!-- PAGE:1 -->\nText\n<!-- PAGE:2 -->\n|d6|\n", encoding='utf-8')
-    _write_jsonl(d/'x.page_truth.jsonl',[{"book_id":name,"page":1,"page_status":"ok","reason_code":"native_text_extracted"},{"book_id":name,"page":2,"page_status":"ok","reason_code":"native_text_extracted"}])
-    (d/'strict_audit.json').write_text(json.dumps({"strict_audit_status":"pass"}),encoding='utf-8')
-    (d/'astra_handoff_manifest.json').write_text(json.dumps({"book_id":name,"source_filename":"x.pdf","source_sha256":"abc","extraction_version":"v13"}),encoding='utf-8')
+    write_jsonl(d/'x.page_truth.jsonl',[{"book_id":name,"page":1,"page_status":"ok","reason_code":"native_text_extracted"},{"book_id":name,"page":2,"page_status":"ok","reason_code":"native_text_extracted"}])
 
 
 def _run(plan: Path, out: Path, strict=True):
-    cmd=[sys.executable,'scripts/handoff/build_handoff_packet_batch.py','--plan-file',str(plan),'--output-root',str(out)]
+    cmd=['scripts/handoff/build_handoff_packet_batch.py','--plan-file',str(plan),'--output-root',str(out)]
     if strict: cmd.append('--strict')
-    return subprocess.run(cmd,capture_output=True,text=True)
+    return run_repo_python(*cmd,capture_output=True,text=True)
 
 
 def test_batch_builder_two_valid(tmp_path: Path):
