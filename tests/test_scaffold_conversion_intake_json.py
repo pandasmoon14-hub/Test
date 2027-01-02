@@ -1,11 +1,11 @@
 from __future__ import annotations
 import importlib.util
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
+
+from tests.helpers import ROOT, run_repo_python
 
 jsonschema = pytest.importorskip('jsonschema')
 
@@ -20,7 +20,7 @@ _sjs = None
 def _get_sjs():
     global _sjs
     if _sjs is None:
-        mod_path = Path(__file__).resolve().parent.parent / 'scripts' / 'handoff' / 'scaffold_conversion_intake_json.py'
+        mod_path = ROOT / 'scripts' / 'handoff' / 'scaffold_conversion_intake_json.py'
         spec = importlib.util.spec_from_file_location('scaffold_conversion_intake_json', mod_path)
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
@@ -45,10 +45,10 @@ def _init_run(tmp_path: Path):
     planf = tmp_path / 'plan.json'
     planf.write_text(json.dumps(plan), encoding='utf-8')
     run = tmp_path / 'run'
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/init_conversion_intake_run.py',
-         '--packet-root', str(pr), '--selected-plan', str(planf),
-         '--output-run-dir', str(run), '--run-id', 'r1'],
+    run_repo_python(
+        'scripts/handoff/init_conversion_intake_run.py',
+        '--packet-root', str(pr), '--selected-plan', str(planf),
+        '--output-run-dir', str(run), '--run-id', 'r1',
         check=True,
     )
     return run
@@ -87,9 +87,9 @@ notes
 ## Confidence and Reviewer Notes
 confidence: 0.77
 """, encoding='utf-8')
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1', '--status', 'drafted'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1', '--status', 'drafted',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -99,7 +99,7 @@ confidence: 0.77
         "direct Astra mapping", "normalized Astra mapping", "source-local retained construct",
         "quarantined construct pending later doctrine", "escalated doctrine problem",
     ]
-    schema = json.loads(Path('schemas/handoff/conversion_intake_result.schema.json').read_text())
+    schema = json.loads((ROOT / 'schemas/handoff/conversion_intake_result.schema.json').read_text())
     jsonschema.validate(obj, schema)
 
 
@@ -107,9 +107,9 @@ def test_unknown_outcome_fallback_and_default_confidence(tmp_path: Path):
     run = _init_run(tmp_path)
     md = run / 'results/pkt1_conversion_result.md'
     md.write_text("## Astra Mapping Ledger\n| A | weird outcome |\n", encoding='utf-8')
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -120,15 +120,15 @@ def test_unknown_outcome_fallback_and_default_confidence(tmp_path: Path):
 def test_missing_markdown_or_packet_fails(tmp_path: Path):
     run = _init_run(tmp_path)
     (run / 'results/pkt1_conversion_result.md').unlink()
-    r = subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    r = run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         capture_output=True, text=True,
     )
     assert r.returncode != 0
-    r2 = subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'missing'],
+    r2 = run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'missing',
         capture_output=True, text=True,
     )
     assert r2.returncode != 0
@@ -296,9 +296,9 @@ def test_scaffold_inventory_and_mapping_lossless_fields_survive(tmp_path: Path):
 |---|---|---|---|
 | Fate Points | normalized_astra_mapping | points | keep donor traceability |
 """, encoding='utf-8')
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text(encoding='utf-8'))
@@ -385,9 +385,9 @@ def test_scaffold_source_local_retentions_non_empty(tmp_path: Path):
         "- Conflict framing step\n",
         encoding='utf-8',
     )
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -405,9 +405,9 @@ def test_scaffold_rejected_imports_non_empty(tmp_path: Path):
         "- Skill list as-is\n",
         encoding='utf-8',
     )
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -423,9 +423,9 @@ def test_scaffold_canon_notes_non_empty_no_promotion(tmp_path: Path):
         "Aspect framing may be candidate only after review.\n",
         encoding='utf-8',
     )
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -444,9 +444,9 @@ def test_scaffold_multiple_confidence_labels_average(tmp_path: Path):
         "confidence: medium\n",
         encoding='utf-8',
     )
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -460,9 +460,9 @@ def test_scaffold_fallback_no_table(tmp_path: Path):
         "## Astra Mapping Ledger\nSee conversion memo for details.\n",
         encoding='utf-8',
     )
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -481,9 +481,9 @@ def test_scaffold_donor_inventory_lettered_list(tmp_path: Path):
         "## Astra Mapping Ledger\n",
         encoding='utf-8',
     )
-    subprocess.run(
-        [sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py',
-         '--run-dir', str(run), '--packet-id', 'pkt1'],
+    run_repo_python(
+        'scripts/handoff/scaffold_conversion_intake_json.py',
+        '--run-dir', str(run), '--packet-id', 'pkt1',
         check=True,
     )
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
@@ -529,7 +529,7 @@ A. Thing A
 | Thing A | direct Astra mapping |
 ## Confidence and Reviewer Notes
 """, encoding='utf-8')
-    subprocess.run([sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py', '--run-dir', str(run), '--packet-id', 'pkt1'], check=True)
+    run_repo_python('scripts/handoff/scaffold_conversion_intake_json.py', '--run-dir', str(run), '--packet-id', 'pkt1', check=True)
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
     assert 'inventory_not_in_mapping:Thing B' in obj['conversion_notes']
 
@@ -556,7 +556,7 @@ def test_mapping_row_lossless_fields_schema_valid(tmp_path: Path):
 ## Confidence and Reviewer Notes
 confidence: 0.7
 """, encoding='utf-8')
-    subprocess.run([sys.executable, 'scripts/handoff/scaffold_conversion_intake_json.py', '--run-dir', str(run), '--packet-id', 'pkt1'], check=True)
+    run_repo_python('scripts/handoff/scaffold_conversion_intake_json.py', '--run-dir', str(run), '--packet-id', 'pkt1', check=True)
     obj = json.loads((run / 'results/pkt1_conversion_result.json').read_text())
     row = obj['mapping_ledger'][0]
     assert 'raw_markdown_row' in row

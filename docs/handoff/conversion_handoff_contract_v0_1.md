@@ -41,9 +41,15 @@ A packet is a provenance-preserving exchange artifact that guarantees lawful dis
     doctrine_escalation_queue.jsonl
     source_local_retention_queue.jsonl
     canon_candidate_queue.jsonl
+  sidecars/
+    tables/
+    maps/
+    statblocks/
+    images/
 ```
 
 Notes:
+- Create the `sidecars/` directory and all four subdirectories even when they are empty. For flagged tables, maps and stat blocks, the validator checks for a matching sidecar, a qualifying queue declared on the unit, or a queue record that covers it.
 - `pages/page_truth.jsonl`, `units/content_units.jsonl`, and conversion-stage output files are **not** required as nested packet-root paths in this contract version.
 - Conversion/intake outputs (for example conversion result bundles and mapping ledgers) are downstream conversion-stage artifacts unless a later contract explicitly embeds them into packet roots.
 
