@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from tests.helpers import ROOT, read_utf8, registry_records_by_id
@@ -24,8 +26,26 @@ def test_a14_required_sections_present():
         assert heading in text
 
 
+def _without_fenced_examples(text):
+    # Markdown fences can contain both apparent list entries and group
+    # headings. Neither belongs to a required grammar group.
+    fence = None
+    lines = []
+    for line in text.splitlines():
+        marker = re.match(r" {0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence is not None:
+            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
+                    and not marker[2].strip()):
+                fence = None
+        elif marker and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence = marker[1]
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def _grammar_terms(text, group):
-    section = text.partition("## 2. What this file owns")[2].partition("## 3.")[0]
+    section = _without_fenced_examples(text).partition("## 2. What this file owns")[2].partition("## 3.")[0]
     lines = section.splitlines()
     heading = f"Required {group} grammar group (exact, complete set):"
     starts = [i for i, line in enumerate(lines) if line.strip() == heading]
@@ -68,6 +88,32 @@ def test_a14_only_sibling_entries_count_across_prose(group, term):
     assert _grammar_terms(annotated, group) == original
     extra = text.replace("\n\nSecondary ", note + "- unexpected entry.\n\nSecondary ")
     assert _grammar_terms(extra, group) == original + ["unexpected entry"]
+
+
+@pytest.mark.parametrize("fence", ["```", "~~~", "````", "~~~~"])
+@pytest.mark.parametrize("group, term", [
+    ("travel scale", "travel scale construct"),
+    ("route and transition", "path construct"),
+    ("exploration and site", "discovery claim"),
+])
+def test_a14_fenced_examples_do_not_count_as_grammar(group, term, fence):
+    text = read_utf8(A14_PATH)
+    entry = f"- {term};"
+    original = _grammar_terms(text, group)
+    assert original.count(term) == 1
+    example = f"\n{fence}markdown\n{entry}\n{fence}\n"
+    replaced = text.replace(entry, example, 1)
+    assert term not in _grammar_terms(replaced, group)
+    annotated = text.replace(entry, example + entry, 1)
+    assert _grammar_terms(annotated, group) == original
+    distracting = (
+        f"\n{fence}markdown\n"
+        f"Required {group} grammar group (exact, complete set):\n"
+        "## 3. What this file must not own\n"
+        "- unexpected entry.\n"
+        f"{fence}\n"
+    )
+    assert _grammar_terms(text.replace(entry, distracting + entry, 1), group) == original
 
 
 def test_a14_required_travel_scale_grammar_terms_present():
