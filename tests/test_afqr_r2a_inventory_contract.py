@@ -5042,3 +5042,30 @@ def _r2a7_successor_manifest_pair():
         )
     )
     return historical, current
+
+
+# Preserve the entire historical test prefix. Reuse only immutable bytes
+# within this module. histload still decodes a fresh object for every reader.
+from functools import lru_cache as _lru_cache
+
+_uncached_git_blob = git_blob
+_pinned_git_blob = _lru_cache(maxsize=32)(_uncached_git_blob)
+
+
+def git_blob(ref, value):
+    if re.fullmatch(r"[0-9a-f]{40}", ref):
+        return _pinned_git_blob(ref, repo_git_path(value))
+    return _uncached_git_blob(ref, value)
+
+
+def test_pinned_manifest_reads_preserve_isolation(monkeypatch):
+    _pinned_git_blob.cache_clear()
+    first = histload(PARTITIONS)
+    first.clear()
+    assert histload(PARTITIONS)["ownership_rules"]
+    assert _pinned_git_blob.cache_info().hits == 1
+    reads = []
+    monkeypatch.setitem(globals(), "_uncached_git_blob", lambda ref, path: reads.append(ref))
+    git_blob("HEAD", PARTITIONS)
+    git_blob("HEAD", PARTITIONS)
+    assert reads == ["HEAD", "HEAD"]

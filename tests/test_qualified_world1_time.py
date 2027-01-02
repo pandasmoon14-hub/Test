@@ -184,9 +184,21 @@ def test_world1_checkpoint_version_and_campaign_binding(tmp_path):
     app = MyravantPlayApplication.new()
     fixture = app.fixture
     origin = create_qualified_world1_time(campaign_id=fixture.campaign_id)
-    _, result = advance(origin, command(), TestProvider())
+    from astra_runtime.domain.persistent_world_world_advancement import advance_qualified_world1_time
+    from astra_runtime.domain.persistent_world_runtime_composition import digest_persistent_world_runtime_composition
+    class WorldProvider(TestProvider):
+        def qualify_world(self, *, state, command):
+            return replace(self.qualify(state=state.logical_time_state, command=command),
+                           owner_state_digest=digest_persistent_world_runtime_composition(state))
     root = replace_persistent_world_runtime_logical_time_state(
-        state=app.runtime_state, logical_time_state=result.state)
+        state=app.runtime_state, logical_time_state=origin)
+    provider = WorldProvider()
+    result = advance_qualified_world1_time(state=root, command=command(),
+        expected_time_digest=digest(origin), provider=provider)
+    root = result.state
+    # A second prefix ensures restore binds the actual prior time AND storage.
+    root = advance_qualified_world1_time(state=root, command=command("second"),
+        expected_time_digest=digest(root.logical_time_state), provider=provider).state
     path = tmp_path / "qualified.json"
     write_persistent_world_world1_checkpoint(state=root, checkpoint_path=path,
         qualification_evidence=fixture.checkpoint_qualification)
@@ -198,7 +210,9 @@ def test_world1_checkpoint_version_and_campaign_binding(tmp_path):
         expected_initial_representation=fixture.initial_state.representation)
     with pytest.raises(PersistentWorldCheckpointEvidenceError):
         restore_persistent_world_world1_checkpoint(**args)
-    restored = restore_persistent_world_world1_checkpoint(**args, qualified_provider=TestProvider())
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        restore_persistent_world_world1_checkpoint(**args, qualified_provider=TestProvider())
+    restored = restore_persistent_world_world1_checkpoint(**args, qualified_provider=provider)
     from astra_runtime.domain.persistent_world_runtime_composition import digest_persistent_world_runtime_composition
     assert digest_persistent_world_runtime_composition(restored) == digest_persistent_world_runtime_composition(root)
     assert restored.logical_time_state == root.logical_time_state
@@ -243,3 +257,79 @@ def test_world_advancement_requires_bound_inventory_and_refuses_ungrouped_effect
         advance_qualified_world1_time(state=root, command=cmd,
             expected_time_digest=digest(root.logical_time_state),
             provider=WorldTestProvider(TestProvider((bound,))))
+
+
+@pytest.mark.parametrize("reached", [False, True])
+def test_unqualified_world_root_cannot_be_saved(tmp_path, reached):
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_logical_time_state,
+        digest_persistent_world_runtime_composition,
+    )
+    from astra_runtime.domain.persistent_world_component_checkpoint import write_persistent_world_world1_checkpoint
+    from astra_runtime.domain.persistent_world_local_checkpoint_restore import PersistentWorldCheckpointEvidenceError
+    app = MyravantPlayApplication.new()
+    origin = create_qualified_world1_time(campaign_id=app.fixture.campaign_id)
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state, logical_time_state=origin)
+    bounds = (QualifiedTemporalBoundary(kind="due_activity", remaining_si=(1, 1),
+                                          owner_receipt_id="astra:receipt:due"),) if reached else ()
+    class Provider(TestProvider):
+        def qualify(self, **kw):
+            evidence = super().qualify(**kw)
+            # Reached case has a genuine root digest, so refusal cannot be
+            # explained away by the separate time-only binding failure.
+            return replace(evidence, owner_state_digest=digest_persistent_world_runtime_composition(root)) if reached else evidence
+    _, result = advance(origin, command(), Provider(bounds))
+    staged = replace_persistent_world_runtime_logical_time_state(state=root, logical_time_state=result.state)
+    path = tmp_path / "world.json"
+    path.write_bytes(b"surviving checkpoint")
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        write_persistent_world_world1_checkpoint(state=staged, checkpoint_path=path,
+            qualification_evidence=app.fixture.checkpoint_qualification)
+    assert path.read_bytes() == b"surviving checkpoint"
+
+
+@pytest.mark.parametrize("reached", [False, True])
+def test_checkpoint_rehash_cannot_install_unqualified_time(tmp_path, reached):
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_logical_time_state,
+        digest_persistent_world_runtime_composition,
+    )
+    from astra_runtime.domain.persistent_world_component_checkpoint import (
+        build_persistent_world_world1_checkpoint_envelope, restore_persistent_world_world1_checkpoint,
+        _sha256_bytes, _canonical_bytes,
+    )
+    from astra_runtime.domain.persistent_world_local_checkpoint_restore import PersistentWorldCheckpointEvidenceError
+    app = MyravantPlayApplication.new()
+    fixture = app.fixture
+    origin = create_qualified_world1_time(campaign_id=fixture.campaign_id)
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state, logical_time_state=origin)
+    bounds = (QualifiedTemporalBoundary(kind="due_activity", remaining_si=(1, 1),
+                                          owner_receipt_id="astra:receipt:due"),) if reached else ()
+    class Provider(TestProvider):
+        def qualify(self, **kw):
+            evidence = super().qualify(**kw)
+            return replace(evidence, owner_state_digest=digest_persistent_world_runtime_composition(root)) if reached else evidence
+
+        def qualify_world(self, *, state, command):
+            return replace(super().qualify(state=state.logical_time_state, command=command),
+                           owner_state_digest=digest_persistent_world_runtime_composition(state)) if reached else self.qualify(state=state.logical_time_state, command=command)
+
+    provider = Provider(bounds)
+    _, result = advance(origin, command(), provider)
+    envelope = build_persistent_world_world1_checkpoint_envelope(state=root,
+        qualification_evidence=fixture.checkpoint_qualification)
+    envelope["authoritative_payload"]["components"]["logical_time"] = serialize(result.state)
+    envelope["integrity_digest"] = _sha256_bytes(_canonical_bytes(envelope["authoritative_payload"]))
+    path = tmp_path / "world.json"
+    path.write_bytes(_canonical_bytes(envelope))
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        restore_persistent_world_world1_checkpoint(
+            checkpoint_path=path, expected_campaign_id=fixture.campaign_id,
+            expected_initial_open_states=fixture.initial_object_open_states,
+            expected_initial_lit_states=fixture.initial_object_lit_states,
+            expected_initial_representation_digest=fixture.provenance.initial_state_digest,
+            expected_initial_representation=fixture.initial_state.representation,
+            qualified_provider=provider,
+        )

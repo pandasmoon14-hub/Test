@@ -176,3 +176,27 @@ check (execution bridge), catalog lenses (cross-domain references), and route/fi
 character budgets (selective retrieval). No new plugin or permission is required
 for the local route. Shell-less chats retrieve the catalog and relevant sources;
 they cannot execute this CLI solely because the guide describes it.
+
+## Test selection evidence
+
+The check runner observes raw pytest IDs before collection filters, the final
+selection, deselection notices and per-node setup, call and teardown results.
+It requires matching start and finish events and XML identities, with every
+phase passing. A skipped case, expected failure or unexpected pass under an
+expected-failure mark cannot satisfy a required case. Keep the selection JSON
+beside the original evidence. Resume reads it without replaying tests.
+
+Standalone feedback covers all items discovered for the given selector.
+For independent completeness, pin the full set in expected_nodes as described
+in [queue approval](mdial_queue.md). A bare file selector alone cannot guarantee
+what a custom collector should have generated. Only an explicitly bound job
+can produce a queue proposal. No developer check supplies human acceptance.
+
+The observer runs serially with third-party plugin autoload and inherited
+PYTEST_PLUGINS disabled, addopts cleared, the checkout as root and the
+conftest search limited to that tree. The runner fingerprints the observer,
+pytest version, relevant environment, target source, local configuration and
+ancestor conftest files. Review explicit plugin code, dynamic inputs and
+configuration independently. Results assume a trusted interpreter, checkout
+and evidence store. Hashes cannot authenticate a malicious plugin or replace
+a coordinator's external attestation.

@@ -1,5 +1,5 @@
 """Ordered evidence batching preserves single-admission identity and history rules."""
-from dataclasses import replace
+from dataclasses import fields, replace
 import pytest
 from astra_runtime.domain import persistent_world_actor_evidence as e
 
@@ -61,3 +61,29 @@ def test_canonical_projection_is_fresh_and_ignores_nonfield_attributes():
     projected=e.canonical_state(state)
     projected['events'][0]['value']='changed'
     assert e.canonical_state(state)==expected
+
+
+def test_all_evidence_fields_and_order_survive_projection_and_revalidation():
+    direct = replace(event(), value=("wet", "local"))
+    report = replace(event("second", 3), kind="reported", source_actor_id="helper",
+                     origin_tick=1, source_event_id=direct.event_id)
+    action = replace(event("third", 3), kind="performed", value=())
+    state = e.EvidenceState((direct, report, action))
+    expected = [
+        {field.name: list(value) if type(value) is tuple else value
+         for field in fields(item) for value in (getattr(item, field.name),)}
+        for item in state.events
+    ]
+    projected = e.canonical_state(state, actor_ids={"worker", "helper"}, target_ids={"cloth"},
+                                  receipt_ids={"receipt"})
+    assert list(projected) == ["events"]
+    for row, original in zip(projected["events"], expected, strict=True):
+        assert list(row.items()) == list(original.items())
+    projected["events"][0]["value"].append("private")
+    assert e.canonical_state(state) == {"events": expected}
+    for restriction in ({"actor_ids": {"worker"}}, {"target_ids": set()}, {"receipt_ids": set()}):
+        with pytest.raises(ValueError, match="unknown"):
+            e.canonical_state(state, **restriction)
+    object.__setattr__(report, "origin_tick", 4)
+    with pytest.raises(ValueError, match="origin tick"):
+        e.canonical_state(state)
