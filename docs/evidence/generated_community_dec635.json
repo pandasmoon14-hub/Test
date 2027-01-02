@@ -1,0 +1,2488 @@
+{
+  "evidence": "native application development profiles",
+  "histories": [
+    {
+      "seed": 6,
+      "scale": 1,
+      "disrupted": false,
+      "campaign": "astra:campaign:generated-community-df015b8058b76818c2b7",
+      "profile": "generated-community-dec635-1-ab90a39ca4df8e68af4d",
+      "restore_tick": 5,
+      "final_digest": "b6def0fac77041f326e860ca3b5f785fd7e01d1e5fa3d573f6f1634b04841643",
+      "stock_including_environment": [
+        "4",
+        "6"
+      ],
+      "steps": [
+        {
+          "tick": 1,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3151e1fb4fe52cf171e23b06",
+          "activities": []
+        },
+        {
+          "tick": 2,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:ebffdf4c1bae8dfbe9b77dc1",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a3a7de37ac09462daa8e9565",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:8e96df094c0bd2589a30888e",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3854f972d8fa382a93b1ff26",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 6,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:c2e06718542c65ff47568888",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 7,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a3d372a217b113e0228661a1",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 8,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:06edc196aa9034a4eb07dcd7",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 9,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:94eecf1521fc43b296a44c71",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 2,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 10,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:2340b23414ca9ba12a33baf1",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 11,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:b73e211a8b4b8203db761747",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 12,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:1b4be3fb5daad282f16fc15a",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 13,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a313ef451e9dcca82fadd2fd",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 14,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:10d606f0dccbf63bedc305bb",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 15,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:076e0ff88d9cd9d5e1f23b8e",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 16,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:03408cf0d58643e25c893b37",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 17,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:172287c03afd3320a7a39c0a",
+          "activities": [
+            {
+              "id": "astra:actor_activity:0259da5cf71037a7548450f55725",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+                "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+                "astra:actor_task:4b92c4f8a8519f016e22c66e3c76"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:e8f2ddbb62cd1171cd34efff04b6",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:a7bcd2c667d977b8a98d622ef50e"
+              ]
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_id": "astra:actor_task:8bf65a1c64e99041a5d6dec03384",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-panel-a",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:cb633c5141127219e85aca2a7252",
+          "eligible_after": "astra:time_receipt:3151e1fb4fe52cf171e23b06",
+          "tick": 1,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:9cc438867dd8d894d4fc3dd1",
+            "astra:water_receipt:98f71146cc88d534c70134a0e9be"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:ebffdf4c1bae8dfbe9b77dc1",
+            "astra:time_receipt:a3a7de37ac09462daa8e9565"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:a7bcd2c667d977b8a98d622ef50e",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-panel-b",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:9ee9b2a4af2826dbfcf456bfd00e",
+          "eligible_after": "astra:time_receipt:3151e1fb4fe52cf171e23b06",
+          "tick": 1,
+          "status": "withdrawn",
+          "blocked_due": 3,
+          "contributions": [],
+          "reason": "The required material is not available in this actor\u2019s context.",
+          "due_intervals": [
+            "astra:time_receipt:ebffdf4c1bae8dfbe9b77dc1",
+            "astra:time_receipt:a3a7de37ac09462daa8e9565",
+            "astra:time_receipt:8e96df094c0bd2589a30888e"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:b7d84a7b4513ae8fd86eb79fe66f",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "assembly",
+          "method": "joining frame",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-plate",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-peg",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-cord"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:85ff6904f274548cd579533420ec",
+          "eligible_after": "astra:time_receipt:a3a7de37ac09462daa8e9565",
+          "tick": 3,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:7ae62a0161aecd63efcaf5f7",
+            "astra:material_receipt:4c6c3dd475a43c75adf0dd7f4686",
+            "astra:custody_receipt:7b5a85c7e61764522a89eb3d",
+            "astra:material_receipt:81f8c31b96ff521d1651ece22d81",
+            "astra:custody_receipt:2ca8a1975b1cc42be83077f7",
+            "astra:material_receipt:9c200f95ca083b6de81ef7ab5ca2"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:8e96df094c0bd2589a30888e",
+            "astra:time_receipt:3854f972d8fa382a93b1ff26",
+            "astra:time_receipt:c2e06718542c65ff47568888",
+            "astra:time_receipt:a3d372a217b113e0228661a1",
+            "astra:time_receipt:06edc196aa9034a4eb07dcd7",
+            "astra:time_receipt:94eecf1521fc43b296a44c71"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:4b92c4f8a8519f016e22c66e3c76",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "recovery",
+          "method": "drop",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:97314d09d3315c2695ea0243afe2",
+          "eligible_after": "astra:time_receipt:94eecf1521fc43b296a44c71",
+          "tick": 9,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:25d76510ae66491c3114d088"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:2340b23414ca9ba12a33baf1"
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "scale": 1,
+      "disrupted": true,
+      "campaign": "astra:campaign:generated-community-df015b8058b76818c2b7",
+      "profile": "generated-community-dec635-1-ab90a39ca4df8e68af4d",
+      "restore_tick": 7,
+      "final_digest": "b210dd80e064f907ac005e4754b0c7d4f3e138f2a1dc78434223aca0b6b6b84d",
+      "stock_including_environment": [
+        "4",
+        "6"
+      ],
+      "steps": [
+        {
+          "tick": 1,
+          "operation": "move",
+          "receipt": "astra:movement_receipt:dcda4ee19fa74ef70d6958aa",
+          "activities": []
+        },
+        {
+          "tick": 2,
+          "operation": "pickup",
+          "receipt": "astra:custody_receipt:04870573191a22e82c2e45ce",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a3a7de37ac09462daa8e9565",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:8e96df094c0bd2589a30888e",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3854f972d8fa382a93b1ff26",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 6,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:c2e06718542c65ff47568888",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 7,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a3d372a217b113e0228661a1",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 8,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:06edc196aa9034a4eb07dcd7",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 9,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:94eecf1521fc43b296a44c71",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 10,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:2340b23414ca9ba12a33baf1",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 11,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:b73e211a8b4b8203db761747",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 12,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:1b4be3fb5daad282f16fc15a",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 13,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a313ef451e9dcca82fadd2fd",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 2,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 14,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:10d606f0dccbf63bedc305bb",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465",
+                "astra:actor_task:d793988e5fe14a52c39be32ee4e4"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 15,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:076e0ff88d9cd9d5e1f23b8e",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465",
+                "astra:actor_task:d793988e5fe14a52c39be32ee4e4"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 16,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:03408cf0d58643e25c893b37",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465",
+                "astra:actor_task:d793988e5fe14a52c39be32ee4e4"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 17,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:172287c03afd3320a7a39c0a",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465",
+                "astra:actor_task:d793988e5fe14a52c39be32ee4e4"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 18,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:f66f120f3a071adcf618d19c",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465",
+                "astra:actor_task:d793988e5fe14a52c39be32ee4e4"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 19,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:fc3db4339ed2409ec68bfe4a",
+          "activities": [
+            {
+              "id": "astra:actor_activity:acd2878edf757c96306549dd88a3",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:a78398364e105516261ac53184e3",
+                "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+                "astra:actor_task:23912dc05fae79a9626114757465",
+                "astra:actor_task:d793988e5fe14a52c39be32ee4e4"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:36d81027769a47a09c4b900a49b5",
+              "actor": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:c1d4e64f93a872e0279a7338c89a"
+              ]
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_id": "astra:actor_task:a78398364e105516261ac53184e3",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-panel-a",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:5ee4788d13ef3eeba37256b5a8a4",
+          "eligible_after": "astra:time_receipt:3151e1fb4fe52cf171e23b06",
+          "tick": 1,
+          "status": "withdrawn",
+          "blocked_due": 3,
+          "contributions": [],
+          "reason": "The required material is not available in this actor\u2019s context.",
+          "due_intervals": [
+            "astra:time_receipt:ebffdf4c1bae8dfbe9b77dc1",
+            "astra:time_receipt:a3a7de37ac09462daa8e9565",
+            "astra:time_receipt:8e96df094c0bd2589a30888e"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:c1d4e64f93a872e0279a7338c89a",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-sol",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-panel-b",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:60a0e239e3f9aae6e2b5a198a083",
+          "eligible_after": "astra:time_receipt:3151e1fb4fe52cf171e23b06",
+          "tick": 1,
+          "status": "withdrawn",
+          "blocked_due": 3,
+          "contributions": [],
+          "reason": "The required material is not available in this actor\u2019s context.",
+          "due_intervals": [
+            "astra:time_receipt:ebffdf4c1bae8dfbe9b77dc1",
+            "astra:time_receipt:a3a7de37ac09462daa8e9565",
+            "astra:time_receipt:8e96df094c0bd2589a30888e"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:e036cc6b95efc42aa154a13f71a6",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "cleaning",
+          "method": "wipe",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-panel-a",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-cloth"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:1f3414f83da2a964314c5db26516",
+          "eligible_after": "astra:time_receipt:3854f972d8fa382a93b1ff26",
+          "tick": 5,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:0c1a1a8207b4be15628f3a18",
+            "astra:water_receipt:bf87b675d0b4b27c87b52f00ef13"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:c2e06718542c65ff47568888",
+            "astra:time_receipt:a3d372a217b113e0228661a1"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:23912dc05fae79a9626114757465",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "assembly",
+          "method": "joining frame",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-plate",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-peg",
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-cord"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:12e84702f0bd0bc5f58f71707a3e",
+          "eligible_after": "astra:time_receipt:a3d372a217b113e0228661a1",
+          "tick": 7,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:7a5573adcdeba3a43bb64ab9",
+            "astra:material_receipt:a92b58e02871727cf1083ee187b1",
+            "astra:custody_receipt:9d337ef3415e074a5108f4c9",
+            "astra:material_receipt:25b514973a456015576170dfbd77",
+            "astra:custody_receipt:79d88221a775402eabe32042",
+            "astra:material_receipt:398deaf53ebdc32fcb93a0352fc2"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:06edc196aa9034a4eb07dcd7",
+            "astra:time_receipt:94eecf1521fc43b296a44c71",
+            "astra:time_receipt:2340b23414ca9ba12a33baf1",
+            "astra:time_receipt:b73e211a8b4b8203db761747",
+            "astra:time_receipt:1b4be3fb5daad282f16fc15a",
+            "astra:time_receipt:a313ef451e9dcca82fadd2fd"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:d793988e5fe14a52c39be32ee4e4",
+          "actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "source_actor_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-jun",
+          "kind": "recovery",
+          "method": "drop",
+          "participants": [
+            "astra:entity:generated-worksite-659c4e0c0f3088a714-cloth"
+          ],
+          "place_id": "astra:entity:generated-worksite-659c4e0c0f3088a714-studio",
+          "accepted_receipt": "astra:actor_receipt:fa79ed1e50dcce302a1ecba1672c",
+          "eligible_after": "astra:time_receipt:a313ef451e9dcca82fadd2fd",
+          "tick": 13,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:7caca9dfee0aee638b7af7e6"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:10d606f0dccbf63bedc305bb"
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "scale": 2,
+      "disrupted": false,
+      "campaign": "astra:campaign:generated-community-364a26a3d59644c764ea",
+      "profile": "generated-community-dec635-1-dc64fdb771bac20ff553",
+      "restore_tick": 5,
+      "final_digest": "5b028273433384bf630f5abe1dc3fb8cd77104f1cec6d86e734176ec9f1f8d6a",
+      "stock_including_environment": [
+        "6",
+        "9"
+      ],
+      "steps": [
+        {
+          "tick": 1,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:07a4bf79f2bc51b7adbdc79c",
+          "activities": []
+        },
+        {
+          "tick": 2,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:6272c301a17186c190f1d0bf",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:5b27d71b17be7f1ab9b6131f",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3f45994ee033ada60eeafc59",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:27458e84a49cd08480df9ee5",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 6,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3691e6c064c95a472fc65a13",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 7,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:e04afa3d41250c1f63166946",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 8,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:ce6e4f568ef058d2a6cfb3de",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 9,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:ef65341dd5d03413bfe55885",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 2,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 2,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 10,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:b060d141463ee5573a476259",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 11,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:606127c311fbe50cddc9a07e",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 12,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:0a1457b423862f79fa803dc0",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 13,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:eec9f9a88de5be5d01c51d09",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 14,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a557c9cb6a74f49738b9edb5",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 15,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:5ca68b6912e94f99a74a7f0d",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 16,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:2b0ef78652e5c505dc11464d",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 17,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:9aedc240ab3ab15d847af34d",
+          "activities": [
+            {
+              "id": "astra:actor_activity:68f5c179599f6ffb93af8991d420",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+                "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+                "astra:actor_task:16d9b5e97fa022c241081443e012"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:0258cd2e13615556c9ea4238a7e0",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+                "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+                "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+                "astra:actor_task:c6c3f70995a909df05f7c556644b"
+              ]
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_id": "astra:actor_task:0cb6f84ef8cf97a65b246473b46c",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-panel-b",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:7eb4550c679f77c218d51a8fb0e5",
+          "eligible_after": "astra:time_receipt:07a4bf79f2bc51b7adbdc79c",
+          "tick": 1,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:0bf9b8d1b171e30bba0193ec",
+            "astra:water_receipt:c314818be3832b1db03302a7e7a1"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:6272c301a17186c190f1d0bf",
+            "astra:time_receipt:5b27d71b17be7f1ab9b6131f"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:274f506dfcec3114bee8c9c4e36c",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-panel-a",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:cfa13a3a6c81274edc2eb1d7975f",
+          "eligible_after": "astra:time_receipt:07a4bf79f2bc51b7adbdc79c",
+          "tick": 1,
+          "status": "withdrawn",
+          "blocked_due": 3,
+          "contributions": [],
+          "reason": "The required material is not available in this actor\u2019s context.",
+          "due_intervals": [
+            "astra:time_receipt:6272c301a17186c190f1d0bf",
+            "astra:time_receipt:5b27d71b17be7f1ab9b6131f",
+            "astra:time_receipt:3f45994ee033ada60eeafc59"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:0c0bd4d0240b4cd598f01cab71b5",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "kind": "assembly",
+          "method": "joining frame",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-plate",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-peg",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cord"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:8302907b410de05b4eeb0d499876",
+          "eligible_after": "astra:time_receipt:5b27d71b17be7f1ab9b6131f",
+          "tick": 3,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:878aa1bc2aeaa207b006654b",
+            "astra:material_receipt:53ee0ea75ed44a490af4f5704479",
+            "astra:custody_receipt:6fbe2f35dd0225919e7673b2",
+            "astra:material_receipt:37e8e34d71334efda61e512cd526",
+            "astra:custody_receipt:9d7b9738ee21582e5c9040a1",
+            "astra:material_receipt:64410abdc62674a812af0a2f07c0"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:3f45994ee033ada60eeafc59",
+            "astra:time_receipt:27458e84a49cd08480df9ee5",
+            "astra:time_receipt:3691e6c064c95a472fc65a13",
+            "astra:time_receipt:e04afa3d41250c1f63166946",
+            "astra:time_receipt:ce6e4f568ef058d2a6cfb3de",
+            "astra:time_receipt:ef65341dd5d03413bfe55885"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:bdd119ac26a233e9342b94cb7a1f",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "cleaning",
+          "method": "wipe",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-panel-a",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cloth"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:6d235c447c7aa2283bf0ae45cdd1",
+          "eligible_after": "astra:time_receipt:27458e84a49cd08480df9ee5",
+          "tick": 5,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:8ba6df1daba1a1e203eb9027",
+            "astra:water_receipt:38853be8b3577509367614c9f3d0",
+            "astra:water_receipt:b9c508e55e359c4b99690233ecda"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:3691e6c064c95a472fc65a13",
+            "astra:time_receipt:e04afa3d41250c1f63166946",
+            "astra:time_receipt:ce6e4f568ef058d2a6cfb3de"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:6b551f0ec115a6e944f3cbf07e8e",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "assembly",
+          "method": "joining frame",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-plate",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-peg",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cord"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:c43a7ce18422f5b8a1dd8fedb17d",
+          "eligible_after": "astra:time_receipt:ce6e4f568ef058d2a6cfb3de",
+          "tick": 8,
+          "status": "externally_satisfied",
+          "blocked_due": 0,
+          "contributions": [],
+          "reason": "qualified local goal is already satisfied",
+          "due_intervals": [
+            "astra:time_receipt:ef65341dd5d03413bfe55885"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:16d9b5e97fa022c241081443e012",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "kind": "recovery",
+          "method": "drop",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:ea5b7a3a72fd3739083059705012",
+          "eligible_after": "astra:time_receipt:ef65341dd5d03413bfe55885",
+          "tick": 9,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:e9ba3d340dfaf2d33e5aa1f5"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:b060d141463ee5573a476259"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:c6c3f70995a909df05f7c556644b",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "recovery",
+          "method": "drop",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cloth"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:96d0e94284c4acaf48c1bae45835",
+          "eligible_after": "astra:time_receipt:ef65341dd5d03413bfe55885",
+          "tick": 9,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:14927e3b587359023fd56334"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:b060d141463ee5573a476259"
+          ]
+        }
+      ]
+    },
+    {
+      "seed": 7,
+      "scale": 2,
+      "disrupted": true,
+      "campaign": "astra:campaign:generated-community-364a26a3d59644c764ea",
+      "profile": "generated-community-dec635-1-dc64fdb771bac20ff553",
+      "restore_tick": 7,
+      "final_digest": "e1c26213d88889e1935aa20317fbbec7797f0fb63a5bc378e2fd9053b21680f8",
+      "stock_including_environment": [
+        "6",
+        "9"
+      ],
+      "steps": [
+        {
+          "tick": 1,
+          "operation": "move",
+          "receipt": "astra:movement_receipt:c57c4f6cabf42068aced7c7f",
+          "activities": []
+        },
+        {
+          "tick": 2,
+          "operation": "pickup",
+          "receipt": "astra:custody_receipt:eb7b5a9120fa3c5692bc2977",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 3,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:5b27d71b17be7f1ab9b6131f",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 4,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3f45994ee033ada60eeafc59",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 5,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:27458e84a49cd08480df9ee5",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 6,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:3691e6c064c95a472fc65a13",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 7,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:e04afa3d41250c1f63166946",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 0,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 8,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:ce6e4f568ef058d2a6cfb3de",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 9,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:ef65341dd5d03413bfe55885",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 10,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:b060d141463ee5573a476259",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 11,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:606127c311fbe50cddc9a07e",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 12,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:0a1457b423862f79fa803dc0",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 13,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:eec9f9a88de5be5d01c51d09",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 1,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 14,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:a557c9cb6a74f49738b9edb5",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 2,
+              "status": "active",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 15,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:5ca68b6912e94f99a74a7f0d",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f",
+                "astra:actor_task:2c77ceba09afb26fbdff85c180a7"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 16,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:2b0ef78652e5c505dc11464d",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f",
+                "astra:actor_task:2c77ceba09afb26fbdff85c180a7"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 17,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:9aedc240ab3ab15d847af34d",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f",
+                "astra:actor_task:2c77ceba09afb26fbdff85c180a7"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 18,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:f127cb6d98639979e4fd9cc5",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f",
+                "astra:actor_task:2c77ceba09afb26fbdff85c180a7"
+              ]
+            }
+          ]
+        },
+        {
+          "tick": 19,
+          "operation": "wait",
+          "receipt": "astra:time_receipt:bcdecb7036de2aa0e5572585",
+          "activities": [
+            {
+              "id": "astra:actor_activity:94db584873986bc6933b653f8d0e",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+              "stage": 0,
+              "status": "withdrawn",
+              "attempts": [
+                "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140"
+              ]
+            },
+            {
+              "id": "astra:actor_activity:bdce3ac86c180964615b4b2a5c9c",
+              "actor": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+              "stage": 3,
+              "status": "completed",
+              "attempts": [
+                "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+                "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+                "astra:actor_task:538c3a14f2c222e8d19e9507407f",
+                "astra:actor_task:2c77ceba09afb26fbdff85c180a7"
+              ]
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "task_id": "astra:actor_task:b9f8b5d1f0f1579ad2aac8e0d140",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-sol",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-panel-b",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:1c03e0d9844afb42321d99e5899f",
+          "eligible_after": "astra:time_receipt:07a4bf79f2bc51b7adbdc79c",
+          "tick": 1,
+          "status": "withdrawn",
+          "blocked_due": 3,
+          "contributions": [],
+          "reason": "The required material is not available in this actor\u2019s context.",
+          "due_intervals": [
+            "astra:time_receipt:6272c301a17186c190f1d0bf",
+            "astra:time_receipt:5b27d71b17be7f1ab9b6131f",
+            "astra:time_receipt:3f45994ee033ada60eeafc59"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:f4c729c12216445f379d1b6c1c8d",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "cleaning",
+          "method": "scrub",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-panel-a",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-brush"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:fedf8923146c228524f07d886b72",
+          "eligible_after": "astra:time_receipt:07a4bf79f2bc51b7adbdc79c",
+          "tick": 1,
+          "status": "withdrawn",
+          "blocked_due": 3,
+          "contributions": [],
+          "reason": "The required material is not available in this actor\u2019s context.",
+          "due_intervals": [
+            "astra:time_receipt:6272c301a17186c190f1d0bf",
+            "astra:time_receipt:5b27d71b17be7f1ab9b6131f",
+            "astra:time_receipt:3f45994ee033ada60eeafc59"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:a0571428bd1e004adecddfd88dd1",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "cleaning",
+          "method": "wipe",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-panel-a",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cloth"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:1ec6f55c1970891a31aa3b1841ef",
+          "eligible_after": "astra:time_receipt:27458e84a49cd08480df9ee5",
+          "tick": 5,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:2fc07018943c54d2a12ece58",
+            "astra:water_receipt:42c0b830105d60aecb84a02d7181",
+            "astra:water_receipt:b310e4da70f35cbc0284f6330a4d"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:3691e6c064c95a472fc65a13",
+            "astra:time_receipt:e04afa3d41250c1f63166946",
+            "astra:time_receipt:ce6e4f568ef058d2a6cfb3de"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:538c3a14f2c222e8d19e9507407f",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "assembly",
+          "method": "joining frame",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-plate",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-peg",
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cord"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:be979a8fe17a3f58d77411f337a8",
+          "eligible_after": "astra:time_receipt:ce6e4f568ef058d2a6cfb3de",
+          "tick": 8,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:108018ff5291a7075e174cac",
+            "astra:material_receipt:c7bad8a320f46df89db8c08d7c52",
+            "astra:custody_receipt:e73aed1567d827cbf130dae7",
+            "astra:material_receipt:1409854f4603c34ad07741b28867",
+            "astra:custody_receipt:d7f2eebfd371084c9a5b6498",
+            "astra:material_receipt:1e96845930a34147f3a618c56fbd"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:ef65341dd5d03413bfe55885",
+            "astra:time_receipt:b060d141463ee5573a476259",
+            "astra:time_receipt:606127c311fbe50cddc9a07e",
+            "astra:time_receipt:0a1457b423862f79fa803dc0",
+            "astra:time_receipt:eec9f9a88de5be5d01c51d09",
+            "astra:time_receipt:a557c9cb6a74f49738b9edb5"
+          ]
+        },
+        {
+          "task_id": "astra:actor_task:2c77ceba09afb26fbdff85c180a7",
+          "actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "source_actor_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-jun",
+          "kind": "recovery",
+          "method": "drop",
+          "participants": [
+            "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-cloth"
+          ],
+          "place_id": "astra:entity:generated-worksite-0bc57a7b89a7f5ae45-studio",
+          "accepted_receipt": "astra:actor_receipt:40aa881cd6c7d1c0dcc9d3a201d2",
+          "eligible_after": "astra:time_receipt:a557c9cb6a74f49738b9edb5",
+          "tick": 14,
+          "status": "completed",
+          "blocked_due": 0,
+          "contributions": [
+            "astra:custody_receipt:57ecf5bef2ac0f40305d971b"
+          ],
+          "reason": null,
+          "due_intervals": [
+            "astra:time_receipt:5ca68b6912e94f99a74a7f0d"
+          ]
+        }
+      ]
+    }
+  ]
+}
