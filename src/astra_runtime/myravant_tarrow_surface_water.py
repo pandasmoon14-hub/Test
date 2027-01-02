@@ -38,13 +38,13 @@ class SurfaceFixture(ActorFixture):
 
 
 def create_surface_fixture(*, reverse_order=False, shared_workbench=False, structure_case=None, activity_case=None, shared_campaign=False):
-    if activity_case is not None and activity_case not in {"standard", "contended", "reference"}:
+    if activity_case is not None and activity_case not in {"standard", "contended", "reference", "independent", "independent-disrupted"}:
         raise ValueError("unknown bounded activity profile")
     if activity_case is not None and structure_case is None:
         raise ValueError("activity profile requires declared structural root")
     if type(shared_campaign) is not bool or (shared_campaign and activity_case is None):
         raise ValueError("shared campaign requires an explicit activity/structures root")
-    if shared_campaign and activity_case == "reference":
+    if shared_campaign and activity_case in {"reference", "independent", "independent-disrupted"}:
         raise ValueError("reference activity requires its own non-shared root")
     if type(shared_workbench) is not bool:
         raise ValueError("surface actor-position variant must be explicit")
@@ -76,6 +76,16 @@ def create_surface_fixture(*, reverse_order=False, shared_workbench=False, struc
     pairs += [("soak", vessel, felt) for vessel in vessels]
     pairs += [("rinse", felt, vessel) for vessel in vessels]
     pairs += [("collect", felt, identity("debris-tray"))]
+    if activity_case in {"independent", "independent-disrupted"}:
+        # Distinct finite development roots: the disrupted brush has a smaller
+        # capacity and no admitted local servicing route.
+        brush = identity("cleaning-brush")
+        assets = tuple(replace(a, transfer_rate=Fraction(1),
+                               residue_capacity=Fraction(1 if activity_case == "independent-disrupted" else 4))
+                       if a.id == brush else a for a in assets)
+        if activity_case == "independent-disrupted":
+            pairs = [pair for pair in pairs
+                     if not (pair[0] in {"rinse", "collect", "shake"} and pair[1] == brush)]
     profile = WaterCleaningProfile(assets, tuple(pairs))
     water = WaterCleaningState(
         (*initial.water, (felt, 0)), (*initial.adhered, (felt, Fraction(0))),
@@ -110,7 +120,7 @@ def create_surface_fixture(*, reverse_order=False, shared_workbench=False, struc
         storage=(*layout.storage, *(( "packing-felt", c) for c in containers)),
         specialists=(*layout.specialists, "timed", "actors", "surface-water")
     )
-    if activity_case == "reference":
+    if activity_case in {"reference", "independent", "independent-disrupted"}:
         layout = replace(layout, objects=tuple(
             (*row[:3], "work-bench") if row[0] == "cleaning-brush" else row
             for row in layout.objects))
