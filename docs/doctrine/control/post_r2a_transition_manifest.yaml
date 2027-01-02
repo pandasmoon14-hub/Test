@@ -4316,5 +4316,53 @@
     "milestone_completion": false,
     "iri_before_working_skiff": true,
     "writer_paths_are_proposed_not_existing": true
+  },
+  "dec641_f1_verification_constitution": {
+    "record_version": "1.0.0",
+    "owner_authority": "NCD-DEC-641",
+    "owner_approval_date": "2026-12-17",
+    "owner_ledger": "https://docs.google.com/document/d/1004fYxXepuJNSIuLUteYA0m0ivReNIh3togSqPeajKU/edit",
+    "scope_contract": "docs/decisions/native_actor_shared_sense_bounded_contract.md",
+    "selections": [
+      "1A",
+      "2A",
+      "3A",
+      "4A"
+    ],
+    "scope": "separate_noncanonical_generatable_F1_verification_only",
+    "preserve_original_allocations": [
+      "Ilen",
+      "Senn"
+    ],
+    "initial": {
+      "formed_well": false,
+      "reserve_b0": 0,
+      "acquired_shared_sense": false
+    },
+    "formation_hours": [
+      12,
+      24,
+      12
+    ],
+    "incorporated_grams": [
+      3,
+      6,
+      3
+    ],
+    "max_retained_pools": 3,
+    "governing_attribute": "Will",
+    "capacity_b0": 100,
+    "activation_reserve_b0": 0,
+    "supported_b0_per_hour": {
+      "ordinary": 2,
+      "quiet_replaces_ordinary": 25
+    },
+    "funded_release_test_b0": 1,
+    "requires_control_merge_and_verified_existing_bindings": true,
+    "phase_activation": false,
+    "canon_promotion": false,
+    "powered_lb": false,
+    "automatic_competency": false,
+    "merge_authorized_by_record": false
   }
 }

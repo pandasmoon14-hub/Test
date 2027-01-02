@@ -423,23 +423,25 @@ def compose_persistent_world_actor_object_handoff_state(state):
 def digest_persistent_world_runtime_composition(state) -> str:
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise TypeError("state must be PersistentWorldRuntimeComposition")
+    return _digest_world1_components(
+        digest_persistent_world_object_storage_runtime_state(
+            _compose_storage_state_unchecked(state)
+        ),
+        digest_persistent_world_logical_time_state(state.logical_time_state),
+        state.native_conditioning, state.native_competencies,
+    )
+
+
+def _digest_world1_components(storage_digest, time_digest, native_conditioning=(), native_competencies=()):
     material = {
         "state_family": "persistent_world_runtime_composition_world1",
-        "storage_world_state_digest": (
-            digest_persistent_world_object_storage_runtime_state(
-                _compose_storage_state_unchecked(state)
-            )
-        ),
-        "logical_time_state_digest": (
-            digest_persistent_world_logical_time_state(
-                state.logical_time_state
-            )
-        ),
+        "storage_world_state_digest": storage_digest,
+        "logical_time_state_digest": time_digest,
     }
-    if state.native_conditioning:
-        material["native_conditioning"] = [g.digest() for g in state.native_conditioning]
-    if state.native_competencies:
-        material["native_competencies"] = [g.digest() for g in state.native_competencies]
+    if native_conditioning:
+        material["native_conditioning"] = [g.digest() for g in native_conditioning]
+    if native_competencies:
+        material["native_competencies"] = [g.digest() for g in native_competencies]
     canonical = json.dumps(
         material,
         sort_keys=True,

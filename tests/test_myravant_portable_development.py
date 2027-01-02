@@ -131,3 +131,38 @@ def test_context_export_does_not_overwrite_existing_evidence(repo, tmp_path, mon
         dev.main(['context', '--output', str(output)])
     assert failure.value.code == 2
     assert output.read_text() == 'preserve previous evidence'
+
+
+def test_context_samples_refs_together_and_tracks_movement(repo, monkeypatch):
+    original = dev.git
+    first = original(repo, 'rev-parse', 'HEAD').decode().strip()
+    remote = 'refs/remotes/origin/main'
+    original(repo, 'update-ref', remote, first)
+    calls = []
+
+    def record(root, *args):
+        calls.append(args[0])
+        return original(root, *args)
+
+    monkeypatch.setattr(dev, 'git', record)
+    current = dev.context(repo)
+    assert calls.count('rev-parse') == 1
+    assert current['head'] == current['origin_main_cached'] == first
+    assert current['branch'] == 'main'
+    original(repo, 'checkout', '-b', 'isolated/change')
+    original(repo, 'commit', '--allow-empty', '-m', 'local only')
+    local = dev.context(repo)
+    assert local['branch'] == 'isolated/change'
+    assert local['head'] != first and local['origin_main_cached'] == first
+    original(repo, 'update-ref', remote, local['head'])
+    original(repo, 'checkout', '--detach', first)
+    detached = dev.context(repo)
+    assert detached['head'] == first and detached['branch'] == 'HEAD'
+    assert detached['origin_main_cached'] == local['head']
+    assert detached['remote_freshness_verified'] is False
+    original(repo, 'update-ref', '-d', remote)
+    original(repo, 'update-ref', remote + '/topic', first)
+    original(repo, 'update-ref', remote + 'line', first)
+    calls.clear()
+    assert dev.context(repo)['origin_main_cached'] is None
+    assert calls.count('rev-parse') == 1

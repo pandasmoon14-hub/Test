@@ -266,6 +266,12 @@ def validate_conditioning_timeline(groups, clock):
     for step in sorted(clock.committed_transitions, key=lambda t: t.receipt.post_position):
         events = by_boundary.pop(step.receipt.receipt_id, ())
         work = [e.session_id for e in events if e.kind == "work"]
+        # The same boundary envelope admitted by advance_world1_conditioning
+        # must survive save/replay. Inert spans cannot carry an unrelated
+        # owner consequence merely because a native source has been admitted.
+        if any(b["kind"] != "due_activity" or b["owner_receipt_id"] not in work
+               for b in step.state_delta.payload["reached_boundaries"]):
+            raise NativeConditioningError("unsupported unjoined conditioning boundary")
         if step.state_delta.payload["span_si"][0] and active:
             if len(work) != 1 or active != set(work):
                 raise NativeConditioningError("missing or conflicting grouped conditioning work")

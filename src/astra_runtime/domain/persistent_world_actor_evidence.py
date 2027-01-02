@@ -5,7 +5,7 @@ not establish universal truth or deliver communication, and are never a public
 projection. Callers qualify sensing and communication before admission.
 """
 from __future__ import annotations
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 
 
 def _text(value: object) -> bool:
@@ -33,8 +33,9 @@ class EvidenceEvent:
     source_event_id: str | None = None
 
     def __post_init__(self) -> None:
-        if not all(_text(v) for v in (self.event_id, self.actor_id, self.source_actor_id,
-                                     self.target_id, self.facet, self.receipt_id, self.qualification)):
+        if not (_text(self.event_id) and _text(self.actor_id) and _text(self.source_actor_id)
+                and _text(self.target_id) and _text(self.facet) and _text(self.receipt_id)
+                and _text(self.qualification)):
             raise ValueError("bounded explicit evidence identities required")
         if self.kind not in ("witnessed", "reported", "performed") or not _value(self.value):
             raise ValueError("invalid evidence kind or bounded immutable value")
@@ -46,9 +47,6 @@ class EvidenceEvent:
             raise ValueError("source event identity must be explicit")
         if self.kind in ("witnessed", "performed") and self.source_actor_id != self.actor_id:
             raise ValueError("direct evidence must retain the observing or performing actor")
-
-
-_EVENT_FIELDS = fields(EvidenceEvent)
 
 
 @dataclass(frozen=True)
@@ -113,5 +111,13 @@ def canonical_state(state: EvidenceState, *, actor_ids=None, target_ids=None, re
             raise ValueError("unknown target reference")
         if receipt_ids is not None and e.receipt_id not in receipt_ids:
             raise ValueError("unknown receipt reference")
-    return {"events": [{name: list(value) if type(value) is tuple else value
-                        for name, value in ((field.name, getattr(e, field.name)) for field in _EVENT_FIELDS)} for e in checked.events]}
+    # This projection is rebuilt many times during a single clock interval.
+    # Keep the wire fields explicit. Revalidate even previously seen records
+    # and allocate fresh public containers on each call.
+    return {"events": [{
+        "event_id": e.event_id, "actor_id": e.actor_id, "kind": e.kind,
+        "source_actor_id": e.source_actor_id, "target_id": e.target_id,
+        "facet": e.facet, "value": list(e.value) if type(e.value) is tuple else e.value,
+        "tick": e.tick, "receipt_id": e.receipt_id, "qualification": e.qualification,
+        "origin_tick": e.origin_tick, "source_event_id": e.source_event_id,
+    } for e in checked.events]}

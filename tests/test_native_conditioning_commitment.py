@@ -349,3 +349,37 @@ def test_unjoined_time_cannot_be_written_over_a_valid_paid_prefix(tmp_path):
     with pytest.raises(PersistentWorldCheckpointEvidenceError, match="conditioning"):
         save(unfinished)
     assert path.read_bytes() == prefix and world_digest(load()) == world_digest(root)
+
+
+def test_idle_conditioning_cannot_hide_an_unjoined_consequential_prefix(tmp_path):
+    from tests.test_qualified_world1_time import TestProvider, advance, command
+    from astra_runtime.domain.persistent_world_logical_time import QualifiedTemporalBoundary, serialize_persistent_world_logical_time_state
+    from astra_runtime.domain.persistent_world_component_checkpoint import (
+        build_persistent_world_world1_checkpoint_envelope, _canonical_bytes, _sha256_bytes,
+    )
+    app, root, binding, stock, authority, _ = setup()
+    fixture = app.fixture
+    boundary = QualifiedTemporalBoundary(kind="consent_expiry", remaining_si=(1, 1),
+        owner_receipt_id="astra:receipt:unjoined")
+    provider = TestProvider((boundary,))
+    _, staged = advance(root.logical_time_state, command(), provider)
+    malformed = replace_persistent_world_runtime_logical_time_state(state=root, logical_time_state=staged.state)
+    path = tmp_path / "native.json"
+    path.write_bytes(b"surviving checkpoint")
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        write_persistent_world_world1_checkpoint(state=malformed, checkpoint_path=path,
+            qualification_evidence=fixture.checkpoint_qualification)
+    assert path.read_bytes() == b"surviving checkpoint"
+    envelope = build_persistent_world_world1_checkpoint_envelope(state=root,
+        qualification_evidence=fixture.checkpoint_qualification)
+    envelope["authoritative_payload"]["components"]["logical_time"] = serialize_persistent_world_logical_time_state(staged.state)
+    envelope["integrity_digest"] = _sha256_bytes(_canonical_bytes(envelope["authoritative_payload"]))
+    path.write_bytes(_canonical_bytes(envelope))
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        restore_persistent_world_world1_checkpoint(
+            checkpoint_path=path, expected_campaign_id=fixture.campaign_id,
+            expected_initial_open_states=fixture.initial_object_open_states,
+            expected_initial_lit_states=fixture.initial_object_lit_states,
+            expected_initial_representation_digest=fixture.provenance.initial_state_digest,
+            expected_initial_representation=fixture.initial_state.representation,
+            qualified_provider=provider, stock_authority=stock, conditioning_authority=authority)

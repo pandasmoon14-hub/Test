@@ -92,3 +92,45 @@ def test_foreign_root_or_actor_cannot_install():
     with pytest.raises(ValueError, match='common-prior'):
         commit_world1_native_competency(state=root, request=req, expected_digest=prior.digest(), authority=authority)
     assert not root.native_competencies
+
+
+def test_competency_cannot_hide_an_unjoined_consequential_prefix(tmp_path):
+    from tests.test_qualified_world1_time import advance, command
+    from astra_runtime.domain.persistent_world_logical_time import QualifiedTemporalBoundary, serialize_persistent_world_logical_time_state
+    from astra_runtime.domain.persistent_world_component_checkpoint import (
+        build_persistent_world_world1_checkpoint_envelope, _canonical_bytes, _sha256_bytes,
+    )
+    app = MyravantPlayApplication.new()
+    fixture = app.fixture
+    campaign, actor = fixture.campaign_id, fixture.player_entity_id
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state,
+        logical_time_state=create_qualified_world1_time(campaign_id=campaign))
+    authority = WorldAuthority(campaign, actor, digest(root))
+    req = replace(request(), campaign_id=campaign, actor_id=actor, owner_root_digest=digest(root))
+    prior = create_native_competency(campaign_id=campaign, actor_id=actor)
+    root, _, _ = commit_world1_native_competency(state=root, request=req,
+        expected_digest=prior.digest(), authority=authority)
+    boundary = QualifiedTemporalBoundary(kind="consent_expiry", remaining_si=(1, 1),
+        owner_receipt_id="astra:receipt:unjoined")
+    provider = TestProvider((boundary,))
+    _, staged = advance(root.logical_time_state, command(), provider)
+    malformed = replace_persistent_world_runtime_logical_time_state(state=root, logical_time_state=staged.state)
+    path = tmp_path / "native.json"
+    path.write_bytes(b"surviving checkpoint")
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        write_persistent_world_world1_checkpoint(state=malformed, checkpoint_path=path,
+            qualification_evidence=fixture.checkpoint_qualification)
+    assert path.read_bytes() == b"surviving checkpoint"
+    envelope = build_persistent_world_world1_checkpoint_envelope(state=root,
+        qualification_evidence=fixture.checkpoint_qualification)
+    envelope["authoritative_payload"]["components"]["logical_time"] = serialize_persistent_world_logical_time_state(staged.state)
+    envelope["integrity_digest"] = _sha256_bytes(_canonical_bytes(envelope["authoritative_payload"]))
+    path.write_bytes(_canonical_bytes(envelope))
+    with pytest.raises(PersistentWorldCheckpointEvidenceError):
+        restore_persistent_world_world1_checkpoint(
+            checkpoint_path=path, expected_campaign_id=campaign,
+            expected_initial_open_states=fixture.initial_object_open_states,
+            expected_initial_lit_states=fixture.initial_object_lit_states,
+            expected_initial_representation_digest=fixture.provenance.initial_state_digest,
+            expected_initial_representation=fixture.initial_state.representation,
+            qualified_provider=provider, competency_authority=authority)
