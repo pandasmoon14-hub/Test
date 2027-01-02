@@ -13,9 +13,15 @@ from dataclasses import dataclass, field
 from typing import Sequence
 
 from astra_runtime.domain.persistent_world_logical_time import (
+    InvalidPersistentWorldLogicalTimeRequestError,
     PersistentWorldLogicalTimeState,
+    QualifiedTemporalBoundary,
+    QualifiedTemporalEvidence,
+    QUALIFIED_WORLD1_PROFILE_ID,
     create_persistent_world_logical_time_state,
+    create_qualified_world1_time,
     digest_persistent_world_logical_time_state,
+    replay_persistent_world_logical_time,
 )
 from astra_runtime.domain.persistent_world_movement_integration import (
     PersistentWorldMovementRuntimeState,
@@ -115,6 +121,10 @@ class PersistentWorldRuntimeComposition:
             raise TypeError(
                 "logical_time_state must be PersistentWorldLogicalTimeState"
             )
+
+        if (self.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID
+            and self.logical_time_state.campaign_id != self.movement_state.representation.campaign_id):
+            raise ValueError("qualified time belongs to another campaign")
 
         storage_state = _compose_storage_state_unchecked(self)
         object.__setattr__(
@@ -362,18 +372,19 @@ def compose_persistent_world_actor_object_handoff_state(state):
 def digest_persistent_world_runtime_composition(state) -> str:
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise TypeError("state must be PersistentWorldRuntimeComposition")
+    return _digest_world1_components(
+        digest_persistent_world_object_storage_runtime_state(
+            _compose_storage_state_unchecked(state)
+        ),
+        digest_persistent_world_logical_time_state(state.logical_time_state),
+    )
+
+
+def _digest_world1_components(storage_digest, time_digest):
     material = {
         "state_family": "persistent_world_runtime_composition_world1",
-        "storage_world_state_digest": (
-            digest_persistent_world_object_storage_runtime_state(
-                _compose_storage_state_unchecked(state)
-            )
-        ),
-        "logical_time_state_digest": (
-            digest_persistent_world_logical_time_state(
-                state.logical_time_state
-            )
-        ),
+        "storage_world_state_digest": storage_digest,
+        "logical_time_state_digest": time_digest,
     }
     canonical = json.dumps(
         material,
@@ -383,6 +394,77 @@ def digest_persistent_world_runtime_composition(state) -> str:
         allow_nan=False,
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def validate_inert_qualified_world1_history(*, state, storage_state):
+    """Check accepted inert history against a single unchanging storage root.
+
+    Recorded evidence is used only to check local deterministic consistency.
+    It cannot qualify a new span or establish the authority of checkpoint
+    material: restoring still requires actual owner-provider requalification.
+    """
+    if state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID:
+        return
+
+    class RecordedEvidenceForConsistency:
+        def __init__(self, material):
+            self.evidence = QualifiedTemporalEvidence(
+                **{
+                    **material,
+                    "maximum_si": tuple(material["maximum_si"]),
+                    "boundaries": tuple(
+                        QualifiedTemporalBoundary(
+                            **{**boundary, "remaining_si": tuple(boundary["remaining_si"])}
+                        )
+                        for boundary in material["boundaries"]
+                    ),
+                    "resolved_boundaries": tuple(tuple(pair) for pair in material["resolved_boundaries"]),
+                }
+            )
+
+        def qualify(self, *, state, command):
+            return self.evidence
+
+    storage_digest = digest_persistent_world_object_storage_runtime_state(storage_state)
+    prior = create_qualified_world1_time(campaign_id=state.campaign_id)
+    try:
+        history = sorted(state.committed_transitions, key=lambda item: item.receipt.pre_position)
+        if len(history) != state.logical_position:
+            raise InvalidPersistentWorldLogicalTimeRequestError(
+                "qualified time has an incomplete causal history"
+            )
+        for position, transition in enumerate(history):
+            receipt = transition.receipt
+            prior_digest = digest_persistent_world_logical_time_state(prior)
+            if (receipt.pre_position != position or receipt.post_position != position + 1
+                    or receipt.pre_state_digest != prior_digest):
+                raise InvalidPersistentWorldLogicalTimeRequestError(
+                    "qualified time has a discontinuous causal history"
+                )
+            payload = transition.state_delta.payload
+            if payload.get("reached_boundaries") != []:
+                raise InvalidPersistentWorldLogicalTimeRequestError(
+                    "consequential time requires a grouped semantic-owner transaction"
+                )
+            material = payload.get("provider_evidence", {})
+            if material.get("owner_state_digest") != _digest_world1_components(storage_digest, prior_digest):
+                raise InvalidPersistentWorldLogicalTimeRequestError(
+                    "provider world root binding mismatch: qualified time is not bound to the inert WORLD-1 root"
+                )
+            prior = replay_persistent_world_logical_time(
+                pre_state=prior, committed=transition,
+                provider=RecordedEvidenceForConsistency(material),
+            )
+        if digest_persistent_world_logical_time_state(prior) != digest_persistent_world_logical_time_state(state):
+            raise InvalidPersistentWorldLogicalTimeRequestError(
+                "qualified time does not match its causal history"
+            )
+    except InvalidPersistentWorldLogicalTimeRequestError:
+        raise
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        raise InvalidPersistentWorldLogicalTimeRequestError(
+            "qualified time has invalid causal history"
+        ) from exc
 
 
 def _copy(state, **changes):
