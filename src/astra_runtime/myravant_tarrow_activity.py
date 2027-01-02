@@ -11,6 +11,8 @@ from astra_runtime.myravant_tarrow import identity
 from astra_runtime.myravant_tarrow_structures import StructuresFixture, create_structures_fixture
 from astra_runtime.myravant_structures_application import execute_structures_request
 
+INDEPENDENT_CASES = frozenset(("independent", "independent-disrupted"))
+
 
 @dataclass(frozen=True)
 class ActivityFixture(StructuresFixture):
@@ -21,7 +23,10 @@ class ActivityFixture(StructuresFixture):
     def locality_help(self):
         tali = {"standard": "ask Tali Ren to undertake yard upkeep; ",
                 "contended": "ask Tali Ren to undertake bench upkeep; "}
-        return ("Actor activities (noncanonical): ask Oren Kesh to undertake bench upkeep; "
+        independent = ("DEC635 development profile: Oren may initiate upkeep from his own observed need; "
+                       "use wait and ask Oren Kesh about activity. "
+                       if self.activity_case in INDEPENDENT_CASES else "")
+        return (independent + "Actor activities (noncanonical): ask Oren Kesh to undertake bench upkeep; "
                 + tali.get(self.activity_case, "") +
                 "ask <actor> about activity; ask <actor> to cancel activity. "
                 "Each admitted finite activity performs real cleaning, assembly, and a "
@@ -37,7 +42,7 @@ def _method(kind, name, participants, place):
 
 
 def create_activity_fixture(*, activity_case="standard", structures_case="standard", shared_campaign=False):
-    if activity_case not in {"standard", "contended", "reference"}:
+    if activity_case not in {"standard", "contended", "reference", *INDEPENDENT_CASES}:
         raise ValueError("unknown approved activity case")
     base = create_structures_fixture(structures_case=structures_case, activity_case=activity_case,
                                      shared_campaign=shared_campaign)
@@ -60,6 +65,15 @@ def create_activity_fixture(*, activity_case="standard", structures_case="standa
                                _method("recovery", "drop", ("cleaning-cloth",), "yard-tools"))),
             )),
         )
+    elif activity_case in INDEPENDENT_CASES:
+        profiles = (ActivityProgram("bench upkeep", identity("oren"), (
+            ActivityStage((_method("cleaning", "scrub", ("practice-panel", "cleaning-brush"), "work-bench"),
+                           _method("cleaning", "wipe", ("practice-panel", "cleaning-cloth"), "work-bench"))),
+            ActivityStage((_method("assembly", "workshop assembly",
+                                   ("repair-board", "repair-peg", "repair-cord"), "work-bench"),)),
+            ActivityStage((_method("recovery", "drop", ("cleaning-brush",), "work-bench"),
+                           _method("recovery", "drop", ("cleaning-cloth",), "work-bench"))),
+        )),)
     elif activity_case == "reference":
         profiles = (ActivityProgram("bench upkeep", identity("oren"), (
             ActivityStage((_method("cleaning", "scrub", ("practice-panel", "cleaning-brush"), "work-bench"),)),
