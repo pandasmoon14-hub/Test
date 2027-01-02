@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from textwrap import dedent
 
 import pytest
 
-jsonschema = pytest.importorskip("jsonschema")
+from scripts.handoff.validate_handoff_packet import QUEUE_FILES, REQ_DIRS, REQ_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -42,6 +43,27 @@ def test_handoff_docs_exist_and_nonempty() -> None:
         assert p.stat().st_size > 0, rel
 
 
+def test_documented_packet_shape_matches_validator() -> None:
+    contract = (ROOT / "docs/handoff/conversion_handoff_contract_v0_1.md").read_text(encoding="utf-8")
+    # Compare paths only within the tree. Notes may mention obsolete layouts.
+    tree = contract.split("<packet_root>/", 1)[1].split("```", 1)[0]
+    paths = []
+    parent = ""
+    for line in dedent(tree).splitlines():
+        name = line.strip()
+        if not name:
+            continue
+        if line[0].isspace():
+            assert parent, f"Orphaned entry {name}"
+            paths.append(parent + name)
+        else:
+            parent = name if name.endswith("/") else ""
+            paths.append(name)
+
+    expected = REQ_FILES + [f"{d}/" for d in REQ_DIRS] + [f"queues/{q}" for q in QUEUE_FILES]
+    assert sorted(paths) == sorted(expected)
+
+
 def test_handoff_schemas_exist_nonempty_and_json() -> None:
     for rel in SCHEMAS:
         p = ROOT / rel
@@ -51,6 +73,7 @@ def test_handoff_schemas_exist_nonempty_and_json() -> None:
 
 
 def test_handoff_schemas_are_valid_draft_2020_12() -> None:
+    jsonschema = pytest.importorskip("jsonschema")
     for rel in SCHEMAS:
         schema = _load_schema(rel)
         jsonschema.Draft202012Validator.check_schema(schema)
@@ -120,6 +143,7 @@ def test_family_schema_specific_fields_present() -> None:
 
 
 def test_sample_instances_validate() -> None:
+    jsonschema = pytest.importorskip("jsonschema")
     content_unit = {
         "unit_id": "u1", "book_id": "b1", "source_page_start": 1, "source_page_end": 1, "unit_type": "prose", "text": "x",
         "extraction_status": "ok", "content_readiness": "ready", "conversion_permission": "allowed", "canon_permission": "review_required",
@@ -209,6 +233,7 @@ def _valid_intake_sample() -> dict:
 
 
 def test_conversion_intake_schema_tightening_rules() -> None:
+    jsonschema = pytest.importorskip("jsonschema")
     schema = _load_schema("schemas/handoff/conversion_intake_result.schema.json")
     obj = _valid_intake_sample()
     jsonschema.validate(obj, schema)

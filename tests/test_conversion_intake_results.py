@@ -1,7 +1,10 @@
 from __future__ import annotations
-import json, subprocess, sys
+import json
 from pathlib import Path
 import pytest
+
+from tests.helpers import ROOT, run_repo_python
+
 jsonschema = pytest.importorskip('jsonschema')
 
 
@@ -17,31 +20,31 @@ def test_conversion_intake_flow(tmp_path: Path):
     planf=tmp_path/'selected_plan.json'; planf.write_text(json.dumps(plan),encoding='utf-8-sig')
     run=tmp_path/'run'
 
-    subprocess.run([sys.executable,'scripts/handoff/init_conversion_intake_run.py','--packet-root',str(packet_root),'--selected-plan',str(planf),'--output-run-dir',str(run),'--run-id','r1'],check=True)
+    run_repo_python('scripts/handoff/init_conversion_intake_run.py','--packet-root',str(packet_root),'--selected-plan',str(planf),'--output-run-dir',str(run),'--run-id','r1',check=True)
     assert (run/'intake_run_manifest.json').exists()
     assert (run/'packet_index.json').exists()
     assert (run/'prompts/p1_conversion_prompt.md').exists()
     assert (run/'results/p1_conversion_result.json').exists()
 
-    schema=json.loads((Path('schemas/handoff/conversion_intake_result.schema.json').read_text(encoding='utf-8')))
+    schema = json.loads((ROOT / 'schemas/handoff/conversion_intake_result.schema.json').read_text(encoding='utf-8'))
     obj=json.loads((run/'results/p1_conversion_result.json').read_text(encoding='utf-8'))
     jsonschema.validate(obj,schema)
 
-    ok=subprocess.run([sys.executable,'scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict','--allow-placeholders'],capture_output=True,text=True)
+    ok=run_repo_python('scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict','--allow-placeholders',capture_output=True,text=True)
     assert ok.returncode==0
-    bad=subprocess.run([sys.executable,'scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict'],capture_output=True,text=True)
+    bad=run_repo_python('scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict',capture_output=True,text=True)
     assert bad.returncode!=0
 
     # schema rejects invalid lawful_outcome & requires mapping ledger fields
     bad_obj=obj.copy(); bad_obj['mapping_ledger']=[{"donor_construct":"x"}]
     pbad=run/'results/p1_conversion_result.json'; pbad.write_text(json.dumps(bad_obj),encoding='utf-8')
-    fail=subprocess.run([sys.executable,'scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict','--allow-placeholders'],capture_output=True,text=True)
+    fail=run_repo_python('scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict','--allow-placeholders',capture_output=True,text=True)
     assert fail.returncode!=0
 
     # restore valid placeholder then test missing result file detection
     pbad.write_text(json.dumps(obj),encoding='utf-8')
     (run/'results/p2_conversion_result.json').unlink()
-    miss=subprocess.run([sys.executable,'scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict','--allow-placeholders'],capture_output=True,text=True)
+    miss=run_repo_python('scripts/handoff/validate_conversion_intake_results.py','--run-dir',str(run),'--strict','--allow-placeholders',capture_output=True,text=True)
     assert miss.returncode!=0
 
 
@@ -54,7 +57,7 @@ def test_report_outputs(tmp_path: Path):
         'parse_warnings':['placeholder warning']
     }
     (run/'results/p1_conversion_result.json').write_text(json.dumps(sample),encoding='utf-8')
-    subprocess.run([sys.executable,'scripts/handoff/report_conversion_intake_results.py','--run-dir',str(run)],check=True)
+    run_repo_python('scripts/handoff/report_conversion_intake_results.py','--run-dir',str(run),check=True)
     assert (run/'reports/conversion_intake_summary_report.json').exists()
     assert (run/'reports/conversion_intake_summary_report.md').exists()
     assert (run/'reports/conversion_intake_packet_table.csv').exists()

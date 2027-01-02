@@ -1,26 +1,27 @@
 from __future__ import annotations
-import json, subprocess, sys, re
+import json
+import re
 from pathlib import Path
 import pytest
+
+from tests.handoff_helpers import make_book_dir, write_jsonl
+from tests.helpers import run_repo_python
+
 pytest.importorskip('jsonschema')
 
-def _write_jsonl(path: Path, rows): path.write_text("\n".join(json.dumps(r) for r in rows)+"\n", encoding='utf-8')
-
 def _mk_book(root: Path, name: str, pages: list[str], statuses: list[str]):
-    d=root/name; d.mkdir(parents=True)
+    d = make_book_dir(root, name)
     (d/'book.md').write_text("\n".join([f"<!-- PAGE:{i} -->\n{t}\n" for i,t in enumerate(pages,1)]), encoding='utf-8')
-    _write_jsonl(d/'book.page_truth.jsonl',[{"book_id":name,"page":i,"page_status":st,"reason_code":"native_text_extracted" if st in {'ok','ocr_done'} else 'queued_page'} for i,st in enumerate(statuses,1)])
-    (d/'strict_audit.json').write_text(json.dumps({"strict_audit_status":"pass"}),encoding='utf-8')
-    (d/'astra_handoff_manifest.json').write_text(json.dumps({"book_id":name,"source_filename":"x.pdf","source_sha256":"abc","extraction_version":"v13"}),encoding='utf-8')
+    write_jsonl(d/'book.page_truth.jsonl',[{"book_id":name,"page":i,"page_status":st,"reason_code":"native_text_extracted" if st in {'ok','ocr_done'} else 'queued_page'} for i,st in enumerate(statuses,1)])
 
 def _run(src: Path, planf: Path, **kwargs):
-    cmd=[sys.executable,'scripts/handoff/generate_handoff_packet_plan.py','--source-output-root',str(src),'--output-plan',str(planf),'--plan-id','pid','--min-text-chars','20']
+    cmd=['scripts/handoff/generate_handoff_packet_plan.py','--source-output-root',str(src),'--output-plan',str(planf),'--plan-id','pid','--min-text-chars','20']
     for k,v in kwargs.items():
         if isinstance(v,bool):
             if v: cmd.append(f'--{k.replace("_","-")}')
         else:
             cmd += [f'--{k.replace("_","-")}', str(v)]
-    subprocess.run(cmd,check=True)
+    run_repo_python(*cmd,check=True)
     return json.loads(planf.read_text())
 
 def test_strategy_and_limits_and_tags(tmp_path: Path):
@@ -53,5 +54,5 @@ def test_generated_plan_consumable_by_batch_builder(tmp_path: Path):
     _mk_book(src,'Build Book',["cover","intro","rules action check cost"],['ok','ok','ok'])
     planf=tmp_path/'plan.json'; _run(src,planf,selection_strategy='pilot',max_packets_per_book=1,min_text_chars=5)
     out=tmp_path/'out'
-    r=subprocess.run([sys.executable,'scripts/handoff/build_handoff_packet_batch.py','--plan-file',str(planf),'--output-root',str(out),'--strict'],capture_output=True,text=True)
+    r=run_repo_python('scripts/handoff/build_handoff_packet_batch.py','--plan-file',str(planf),'--output-root',str(out),'--strict',capture_output=True,text=True)
     assert r.returncode==0
