@@ -383,7 +383,10 @@ def test_staged_unqualified_transition_cannot_succeed_as_world_retry(reached):
             expected_time_digest=digest(origin), provider=provider)
 
 
-@pytest.mark.parametrize("invalidity", ["no_history", "fabricated_origin", "missing_prefix", "altered_terminal"])
+@pytest.mark.parametrize("invalidity", [
+    "no_history", "fabricated_origin", "missing_prefix", "altered_terminal",
+    "forged_receipt", "altered_payload",
+])
 def test_incomplete_qualified_history_does_not_replace_existing_checkpoint(tmp_path, invalidity):
     from astra_runtime.myravant_play_application import MyravantPlayApplication
     from astra_runtime.domain.persistent_world_runtime_composition import (
@@ -418,9 +421,118 @@ def test_incomplete_qualified_history_does_not_replace_existing_checkpoint(tmp_p
     elif invalidity == "missing_prefix":
         time = replace(valid.logical_time_state, committed_transitions=tuple(
             t for t in valid.logical_time_state.committed_transitions if t.receipt.pre_position == 1))
-    else:
+    elif invalidity == "altered_terminal":
         time = replace(valid.logical_time_state, elapsed_si=(99, 1))
+    else:
+        transitions = list(valid.logical_time_state.committed_transitions)
+        original = transitions[0]
+        if invalidity == "forged_receipt":
+            transitions[0] = replace(original, receipt=replace(original.receipt, status="forged"))
+        else:
+            transitions[0] = replace(original, state_delta=replace(
+                original.state_delta, payload={**original.state_delta.payload, "span_si": [99, 1]},
+            ))
+        time = replace(valid.logical_time_state, committed_transitions=tuple(transitions))
     invalid = replace_persistent_world_runtime_logical_time_state(state=valid, logical_time_state=time)
     with pytest.raises(PersistentWorldCheckpointEvidenceError, match="causal history"):
         write_persistent_world_world1_checkpoint(state=invalid, **args)
     assert path.read_bytes() == surviving
+
+
+@pytest.mark.parametrize("invalidity", ["time_only_prefix", "missing_retry_prefix", "fabricated_origin"])
+def test_world_advancement_refuses_invalid_prior_history_before_provider(invalidity):
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_logical_time_state,
+        digest_persistent_world_runtime_composition,
+    )
+    from astra_runtime.domain.persistent_world_world_advancement import (
+        advance_qualified_world1_time, PersistentWorldWorldAdvancementError,
+    )
+    app = MyravantPlayApplication.new()
+    origin = create_qualified_world1_time(campaign_id=app.fixture.campaign_id)
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state, logical_time_state=origin)
+
+    class Provider(TestProvider):
+        def qualify_world(self, *, state, command):
+            return replace(self.qualify(state=state.logical_time_state, command=command),
+                           owner_state_digest=digest_persistent_world_runtime_composition(state))
+
+    class NoProviderCalls:
+        def qualify_world(self, **kwargs):
+            raise AssertionError("invalid history must fail before consulting provider")
+
+    provider = Provider()
+    first_command, second_command = command("z-first"), command("a-second")
+    if invalidity == "time_only_prefix":
+        _, staged = advance(origin, first_command, TestProvider())
+        time, next_command = staged.state, second_command
+    elif invalidity == "missing_retry_prefix":
+        first = advance_qualified_world1_time(state=root, command=first_command,
+            expected_time_digest=digest(origin), provider=provider).state
+        second = advance_qualified_world1_time(state=first, command=second_command,
+            expected_time_digest=digest(first.logical_time_state), provider=provider).state
+        time = replace(second.logical_time_state, committed_transitions=tuple(
+            t for t in second.logical_time_state.committed_transitions if t.receipt.pre_position == 1))
+        next_command = second_command
+    else:
+        time, next_command = replace(origin, elapsed_si=(9, 1)), first_command
+    invalid = replace_persistent_world_runtime_logical_time_state(state=root, logical_time_state=time)
+    with pytest.raises(PersistentWorldWorldAdvancementError, match="root binding|causal history"):
+        advance_qualified_world1_time(state=invalid, command=next_command,
+            expected_time_digest=digest(time), provider=NoProviderCalls())
+
+
+def test_valid_inert_history_retries_and_restores_in_causal_order(tmp_path):
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_logical_time_state,
+        digest_persistent_world_runtime_composition,
+    )
+    from astra_runtime.domain.persistent_world_world_advancement import advance_qualified_world1_time
+    from astra_runtime.domain.persistent_world_component_checkpoint import (
+        write_persistent_world_world1_checkpoint, restore_persistent_world_world1_checkpoint,
+    )
+    app = MyravantPlayApplication.new()
+    fixture = app.fixture
+    origin = create_qualified_world1_time(campaign_id=fixture.campaign_id)
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state, logical_time_state=origin)
+
+    class Provider(TestProvider):
+        def __init__(self):
+            super().__init__()
+            self.calls = []
+
+        def qualify_world(self, *, state, command):
+            self.calls.append(command.command_id)
+            return replace(self.qualify(state=state.logical_time_state, command=command),
+                           owner_state_digest=digest_persistent_world_runtime_composition(state))
+
+    provider = Provider()
+    first_command, second_command = command("z-first"), command("a-second")
+    first = advance_qualified_world1_time(state=root, command=first_command,
+        expected_time_digest=digest(origin), provider=provider)
+    second = advance_qualified_world1_time(state=first.state, command=second_command,
+        expected_time_digest=digest(first.state.logical_time_state), provider=provider)
+    assert provider.calls == ["z-first", "z-first", "a-second", "a-second"]
+    provider.calls.clear()
+    for command_, original in ((first_command, first), (second_command, second)):
+        retry = advance_qualified_world1_time(state=second.state, command=command_,
+            expected_time_digest=digest(origin), provider=provider)
+        assert retry.technical_retry and retry.state is second.state
+        assert retry.time_receipt == original.time_receipt
+    assert not provider.calls
+    path = tmp_path / "world.json"
+    write_persistent_world_world1_checkpoint(state=second.state, checkpoint_path=path,
+        qualification_evidence=fixture.checkpoint_qualification)
+    assert not provider.calls
+    restored = restore_persistent_world_world1_checkpoint(
+        checkpoint_path=path, qualified_provider=provider,
+        expected_campaign_id=fixture.campaign_id,
+        expected_initial_open_states=fixture.initial_object_open_states,
+        expected_initial_lit_states=fixture.initial_object_lit_states,
+        expected_initial_representation_digest=fixture.provenance.initial_state_digest,
+        expected_initial_representation=fixture.initial_state.representation,
+    )
+    assert restored.logical_time_state == second.state.logical_time_state
+    assert provider.calls == ["z-first", "z-first", "a-second", "a-second"]

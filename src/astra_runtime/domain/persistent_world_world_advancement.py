@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from astra_runtime.domain.persistent_world_logical_time import (
+    InvalidPersistentWorldLogicalTimeRequestError,
     PersistentWorldLogicalTimeCommitReceipt,
     PersistentWorldLogicalTimePreparedTransition,
     commit_prepared_persistent_world_logical_time,
@@ -25,18 +26,15 @@ from astra_runtime.domain.persistent_world_object_open_close import (
     PersistentWorldObjectOpenClosePreparedTransition,
     commit_prepared_persistent_world_object_open_close,
 )
-from astra_runtime.domain.persistent_world_object_storage_transfer import (
-    digest_persistent_world_object_storage_runtime_state,
-)
 from astra_runtime.domain.persistent_world_runtime_composition import (
     PersistentWorldRuntimeComposition,
-    _digest_world1_components,
     compose_persistent_world_open_close_state,
     compose_persistent_world_storage_state,
     digest_persistent_world_runtime_composition,
     replace_persistent_world_runtime_logical_time_state,
     replace_persistent_world_runtime_movement_state,
     replace_persistent_world_runtime_open_close_state,
+    validate_inert_qualified_world1_history,
 )
 from astra_runtime.kernel.record_identity import is_valid_record_id
 from astra_runtime.kernel.state_delta import StateDeltaEnvelope
@@ -238,24 +236,17 @@ def advance_qualified_world1_time(*, state, command, expected_time_digest, provi
     root = state
     if root.logical_time_state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID:
         raise PersistentWorldWorldAdvancementError("qualified WORLD-1 profile required")
+    try:
+        validate_inert_qualified_world1_history(
+            state=root.logical_time_state, storage_state=compose_persistent_world_storage_state(root),
+        )
+    except InvalidPersistentWorldLogicalTimeRequestError as exc:
+        raise PersistentWorldWorldAdvancementError(str(exc)) from exc
     fingerprint = fingerprint_persistent_world_logical_time_command(command)
     existing = find_committed_transition(root.logical_time_state.committed_transitions, command.command_id)
     if existing is not None:
         if not command_fingerprint_matches(existing, fingerprint):
             raise PersistentWorldLogicalTimeRetryConflictError("qualified command identity conflict")
-        # A lower-level committed prefix is staging evidence, not proof of a
-        # WORLD-1 installation. The retry must preserve the same inert-only
-        # and root-binding requirements as the original world advancement.
-        payload = existing.state_delta.payload
-        if payload.get("reached_boundaries") != []:
-            raise PersistentWorldWorldAdvancementError(
-                "consequential boundary requires a grouped semantic-owner transaction")
-        prior_root_digest = _digest_world1_components(
-            digest_persistent_world_object_storage_runtime_state(compose_persistent_world_storage_state(root)),
-            existing.receipt.pre_state_digest,
-        )
-        if payload.get("provider_evidence", {}).get("owner_state_digest") != prior_root_digest:
-            raise PersistentWorldWorldAdvancementError("provider world root binding mismatch")
         return QualifiedWorld1AdvancementResult(
             state=root, time_receipt=existing.receipt, technical_retry=True)
     bound = BoundProvider()

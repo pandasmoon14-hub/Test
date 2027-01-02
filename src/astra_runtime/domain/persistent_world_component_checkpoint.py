@@ -57,8 +57,6 @@ from astra_runtime.domain.persistent_world_object_displacement import (
 )
 from astra_runtime.domain.persistent_world_logical_time import (
     InvalidPersistentWorldLogicalTimeRequestError,
-    create_qualified_world1_time,
-    digest_persistent_world_logical_time_state,
     restore_persistent_world_logical_time_state,
     QUALIFIED_WORLD1_PROFILE_ID,
     QualifiedTemporalEvidence,
@@ -81,7 +79,7 @@ from astra_runtime.domain.persistent_world_runtime_composition import (
     compose_persistent_world_storage_state,
     create_persistent_world_runtime_composition_from_storage_state,
     digest_persistent_world_runtime_composition,
-    _digest_world1_components,
+    validate_inert_qualified_world1_history,
 )
 from astra_runtime.kernel.state_delta import StateDeltaEnvelope
 from astra_runtime.kernel.transaction_preview import TransactionPreview
@@ -458,39 +456,10 @@ def restore_persistent_world_component_checkpoint(
 
 
 def _validate_inert_qualified_checkpoint(state, storage_state):
-    # Version 5 deliberately admits inert spans only. No grouped owner
-    # boundary transaction or interleaved storage replay is installed here.
-    if state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID:
-        return
-    storage_digest = digest_persistent_world_object_storage_runtime_state(storage_state)
-    # A qualified checkpoint must represent a contiguous history from its
-    # campaign origin, not merely carry individually root-bound receipts.
-    # Check before writing: restore must still independently requalify each
-    # transition with the actual world provider.
-    prior_digest = digest_persistent_world_logical_time_state(
-        create_qualified_world1_time(campaign_id=state.campaign_id)
-    )
-    history = sorted(state.committed_transitions, key=lambda item: item.receipt.pre_position)
-    if len(history) != state.logical_position:
-        raise PersistentWorldCheckpointEvidenceError("qualified time has an incomplete causal history")
-    for position, transition in enumerate(history):
-        receipt = transition.receipt
-        if (receipt.pre_position != position or receipt.post_position != position + 1
-                or receipt.pre_state_digest != prior_digest):
-            raise PersistentWorldCheckpointEvidenceError("qualified time has a discontinuous causal history")
-        prior_digest = receipt.post_state_digest
-        payload = transition.state_delta.payload
-        if payload.get("reached_boundaries") != []:
-            raise PersistentWorldCheckpointEvidenceError(
-                "consequential time requires a grouped semantic-owner transaction"
-            )
-        expected = _digest_world1_components(storage_digest, transition.receipt.pre_state_digest)
-        if payload.get("provider_evidence", {}).get("owner_state_digest") != expected:
-            raise PersistentWorldCheckpointEvidenceError(
-                "qualified time is not bound to the inert WORLD-1 root"
-            )
-    if prior_digest != digest_persistent_world_logical_time_state(state):
-        raise PersistentWorldCheckpointEvidenceError("qualified time does not match its causal history")
+    try:
+        validate_inert_qualified_world1_history(state=state, storage_state=storage_state)
+    except InvalidPersistentWorldLogicalTimeRequestError as exc:
+        raise PersistentWorldCheckpointEvidenceError(str(exc)) from exc
 
 
 def serialize_persistent_world_world1_checkpoint_payload(state):
