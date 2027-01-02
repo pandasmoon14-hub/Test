@@ -18,7 +18,10 @@ from astra_runtime.domain.persistent_world_material import (
 )
 from astra_runtime.domain.persistent_world_entity_location_representation import serialize_persistent_world_entity_location_representation
 from astra_runtime.domain.persistent_world_component_checkpoint import _write_envelope
-from astra_runtime.domain.persistent_world_local_checkpoint_restore import PersistentWorldCheckpointWriteError
+from astra_runtime.domain.persistent_world_local_checkpoint_restore import (
+    InvalidPersistentWorldCheckpointRequestError,
+    PersistentWorldCheckpointWriteError,
+)
 
 FORMAT = 'myravant.material-owner-journal'
 
@@ -330,6 +333,11 @@ class MaterialApplication(MyravantPlayApplication):
         envelope={'format_identity':self.checkpoint_format,'format_version':1,'payload':payload,'integrity_digest':digest(payload)}
         try:
             checkpoint_digest=_write_envelope(envelope=envelope,checkpoint_path=self.checkpoint_path)
+        except InvalidPersistentWorldCheckpointRequestError as exc:
+            # The destination can change after startup. Signal a write failure
+            # to both the explicit save and the implicit transaction boundary.
+            self._durability_failed = True
+            raise PersistentWorldCheckpointWriteError(str(exc)) from exc
         except (OSError, PersistentWorldCheckpointWriteError):
             self._durability_failed = True
             raise

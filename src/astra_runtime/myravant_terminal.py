@@ -1679,6 +1679,13 @@ def main(argv: list[str] | None = None) -> int:
     # A separate save destination must not unprotect the restore source.
     # Some profiles write their first checkpoint while preparing the session.
     protected_paths = tuple(path for path in (args.load, args.checkpoint) if path is not None)
+    try:
+        if any(path.exists() and not path.is_file() for path in protected_paths):
+            sys.stderr.write("Checkpoint paths must identify files.\n")
+            return 2
+    except OSError:
+        sys.stderr.write("Unable to check checkpoint files.\n")
+        return 2
     if args.trace is not None:
         try:
             if any(_trace_aliases_checkpoint(args.trace, path) for path in protected_paths):
@@ -1896,7 +1903,7 @@ def main(argv: list[str] | None = None) -> int:
             application = application_type.new(
                 checkpoint_path=checkpoint_path, **locality_args
             )
-    except (PersistentWorldCheckpointError, ValueError) as exc:
+    except (OSError, PersistentWorldCheckpointError, ValueError) as exc:
         # Preserve the long-standing restore failure contract for every older
         # locality; the new explicit preparation branch has its own label.
         if args.prepare_investigation:
