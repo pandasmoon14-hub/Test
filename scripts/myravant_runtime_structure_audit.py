@@ -29,6 +29,7 @@ ENTRYPOINT = "astra_runtime.myravant_terminal"
 # and each declared class are checked on every audit run.
 BINDING_CLASSES = {
     "development": "astra_runtime.myravant_vsm14_application.MyravantVSM14Application",
+    "native": "astra_runtime.myravant_play_application.MyravantPlayApplication",
     "tarrow": "astra_runtime.myravant_play_application.MyravantPlayApplication",
     "tarrow-depth": "astra_runtime.myravant_play_application.MyravantPlayApplication",
     "tarrow-material": "astra_runtime.myravant_material_application.MaterialApplication",
@@ -380,6 +381,9 @@ def verify_binding_roundtrip(binding: str, folder: Path) -> dict:
         elif binding == "tarrow-depth":
             from astra_runtime.myravant_tarrow_environment import create_environment_fixture
             fixture = create_environment_fixture()
+        elif binding == "native":
+            from astra_runtime.myravant_native import create_native_fixture
+            fixture = create_native_fixture("Ilen")
         elif binding == "development":
             from astra_runtime.myravant_play_fixture import create_terminal_play_fixture
             fixture = create_terminal_play_fixture()
