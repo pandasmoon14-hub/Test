@@ -64,6 +64,7 @@ REGISTERED_ROOT_NON_OWNER_FILES = frozenset({
     "myravant_investigation_neutral.py",
     "myravant_live_play_evidence.py",
     "myravant_material_application.py",
+    "myravant_material_inquiry.py",  # audience-qualified projection, no state or work
     "myravant_orchard_supply_goal.py",
     "myravant_physical_placement_goal.py",
     "myravant_play_application.py",

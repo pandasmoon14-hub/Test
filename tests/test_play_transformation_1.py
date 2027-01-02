@@ -71,6 +71,25 @@ def test_public_grammar_preserves_targets_and_methods(input):
         assert modified[0]=="begin" and modified[1][2].endswith(" somehow")
 
 
+def test_unfit_crossbar_cannot_join_even_with_all_materials_staged(tmp_path):
+    app = new(tmp_path)
+    yard(app)
+    stage_original(app)
+    assert app.pickup("Barrier Board").authoritative_changed
+    assert app.material("put_on", "Barrier Board", "Yard Work Trestle").authoritative_changed
+    assert app.pickup("Barrier Cord").authoritative_changed
+    before = app.authoritative_digest()
+    # Exercise the actor path used to stage the join, before the outer
+    # transaction's independent consistency check can mask a missing gate.
+    result = app.material_for_actor(
+        app.fixture.player_entity_id, "tie", "Barrier Board", "Barrier Crossbar", "Barrier Cord",
+    )
+    assert not result.authoritative_changed and not result.receipt_id
+    assert result.failure_class == "component_unfit"
+    assert app.authoritative_digest() == before
+    assert not any(c.right == identity("barrier-crossbar") for c in app.connections)
+
+
 def test_refit_requires_actual_custody_and_restores_function_with_replay(tmp_path):
     app=new(tmp_path);yard(app);stage_original(app)
     rejected=app.material("tie","Barrier Board","Barrier Crossbar","Barrier Cord")
@@ -242,6 +261,11 @@ def test_spare_cannot_bypass_committed_replacement_barrier(tmp_path):
     assert app.material("put_on","Barrier Board","Yard Work Trestle").authoritative_changed
     assert app.pickup("Barrier Cord").authoritative_changed
     before=app.authoritative_digest()
+    staged = app.material_for_actor(
+        app.fixture.player_entity_id, "tie", "Barrier Board", "Barrier Spare", "Barrier Cord",
+    )
+    assert not staged.authoritative_changed and not staged.receipt_id
+    assert staged.failure_class == "component_unfit" and app.authoritative_digest() == before
     unqualified=app.material("tie","Barrier Board","Barrier Spare","Barrier Cord")
     assert unqualified.failure_class=="component_unfit"
     assert app.authoritative_digest()==before
