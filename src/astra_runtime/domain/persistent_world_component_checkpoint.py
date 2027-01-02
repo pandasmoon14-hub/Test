@@ -57,6 +57,8 @@ from astra_runtime.domain.persistent_world_object_displacement import (
 )
 from astra_runtime.domain.persistent_world_logical_time import (
     InvalidPersistentWorldLogicalTimeRequestError,
+    create_qualified_world1_time,
+    digest_persistent_world_logical_time_state,
     restore_persistent_world_logical_time_state,
     QUALIFIED_WORLD1_PROFILE_ID,
     QualifiedTemporalEvidence,
@@ -461,7 +463,22 @@ def _validate_inert_qualified_checkpoint(state, storage_state):
     if state.scheduler_profile_id != QUALIFIED_WORLD1_PROFILE_ID:
         return
     storage_digest = digest_persistent_world_object_storage_runtime_state(storage_state)
-    for transition in state.committed_transitions:
+    # A qualified checkpoint must represent a contiguous history from its
+    # campaign origin, not merely carry individually root-bound receipts.
+    # Check before writing: restore must still independently requalify each
+    # transition with the actual world provider.
+    prior_digest = digest_persistent_world_logical_time_state(
+        create_qualified_world1_time(campaign_id=state.campaign_id)
+    )
+    history = sorted(state.committed_transitions, key=lambda item: item.receipt.pre_position)
+    if len(history) != state.logical_position:
+        raise PersistentWorldCheckpointEvidenceError("qualified time has an incomplete causal history")
+    for position, transition in enumerate(history):
+        receipt = transition.receipt
+        if (receipt.pre_position != position or receipt.post_position != position + 1
+                or receipt.pre_state_digest != prior_digest):
+            raise PersistentWorldCheckpointEvidenceError("qualified time has a discontinuous causal history")
+        prior_digest = receipt.post_state_digest
         payload = transition.state_delta.payload
         if payload.get("reached_boundaries") != []:
             raise PersistentWorldCheckpointEvidenceError(
@@ -472,6 +489,8 @@ def _validate_inert_qualified_checkpoint(state, storage_state):
             raise PersistentWorldCheckpointEvidenceError(
                 "qualified time is not bound to the inert WORLD-1 root"
             )
+    if prior_digest != digest_persistent_world_logical_time_state(state):
+        raise PersistentWorldCheckpointEvidenceError("qualified time does not match its causal history")
 
 
 def serialize_persistent_world_world1_checkpoint_payload(state):
@@ -637,12 +656,12 @@ def _serialize_object_displacement_transition(transition):
 
 
 def serialize_persistent_world_comp3_checkpoint_payload(state):
-    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
-        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "COMP-3 checkpoint state must be PersistentWorldRuntimeComposition"
         )
+    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     payload = serialize_persistent_world_world1_checkpoint_payload(state)
     transitions = [
         _serialize_object_displacement_transition(item)
@@ -1111,12 +1130,12 @@ def _serialize_actor_object_handoff_transition(transition):
 
 
 def serialize_persistent_world_vsm6_checkpoint_payload(state):
-    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
-        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     if not isinstance(state, PersistentWorldRuntimeComposition):
         raise PersistentWorldCheckpointEvidenceError(
             "VSM-6 checkpoint state must be PersistentWorldRuntimeComposition"
         )
+    if state.logical_time_state.scheduler_profile_id == QUALIFIED_WORLD1_PROFILE_ID:
+        raise PersistentWorldCheckpointEvidenceError("qualified time requires its versioned WORLD-1 checkpoint")
     payload = serialize_persistent_world_comp3_checkpoint_payload(state)
     transitions = [
         _serialize_actor_object_handoff_transition(item)

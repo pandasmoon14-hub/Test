@@ -25,9 +25,14 @@ from astra_runtime.domain.persistent_world_object_open_close import (
     PersistentWorldObjectOpenClosePreparedTransition,
     commit_prepared_persistent_world_object_open_close,
 )
+from astra_runtime.domain.persistent_world_object_storage_transfer import (
+    digest_persistent_world_object_storage_runtime_state,
+)
 from astra_runtime.domain.persistent_world_runtime_composition import (
     PersistentWorldRuntimeComposition,
+    _digest_world1_components,
     compose_persistent_world_open_close_state,
+    compose_persistent_world_storage_state,
     digest_persistent_world_runtime_composition,
     replace_persistent_world_runtime_logical_time_state,
     replace_persistent_world_runtime_movement_state,
@@ -238,6 +243,19 @@ def advance_qualified_world1_time(*, state, command, expected_time_digest, provi
     if existing is not None:
         if not command_fingerprint_matches(existing, fingerprint):
             raise PersistentWorldLogicalTimeRetryConflictError("qualified command identity conflict")
+        # A lower-level committed prefix is staging evidence, not proof of a
+        # WORLD-1 installation. The retry must preserve the same inert-only
+        # and root-binding requirements as the original world advancement.
+        payload = existing.state_delta.payload
+        if payload.get("reached_boundaries") != []:
+            raise PersistentWorldWorldAdvancementError(
+                "consequential boundary requires a grouped semantic-owner transaction")
+        prior_root_digest = _digest_world1_components(
+            digest_persistent_world_object_storage_runtime_state(compose_persistent_world_storage_state(root)),
+            existing.receipt.pre_state_digest,
+        )
+        if payload.get("provider_evidence", {}).get("owner_state_digest") != prior_root_digest:
+            raise PersistentWorldWorldAdvancementError("provider world root binding mismatch")
         return QualifiedWorld1AdvancementResult(
             state=root, time_receipt=existing.receipt, technical_retry=True)
     bound = BoundProvider()

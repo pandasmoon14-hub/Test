@@ -333,3 +333,94 @@ def test_checkpoint_rehash_cannot_install_unqualified_time(tmp_path, reached):
             expected_initial_representation=fixture.initial_state.representation,
             qualified_provider=provider,
         )
+
+
+@pytest.mark.parametrize("serializer_name", [
+    "serialize_persistent_world_comp3_checkpoint_payload",
+    "serialize_persistent_world_vsm6_checkpoint_payload",
+])
+def test_legacy_checkpoint_serializer_rejects_invalid_state_with_evidence_error(serializer_name):
+    from astra_runtime.domain import persistent_world_component_checkpoint as checkpoint
+    from astra_runtime.domain.persistent_world_local_checkpoint_restore import PersistentWorldCheckpointEvidenceError
+
+    serializer = getattr(checkpoint, serializer_name)
+    with pytest.raises(PersistentWorldCheckpointEvidenceError, match="checkpoint state"):
+        serializer(None)
+
+
+@pytest.mark.parametrize("reached", [False, True])
+def test_staged_unqualified_transition_cannot_succeed_as_world_retry(reached):
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_logical_time_state,
+        digest_persistent_world_runtime_composition,
+    )
+    from astra_runtime.domain.persistent_world_world_advancement import (
+        advance_qualified_world1_time, PersistentWorldWorldAdvancementError,
+    )
+    app = MyravantPlayApplication.new()
+    origin = create_qualified_world1_time(campaign_id=app.fixture.campaign_id)
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state, logical_time_state=origin)
+    bounds = (QualifiedTemporalBoundary(kind="due_activity", remaining_si=(1, 1),
+                                         owner_receipt_id="astra:receipt:due"),) if reached else ()
+
+    class Provider(TestProvider):
+        def qualify(self, **kw):
+            evidence = super().qualify(**kw)
+            # A reached boundary has a genuine WORLD-1 binding; the other
+            # case is an inert lower-level prefix with only a time binding.
+            return replace(evidence, owner_state_digest=digest_persistent_world_runtime_composition(root)) if reached else evidence
+
+        def qualify_world(self, *, state, command):
+            raise AssertionError("technical retry must not call the provider")
+
+    provider = Provider(bounds)
+    cmd = command()
+    _, result = advance(origin, cmd, provider)
+    staged = replace_persistent_world_runtime_logical_time_state(state=root, logical_time_state=result.state)
+    with pytest.raises(PersistentWorldWorldAdvancementError, match="grouped" if reached else "root binding"):
+        advance_qualified_world1_time(state=staged, command=cmd,
+            expected_time_digest=digest(origin), provider=provider)
+
+
+@pytest.mark.parametrize("invalidity", ["no_history", "fabricated_origin", "missing_prefix", "altered_terminal"])
+def test_incomplete_qualified_history_does_not_replace_existing_checkpoint(tmp_path, invalidity):
+    from astra_runtime.myravant_play_application import MyravantPlayApplication
+    from astra_runtime.domain.persistent_world_runtime_composition import (
+        replace_persistent_world_runtime_logical_time_state,
+        digest_persistent_world_runtime_composition,
+    )
+    from astra_runtime.domain.persistent_world_world_advancement import advance_qualified_world1_time
+    from astra_runtime.domain.persistent_world_component_checkpoint import write_persistent_world_world1_checkpoint
+    from astra_runtime.domain.persistent_world_local_checkpoint_restore import PersistentWorldCheckpointEvidenceError
+    app = MyravantPlayApplication.new()
+    origin = create_qualified_world1_time(campaign_id=app.fixture.campaign_id)
+    root = replace_persistent_world_runtime_logical_time_state(state=app.runtime_state, logical_time_state=origin)
+
+    class Provider(TestProvider):
+        def qualify_world(self, *, state, command):
+            return replace(self.qualify(state=state.logical_time_state, command=command),
+                           owner_state_digest=digest_persistent_world_runtime_composition(state))
+
+    provider = Provider()
+    first = advance_qualified_world1_time(state=root, command=command("z-first"),
+        expected_time_digest=digest(origin), provider=provider).state
+    valid = advance_qualified_world1_time(state=first, command=command("a-second"),
+        expected_time_digest=digest(first.logical_time_state), provider=provider).state
+    path = tmp_path / "world.json"
+    args = dict(checkpoint_path=path, qualification_evidence=app.fixture.checkpoint_qualification)
+    write_persistent_world_world1_checkpoint(state=valid, **args)
+    surviving = path.read_bytes()
+    if invalidity == "no_history":
+        time = replace(origin, logical_position=1, elapsed_si=(1, 1))
+    elif invalidity == "fabricated_origin":
+        time = replace(origin, elapsed_si=(1, 1))
+    elif invalidity == "missing_prefix":
+        time = replace(valid.logical_time_state, committed_transitions=tuple(
+            t for t in valid.logical_time_state.committed_transitions if t.receipt.pre_position == 1))
+    else:
+        time = replace(valid.logical_time_state, elapsed_si=(99, 1))
+    invalid = replace_persistent_world_runtime_logical_time_state(state=valid, logical_time_state=time)
+    with pytest.raises(PersistentWorldCheckpointEvidenceError, match="causal history"):
+        write_persistent_world_world1_checkpoint(state=invalid, **args)
+    assert path.read_bytes() == surviving
