@@ -1,3 +1,7 @@
+import re
+
+import pytest
+
 from tests.helpers import ROOT, read_utf8, registry_records_by_id
 
 A14_PATH = ROOT / "docs" / "doctrine" / "world" / "A14_travel_exploration_and_scale_transition_doctrine.md"
@@ -22,40 +26,161 @@ def test_a14_required_sections_present():
         assert heading in text
 
 
+def _without_hidden_examples(text):
+    # Markdown fences and HTML comment blocks can contain
+    # apparent list entries and group headings. Neither is visible grammar.
+    fence = None
+    comment = False
+    lines = []
+    for line in text.splitlines():
+        marker = re.match(r" {0,3}(`{3,}|~{3,})(.*)$", line)
+        if fence is not None:
+            if (marker and marker[1][0] == fence[0] and len(marker[1]) >= len(fence)
+                    and not marker[2].strip()):
+                fence = None
+        elif comment:
+            if "-->" in line:
+                comment = False
+        elif marker and (marker[1][0] == "~" or "`" not in marker[2]):
+            fence = marker[1]
+        else:
+            # Inline comments may also open a multiline hidden region.
+            visible = re.sub(r"<!--.*?-->", "", line)
+            if "<!--" in visible:
+                visible = visible.partition("<!--")[0]
+                comment = True
+            lines.append(visible)
+    return "\n".join(lines)
+
+
+def _grammar_terms(text, group):
+    section = _without_hidden_examples(text).partition("## 2. What this file owns")[2].partition("## 3.")[0]
+    lines = section.splitlines()
+    heading = f"Required {group} grammar group (exact, complete set):"
+    starts = [i for i, line in enumerate(lines) if line.strip() == heading]
+    assert len(starts) == 1, heading
+    # These are three explicit lists in section 2. Prose does not terminate
+    # a group, and a nested example cannot replace a required sibling.
+    bullets = []
+    for line in lines[starts[0] + 1:]:
+        label = line.strip()
+        if (label.startswith("Secondary ") and label.endswith(" retained for continuity:")
+                or label.startswith("Required ") and label.endswith(" grammar group (exact, complete set):")):
+            break
+        if label.startswith(("- ", "* ", "+ ")):
+            indent = len(line) - len(line.lstrip(" "))
+            if indent < 4 and line[indent:] == line.lstrip():
+                bullets.append((indent, label[2:].rstrip(";.").strip().lower()))
+    outer = min((indent for indent, _ in bullets), default=0)
+    return [term for indent, term in bullets if indent == outer]
+
+
+def _assert_grammar_group(group, expected):
+    # Sorting allows presentation changes while keeping duplicates visible.
+    assert sorted(_grammar_terms(read_utf8(A14_PATH), group)) == sorted(expected), group
+
+
+@pytest.mark.parametrize("group, term", [
+    ("travel scale", "travel scale construct"),
+    ("route and transition", "path construct"),
+    ("exploration and site", "discovery claim"),
+])
+def test_a14_only_sibling_entries_count_across_prose(group, term):
+    text = read_utf8(A14_PATH)
+    entry = f"- {term};"
+    original = _grammar_terms(text, group)
+    assert original.count(term) == 1
+    nested = text.replace(entry, "  " + entry, 1)
+    assert term not in _grammar_terms(nested, group)
+    note = "\nA note about these terms.\n\n"
+    annotated = text.replace(entry, note + entry, 1)
+    assert _grammar_terms(annotated, group) == original
+    extra = text.replace("\n\nSecondary ", note + "- unexpected entry.\n\nSecondary ")
+    assert _grammar_terms(extra, group) == original + ["unexpected entry"]
+
+
+@pytest.mark.parametrize("fence", ["```", "~~~", "````", "~~~~"])
+@pytest.mark.parametrize("group, term", [
+    ("travel scale", "travel scale construct"),
+    ("route and transition", "path construct"),
+    ("exploration and site", "discovery claim"),
+])
+def test_a14_fenced_examples_do_not_count_as_grammar(group, term, fence):
+    text = read_utf8(A14_PATH)
+    entry = f"- {term};"
+    original = _grammar_terms(text, group)
+    assert original.count(term) == 1
+    example = f"\n{fence}markdown\n{entry}\n{fence}\n"
+    replaced = text.replace(entry, example, 1)
+    assert term not in _grammar_terms(replaced, group)
+    annotated = text.replace(entry, example + entry, 1)
+    assert _grammar_terms(annotated, group) == original
+    distracting = (
+        f"\n{fence}markdown\n"
+        f"Required {group} grammar group (exact, complete set):\n"
+        "## 3. What this file must not own\n"
+        "- unexpected entry.\n"
+        f"{fence}\n"
+    )
+    assert _grammar_terms(text.replace(entry, distracting + entry, 1), group) == original
+
+
+@pytest.mark.parametrize("indent", ["", "  ", "Example note: "])
+@pytest.mark.parametrize("group, term", [
+    ("travel scale", "travel scale construct"),
+    ("route and transition", "path construct"),
+    ("exploration and site", "discovery claim"),
+])
+def test_a14_html_comment_blocks_do_not_count_as_grammar(group, term, indent):
+    text = read_utf8(A14_PATH)
+    entry = f"- {term};"
+    original = _grammar_terms(text, group)
+    assert original.count(term) == 1
+    hidden = f"\n{indent}<!--\n{entry}\n-->\n"
+    assert term not in _grammar_terms(text.replace(entry, hidden, 1), group)
+    distracting = (
+        f"\n{indent}<!--\n"
+        "```markdown\n"
+        f"Required {group} grammar group (exact, complete set):\n"
+        "## 3. What this file must not own\n"
+        "- unexpected entry.\n"
+        "-->\n"
+        "<!-- one-line comment -->\n"
+    )
+    assert _grammar_terms(text.replace(entry, hidden + distracting + entry, 1), group) == original
+    # Fence content must not activate HTML-comment state outside the fence.
+    fenced_comment = "\n```markdown\n<!--\n```\n"
+    assert _grammar_terms(text.replace(entry, fenced_comment + entry, 1), group) == original
+
+
 def test_a14_required_travel_scale_grammar_terms_present():
-    lowered = read_utf8(A14_PATH).lower()
-    for phrase in [
+    _assert_grammar_group("travel scale", [
         "travel construct", "travel scale construct", "local travel construct", "regional travel construct",
         "planetary travel construct", "orbital travel construct", "stellar travel construct", "void travel construct",
         "planar travel construct", "dimensional travel construct", "scale-transition construct",
         "source-local travel construct", "quarantined travel construct", "escalated travel-scale problem",
-    ]:
-        assert phrase in lowered
+    ])
 
 
 def test_a14_required_route_and_transition_grammar_terms_present():
-    lowered = read_utf8(A14_PATH).lower()
-    for phrase in [
+    _assert_grammar_group("route and transition", [
         "route construct", "path construct", "corridor construct", "gate construct", "portal construct",
         "jump construct", "transit-vector construct", "route-stability claim", "route-instability claim",
         "transition-cost claim", "transition-constraint claim", "access-precondition claim",
         "arrival-consequence claim", "travel-risk claim", "travel-hazard claim", "source-field transit claim",
         "asset-mediated transit claim", "source-local route only", "quarantined transition claim",
         "escalated transition contradiction",
-    ]:
-        assert phrase in lowered
+    ])
 
 
 def test_a14_required_exploration_and_site_grammar_terms_present():
-    lowered = read_utf8(A14_PATH).lower()
-    for phrase in [
+    _assert_grammar_group("exploration and site", [
         "exploration construct", "discovery claim", "survey claim", "navigation claim", "route-finding claim",
         "wilderness-exploration claim", "urban-exploration claim", "void-exploration claim",
         "planar-exploration claim", "ruin construct", "megastructure construct", "exploration-hazard claim",
         "exploration-consequence claim", "provenance-bearing site claim", "hidden-site claim",
         "source-local exploration only", "quarantined exploration claim", "escalated exploration contradiction",
-    ]:
-        assert phrase in lowered
+    ])
 
 
 def test_a14_must_not_own_boundaries_present():
